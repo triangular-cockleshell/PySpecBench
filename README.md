@@ -2,7 +2,7 @@
 
 PySpecBench provides 40 [Python programming tasks](tasks/) (`P001`–`P040`) with functional tests, performance workloads, and static analysis.
 
-Requires Python 3.11+. The original experiments used Python 3.13.6.
+Requires Python 3.11+. 
 
 ```sh
 python -m pip install -r requirements.txt
