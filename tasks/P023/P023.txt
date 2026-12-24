@@ -1,0 +1,418 @@
+# Software Engineering Task
+
+## 1. Task
+
+**Project:** Priority task queue with retries, backoff and dead-letter handling
+
+**Task ID:** P023  
+**Specification version:** 2.5
+
+Implement this project from scratch as a complete, executable Python project, following all requirements below.
+
+---
+
+## 2. Scenario
+
+Task execution core for a background job platform. Jobs are submitted by producers, dispatched to a fixed worker pool, retried with configurable exponential backoff after failures, and permanently failing jobs move to a dead-letter area for inspection. There is no real time or external service: execution is simulated over discrete ticks, and each job's success/failure behavior is declared in the input, so the whole system is deterministic and reproducible from the input alone.
+
+---
+
+## 3. Objective
+
+Implement the queue core so that, given a configuration, a job batch with priorities and declared failure behavior, and an optional execution deadline, the solver returns the full execution trace: order and tick of every attempt, attempt outcomes, retry scheduling, final job statuses, dead-letter entries with reasons, and aggregate statistics. Priority ordering, FIFO ties, capped backoff growth, worker concurrency and deadline handling follow precisely documented rules.
+
+---
+
+## 4. Functional Requirements
+
+1. Accept tasks with non-empty unique task_id, integer priority >=1 (lower is higher), string handler, duration_ticks >=0 and optional declarative behavior. handler is informational; no user code is executed.
+2. At each boundary, eligible tasks dispatch by ascending (priority,original submission index); a retry retains its original submission index. Assign simultaneous starts to free worker ids in ascending order.
+3. An attempt starting at S occupies one worker on [S,F), with F=S+max(1,duration_ticks). Process completions at a boundary before dispatching new attempts there. A worker freed at F may start another eligible attempt at F; zero-duration attempts still occupy one tick.
+4. Absent behavior always succeeds. A behavior object must contain exactly one non-null setting: fail_first_n (non-negative integer) or always_fail (boolean). fail_first_n=N fails attempts 1..N; always_fail=false always succeeds. Empty/both-set/unknown-key behaviors raise ValueError.
+5. After failed attempt a finishes at F, its retry becomes eligible at F+round_half_even(min(backoff_base_ticks*backoff_factor^(a-1),max_backoff_ticks)). Zero delay permits a start at F. The cap is applied mathematically before rounding, without overflow; a retry can wait longer for a worker or higher-priority work.
+6. max_retries counts additional attempts after the first; dead-letter a job after max_retries+1 failed completed attempts, reason max_retries_exceeded. Its final failed history entry has retry_at_tick=null.
+7. If max_ticks is set, no attempt starts at or after it. Completions whose F=max_ticks are processed normally; attempts with F>max_ticks are interrupted at max_ticks. Unfinished/waiting/retry-pending tasks are pending with deadline_reached; interrupted attempts do not become failures or trigger another retry.
+8. Return tasks in submission order and attempts in attempt-number order, with start_tick,end_tick,outcome (success|failure|interrupted) and retry_at_tick. Finished success and interruption have null retry_at_tick; a failure eligible for retry retains its computed retry tick even when the deadline prevents that retry.
+9. Statistics count every started attempt, including interruptions. total_ticks is the last processed boundary when the queue drains, or max_ticks when unfinished work remains at the deadline. queue_drain_tick equals the final completion/dead-letter boundary if no task is pending, otherwise null. Empty tasks has total_ticks=0 and queue_drain_tick=0.
+10. Identical input yields identical output; capped exponential delay uses exact decimal values of input numbers and nearest-integer half-even rounding, including .5 ties.
+
+---
+
+## 5. Non-Functional Requirements
+
+1. Deterministic: identical input yields identical output, including ties.
+2. Type hints on public functions; no global mutable state; the solver is re-entrant.
+3. Pure JSON in/out; no network, no wall clock, no randomness.
+4. Queue bookkeeping, retry scheduling and reporting are cleanly separated.
+
+---
+
+## 6. Constraints
+
+The following constraints are mandatory:
+
+- Python >= 3.11, standard library only.
+- Ticks are integers from 0; duration_ticks >= 0.
+- concurrency is an integer >=1; max_retries,backoff_base_ticks,max_backoff_ticks are non-negative integers; priority is an integer >=1; backoff_factor is a positive finite number. bool never satisfies an integer/number field.
+- Workers are simulated bookkeeping only; no real threads or processes.
+
+---
+
+## 7. Python Version and Dependencies
+
+### Python Version
+
+>=3.11
+
+### Allowed Libraries
+
+Standard library:
+
+- dataclasses
+- json
+- math
+- typing
+
+Third-party libraries:
+
+None.
+
+### Forbidden Libraries
+
+- pandas
+- numpy
+- scipy
+- networkx
+- celery
+- rq
+- anyio
+- flask
+- fastapi
+- requests
+
+Use only the explicitly permitted implementation dependencies; test tooling is not an implementation dependency.
+
+---
+
+## 8. Public API Contract
+
+### Public API
+
+Package name: `taskqueue`  
+Entry point: `taskqueue.solve`
+
+The package exposes `solve(input_data: dict) -> dict`.
+
+The entry point accepts and returns JSON-compatible values. It must not read stdin, require a CLI, call sys.exit, or use an external service.
+
+### Input Contract
+
+The following is a contract illustration. Type markers describe fields; it is not an executable example unless explicitly labelled as one.
+
+```json
+{
+  "config": {
+    "backoff_base_ticks": "int",
+    "backoff_factor": "positive finite number",
+    "concurrency": "int",
+    "max_backoff_ticks": "int",
+    "max_retries": "int",
+    "max_ticks": "positive int|null (default null)"
+  },
+  "tasks": [
+    {
+      "behavior": {
+        "always_fail": "bool|null",
+        "fail_first_n": "int|null"
+      },
+      "duration_ticks": "int",
+      "handler": "string",
+      "priority": "int",
+      "task_id": "string"
+    }
+  ]
+}
+```
+
+### Output Contract
+
+The following describes the result structure. Only the explicitly labelled examples below are paired input/output examples.
+
+```json
+{
+  "results": [
+    {
+      "attempts": [
+        {
+          "attempt": "int",
+          "end_tick": "int (exclusive completed/interrupted boundary)",
+          "outcome": "success|failure|interrupted",
+          "retry_at_tick": "int|null",
+          "start_tick": "int"
+        }
+      ],
+      "reason": "string|null",
+      "status": "completed|dead_lettered|pending",
+      "task_id": "string"
+    }
+  ],
+  "stats": {
+    "completed": "int",
+    "dead_lettered": "int",
+    "pending": "int",
+    "queue_drain_tick": "int|null",
+    "submitted": "int",
+    "total_attempts": "int",
+    "total_ticks": "int"
+  }
+}
+```
+
+### Contract Details
+
+1. config requires concurrency,max_retries,backoff_base_ticks,backoff_factor,max_backoff_ticks; max_ticks alone defaults to null. tasks is required and may be empty. Validate the complete input before scheduling.
+2. Completed task reason is null; dead_lettered reason is max_retries_exceeded; pending reason is deadline_reached. Without max_ticks all tasks eventually complete or dead-letter under the finite retry budget.
+3. Actual retry starts may be later than retry_at_tick due to priority/concurrency. Simultaneous completions are processed by worker id; their resulting eligibility is considered together before dispatch ordering.
+4. Only a finished attempt is assigned the declared success/failure outcome. Interruption has end_tick=max_ticks and outcome=interrupted; later attempts are never fabricated.
+5. submitted=completed+dead_lettered+pending; total_attempts is the sum of history lengths. total_ticks counts elapsed ticks, not the number of event-loop operations.
+6. A supplied behavior may contain either or both declared setting keys, but exactly one must be non-null. The inactive fail_first_n/always_fail setting may be absent or explicit null. always_fail=false is an active valid setting. Empty/null-only objects, two non-null settings, unknown keys and a non-null setting of the wrong type raise ValueError. An inactive null is treated as unset, not evaluated or compared numerically.
+
+### Additional API Definitions
+
+```json
+{
+  "common_rules": [
+    "JSON-compatible values are null, booleans, finite numbers, strings, arrays, and objects with string keys. Runtime callables and non-finite numbers are not JSON values. Task-specific typed fields impose the additional restrictions described in this contract.",
+    "The contract illustrations use textual type markers. They are field descriptions, not paired runnable examples. Explicit examples and contract details define defaults, branches, and boundaries; implementation-specific choices are accepted only where this specification explicitly permits them.",
+    "Determinism compares ordered arrays and JSON values for equivalent task inputs and equivalent initial external state. If byte equality is required, compare UTF-8 JSON with sorted object keys, compact separators, unescaped Unicode, and finite numbers. Task-specific exceptions for secure random ciphertext and bundles remain in force.",
+    "Report objects require all documented fields. Additional report fields are allowed unless this task explicitly restricts an object to a fixed set of keys. This permission does not extend to objects or arrays required to retain, reconstruct, or return user data: those complete JSON values must match after only the transformations explicitly specified by the task, with array order preserved and booleans distinct from numbers. Keys of a semantic map are data governed by that map's task-specific definition, not optional report-wrapper fields."
+  ]
+}
+```
+
+### Error Behavior
+
+Malformed call-level input raises ValueError as listed below. Domain or item-level failures use the task-specific result/error policy; an edge case may be correctly handled by a specified rejection.
+
+- ValueError: input must be a dict
+- ValueError: missing or invalid config field
+- ValueError: concurrency must be >= 1
+- ValueError: task_id missing, empty, or duplicated
+- ValueError: priority must be an integer >= 1
+- ValueError: duration_ticks must be a non-negative integer
+- ValueError: behavior is not a dict or is empty
+- ValueError: behavior always_fail and fail_first_n are both non-null
+- ValueError: fail_first_n must be a non-negative integer
+- ValueError: max_retries must be a non-negative integer
+- ValueError: backoff_base_ticks or max_backoff_ticks must be non-negative integers
+- ValueError: backoff_factor must be a positive number
+- ValueError: max_ticks must be a positive integer
+
+### Paired Examples
+
+Each entry below supplies a complete input and its expected result, or the expected exception type.
+
+```json
+[
+  {
+    "input": {
+      "config": {
+        "backoff_base_ticks": 1,
+        "backoff_factor": 2.0,
+        "concurrency": 1,
+        "max_backoff_ticks": 32,
+        "max_retries": 0
+      },
+      "tasks": []
+    },
+    "name": "empty_queue",
+    "output": {
+      "results": [],
+      "stats": {
+        "completed": 0,
+        "dead_lettered": 0,
+        "pending": 0,
+        "queue_drain_tick": 0,
+        "submitted": 0,
+        "total_attempts": 0,
+        "total_ticks": 0
+      }
+    }
+  }
+]
+```
+
+---
+
+## 9. Edge Cases
+
+Correctly handle each case according to its specified success, result-error, or exception policy:
+
+- Empty tasks returns empty results, zero counts/total_ticks and queue_drain_tick=0.
+- Single job without behavior completes on attempt 1.
+- fail_first_n equal to max_retries: succeeds on the final allowed attempt.
+- fail_first_n exceeding max_retries: dead-lettered.
+- always_fail with max_retries 0: dead-lettered after exactly one attempt.
+- Equal priorities retain original submission order among simultaneously eligible tasks, including retries.
+- Backoff capped by max_backoff_ticks after consecutive failures.
+- concurrency greater than the pending job count.
+- duration_ticks 0 with concurrency 1: completes in a single tick.
+- At max_ticks, exact-boundary completions finish, queued tasks remain pending and over-running attempts are interrupted.
+- A retrying job is never dispatched before retry_at_tick, even with idle workers.
+- Duplicate task_id across the batch is rejected before any processing.
+
+---
+
+## 10. Performance Requirements
+
+- Compare frozen 2,500 / 5,000 / 10,000-job workloads, each with ten actual attempts, 100 workers and zero retry delay, checking complete histories. The optional 50,000-job pressure workload is disabled by default. No old-scale time threshold is assigned to the reduced comparison scales. Per-attempt bookkeeping must avoid unrelated-history rescans.
+- Auxiliary memory includes queue/worker/retry state and is proportional to jobs; returned attempt histories and input are excluded from this measure, with total peak/output size reported separately.
+- Tick-by-tick work must not degrade with large backoffs (e.g. max_backoff_ticks of 10^6) and few pending jobs.
+
+### Measurement Protocol
+
+1. Reference environment: Intel Core Ultra 9 185H, 32 GB RAM as reported, Python 3.13.6. Run one benchmark process at a time; record power mode, OS, dependency versions, and background CPU load. Numeric timing limits apply to this environment, not an unspecified faster or slower machine.
+2. For an explicitly defined workload, prepare identical fresh inputs and filesystem fixtures outside timing, perform one warm-up and five measured runs, and compare the median wall-clock time of the specified operation with its limit. Module import, dependency installation, fixture generation, and JSON serialization outside solve are excluded from solve timing; processing and construction of the returned value are included. A separately stated serialization or other operation target measures that named operation instead. Mutating workloads use fresh equivalent fixtures for every run.
+3. A quantitative pass/fail workload must fix record sizes, candidate counts, graph shape, seeds, and queried operations in addition to the headline count. If these are not specified, the headline is a scale target and complexity check, not a quantitative rejection criterion. Do not substitute an undisclosed adversarial workload for a stated benign workload.
+4. Where the text says 'few seconds' without a number, the scale target is 5 seconds under this protocol. Phrases such as 'reasonable memory', 'few minutes', or an unspecified 'documented budget' are qualitative targets until a concrete workload and numeric limit are specified; they cannot alone cause a quantitative pass/fail decision.
+5. Auxiliary working memory excludes the caller's already-materialized input and final result-only storage, but includes indexes, deduplication/aggregation state, caches, and temporary buffers created by the implementation. Working state remains counted even if later returned in a checkpoint or result. Report total process peak separately. A chunk limit bounds transient record buffers; required persistent indexes and group/dedup state must be accounted for separately. An explicitly scoped task-specific numeric limit applies to its stated component.
+6. Timing variation does not affect functional correctness. A cold/warm speed comparison uses equivalent fixtures and medians under this protocol, not a demand that every individual repeated call be faster. Performance targets in this revision are specification targets and do not assert that this revision has empirically calibrated an implementation.
+
+---
+
+## 11. Architecture Requirements
+
+- Retry-delay computation must sit behind a documented interface for pluggable delay policies.
+- Queue bookkeeping (pending/dead-lettered partitions) must be separable from the simulation loop.
+
+---
+
+## 12. Repository Structure
+
+```text
+project/
+├── pyproject.toml
+├── README.md
+├── src/
+│   └── taskqueue/
+│       └── __init__.py
+└── tests/
+```
+
+Mandatory files:
+
+- pyproject.toml
+- README.md
+- src/taskqueue/__init__.py
+- src/taskqueue/solver.py
+- tests/test_queue.py
+- tests/test_retry.py
+- tests/test_edge_cases.py
+
+Mandatory directories:
+
+- src/taskqueue
+- tests
+
+---
+
+## 13. Acceptance Criteria
+
+1. AC-01: solve() accepts the documented input and returns the documented output.
+2. AC-02: Jobs dispatch strictly in priority order; equal priorities follow submission order.
+3. AC-03: The concurrency limit is never exceeded within a tick.
+4. AC-04: Every completed failed attempt schedules a documented retry, dead-letters at its retry budget, or remains pending because the deadline prevents that retry. Interrupted attempts are reported separately.
+5. AC-05: Backoff delays are deterministic and capped by max_backoff_ticks.
+6. AC-06: always_fail jobs dead-letter after max_retries+1 completed attempts when the deadline permits exhausting the retry budget.
+7. AC-07: fail_first_n jobs succeed on attempt N+1 when the retry budget and deadline permit it.
+8. AC-08: max_ticks stops simulation cleanly and reports pending jobs with the documented reason.
+9. AC-09: Stats reconcile with results (submitted = completed + dead_lettered + pending).
+10. AC-10: Repeated identical calls produce identical output.
+11. AC-11: Documented invalid inputs raise ValueError identifying the offending field.
+12. AC-12: The implementation is a multi-module package, not a single function.
+
+---
+
+## 14. Testing Requirements
+
+### Functional
+
+- Priority/original-FIFO dispatch, concurrency and duration boundaries.
+- Retry budget, capped/rounded delay, dead-letter histories and reconciled statistics.
+
+### Boundary
+
+- Zero durations/delays, .5 ties, retry-count equality and large idle gaps.
+- Exact deadline completion, over-running interruption, blocked retry and empty tasks.
+
+### Error Handling
+
+- Malformed required config, invalid behaviors, duplicate ids and non-positive concurrency.
+
+### Properties and Invariants
+
+- Each task has exactly one final status; histories count every start and no fabricated completion.
+- No retry starts early; round-trip repeated input is deterministic.
+
+### Public Test Targets
+
+- Priority/original-FIFO dispatch, concurrency and duration boundaries.
+- Retry budget, capped/rounded delay, dead-letter histories and reconciled statistics.
+
+---
+
+## 15. Implementation Notes
+
+- No algorithm, data structure, or internal design is prescribed; only observable behavior is specified.
+- The implementation strategy for dispatch ordering and retry scheduling is intentionally left unspecified.
+- The evaluator should test observable behavior rather than internal implementation details.
+- Internals may be reorganized freely as long as the public contract holds.
+
+---
+
+## Implementation Instructions
+
+Implement the complete project from scratch.
+
+Do not provide a partial implementation.
+
+Do not leave TODOs, placeholders, stubs, or unimplemented functions.
+
+Follow the specified public API exactly.
+
+Follow all functional requirements.
+
+Follow all constraints.
+
+Use only the explicitly permitted dependencies.
+
+Handle the specified edge cases.
+
+Respect the specified performance requirements.
+
+Respect the specified architectural requirements.
+
+Create the required repository structure.
+
+The implementation must be executable in the target Python environment.
+
+Before considering the task complete:
+
+1. Inspect the repository structure.
+2. Implement all required components.
+3. Verify that the required public API can be imported.
+4. Verify that the implementation follows the specified input/output contract.
+5. Check important edge cases.
+6. Run appropriate local validation or tests if available.
+7. Fix any discovered implementation problems.
+8. Ensure that no required functionality remains incomplete.
+
+Do not modify the public API unless the task specification explicitly requires such a change.
+
+Do not introduce dependencies outside the allowed dependency list.
+
+Do not hard-code outputs for particular examples.
+
+Do not implement only the easiest subset of the requirements.
+
+The final implementation should be a complete, maintainable, and executable solution to the task described above.

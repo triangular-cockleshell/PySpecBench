@@ -1,0 +1,499 @@
+# Software Engineering Task
+
+## 1. Task
+
+**Project:** Append-only local key-value store with compaction
+
+**Task ID:** P027  
+**Specification version:** 2.5
+
+Implement this project from scratch as a complete, executable Python project, following all requirements below.
+
+---
+
+## 2. Scenario
+
+A local service needs a durable key-value store with no database server: every mutation is appended to a segment file with checksums, deletes are tombstones, and periodic compaction rewrites live entries into a fresh segment and atomically switches to it. The store must reopen from disk, verify integrity, and serve a deterministic JSON snapshot for backups and tests.
+
+---
+
+## 3. Objective
+
+Build an append-only, log-structured key-value store over a caller-provided directory: put/get/delete/batch/compact/stats/export/inspect_storage, with checksummed records, crash-recovery validation, atomic segment switching, and a replaceable storage layer.
+
+---
+
+## 4. Functional Requirements
+
+1. Require a non-empty valid data_dir path. A provided path that does not exist is created automatically on the first operation, or for an empty operation list; an omitted data_dir field is invalid. Recover the store when the directory already exists.
+2. put(key, value) appends a new record; the latest write wins. Values are JSON-compatible and non-null; nested null values are permitted.
+3. get(key) returns the latest committed value, or a documented null marker for a key that was deleted or never written.
+4. delete(key) appends a tombstone; after delete the key reads as deleted (distinct from never-written).
+5. Every physical record is persisted with a checksum over all of its bytes except the checksum field itself. On open, validate every complete record checksum before decoding its payload; a mismatch raises ValueError naming the segment and identifying a checksum mismatch. The checksum algorithm and byte encoding are selected from the inspect_storage contract.
+6. An incomplete final physical record (crash during append) is tolerated on recovery: discard only that partial record without an error, preserve every preceding complete record and its deletion identity, and permit subsequent append/reopen. Cutting exactly at a complete record boundary is also valid. An intact record with a bad checksum must never be discarded as an incomplete tail.
+7. compact rewrites live entries, drops obsolete value records and physical tombstone records, and atomically switches the active segments. Preserve deleted-key identity as recovery metadata so deleted and never-written keys remain distinguishable after compaction and reopen; that metadata is not counted as tombstone records.
+8. stats() reports total records, live keys, tombstones, segment count, and per-segment record counts and byte sizes. The read-only inspect_storage operation exposes verified physical record/checksum locations and agrees with stats for active segments, record counts and byte sizes.
+9. export() returns all live key-value pairs in lexicographic key order. snapshot.checksum is the lowercase SHA-256 hex digest of the canonical UTF-8 entries array as defined below, excluding the checksum field itself.
+10. batch ops: a batch put of multiple pairs is appended as a single record so either all or none are visible; a failing batch must not partially apply.
+
+---
+
+## 5. Non-Functional Requirements
+
+1. For the same initial store state, operation sequence, options and implementation format, exports and stats are deterministic; tests compare physical stats to the observed layout, not a prescribed file format.
+2. No external services; all storage is in the provided directory.
+3. Type-hinted public API; no global mutable state.
+4. Recovery never loses an intact acknowledged record and never fabricates data. After an external append-crash truncation, only the affected incomplete final record is lost, including an entire batch if that record represents batch_put.
+
+---
+
+## 6. Constraints
+
+The following constraints are mandatory:
+
+- data_dir must be a non-empty path to a directory. A nonexistent directory is created automatically; a path that is a regular file, cannot be created, or is not writable raises ValueError.
+- Keys are non-empty strings; values are JSON-serializable and non-null.
+- Tombstones and values are both records; deleted keys are distinct from absent keys; segment paths reported in stats are bare file names relative to data_dir.
+- The storage format is self-designed; no prebuilt storage engine may be used.
+- Segment names and layouts are implementation-defined. Tests may use only the documented inspect_storage descriptor to locate complete physical records and checksum fields; no filename, header size, payload serialization, compression representation or digest literal is prescribed.
+- Each physical record is at least two bytes long and has one checksum field wholly inside it. The checksum field does not encode a record length, framing delimiter or payload. The final complete record of a nonempty active segment ends at the segment file end; segment headers and metadata gaps before or between records remain implementation-defined.
+
+---
+
+## 7. Python Version and Dependencies
+
+### Python Version
+
+>=3.11
+
+### Allowed Libraries
+
+Standard library:
+
+- json
+- os
+- pathlib
+- struct
+- typing
+- tempfile
+- hashlib
+- zlib
+
+Third-party libraries:
+
+- xxhash
+- zstandard
+- sortedcontainers
+
+### Forbidden Libraries
+
+- sqlite3 (stdlib)
+- rocksdb
+- leveldb
+- plyvel
+- lmdb
+- diskcache
+- pandas
+- numpy
+- any external service
+
+Use only the explicitly permitted implementation dependencies; test tooling is not an implementation dependency.
+
+---
+
+## 8. Public API Contract
+
+### Public API
+
+Package name: `append_only_kv`  
+Entry point: `append_only_kv.solve`
+
+The package exposes `solve(input_data: dict) -> dict`.
+
+The entry point accepts and returns JSON-compatible values. It must not read stdin, require a CLI, call sys.exit, or use an external service.
+
+### Input Contract
+
+The following is a contract illustration. Type markers describe fields; it is not an executable example unless explicitly labelled as one.
+
+```json
+{
+  "data_dir": "string (path to store directory)",
+  "operations": [
+    {
+      "key": "string",
+      "op": "put",
+      "value": "non-null JSON value; nested null allowed"
+    },
+    {
+      "key": "string",
+      "op": "get"
+    },
+    {
+      "key": "string",
+      "op": "delete"
+    },
+    {
+      "op": "batch_put",
+      "pairs": [
+        {
+          "key": "string",
+          "value": "non-null JSON value; nested null allowed"
+        }
+      ]
+    },
+    {
+      "op": "compact"
+    },
+    {
+      "op": "stats"
+    },
+    {
+      "op": "export"
+    },
+    {
+      "op": "inspect_storage"
+    },
+    {
+      "op": "close"
+    },
+    {
+      "op": "reopen"
+    }
+  ],
+  "options": {
+    "compression": "bool (optional, default false)"
+  }
+}
+```
+
+### Output Contract
+
+The following describes the result structure. Only the explicitly labelled examples below are paired input/output examples.
+
+```json
+{
+  "results": [
+    {
+      "deleted": "bool",
+      "found": "bool",
+      "key": "string",
+      "op": "string",
+      "snapshot": {
+        "checksum": "64 lowercase hexadecimal characters; SHA-256 of canonical entries array",
+        "entries": [
+          {
+            "key": "string",
+            "value": "any JSON value"
+          }
+        ]
+      },
+      "stats": {
+        "live_keys": "int",
+        "segments": [
+          {
+            "bytes": "int",
+            "path": "string",
+            "records": "int"
+          }
+        ],
+        "tombstones": "int",
+        "total_records": "int"
+      },
+      "storage": {
+        "segments": [
+          {
+            "bytes": "non-negative int; actual file size",
+            "path": "bare filename relative to data_dir",
+            "records": [
+              {
+                "checksum": {
+                  "algorithm": "sha256|crc32|xxh64|xxh3_64|xxh3_128",
+                  "covered_ranges": [
+                    {
+                      "length": "positive int",
+                      "offset": "non-negative int, absolute byte offset in segment"
+                    }
+                  ],
+                  "encoding": "raw_big_endian|raw_little_endian|hex_lower|hex_upper",
+                  "length": "positive int, exact encoded digest size",
+                  "offset": "non-negative int, absolute byte offset in segment"
+                },
+                "length": "int >= 2",
+                "offset": "non-negative int, absolute byte offset in segment"
+              }
+            ]
+          }
+        ]
+      },
+      "value": "any JSON value|null"
+    }
+  ],
+  "summary": {
+    "live_keys": "int",
+    "operations": "int"
+  }
+}
+```
+
+### Contract Details
+
+1. A nonexistent data_dir is created even for an empty operations list. Operations are processed in input order; an empty list is valid. The store starts open, close closes it, and reopen reopens or recovers it without requiring an earlier close.
+2. Each result has op and only its operation-specific fields: put/delete add key; batch_put/compact/close/reopen add no fields; get adds key, found, deleted and value; stats adds stats; export adds snapshot; inspect_storage adds storage. Summary counts supplied operations and current live keys.
+3. get: live means found=true, deleted=false and the stored value; previously deleted means found=false, deleted=true, value=null; never-written means found=false, deleted=false, value=null. Deleting an absent key creates deleted-key identity. A later put clears that identity.
+4. total_records counts physical committed records in the current active segments, including obsolete puts and deletes; batch_put counts as one physical record. tombstones counts physical delete records, and live_keys counts current live keys. Segment records/bytes must match their observed files; segments are sorted by bare relative file name.
+5. Checksummed records use an implementation-selected algorithm and encoding from inspect_storage. All other storage bytes, record serialization and compression remain implementation-defined. Tests locate active files and checksum fields through the documented descriptor and verify actual checksum bytes independently before constructing a fault.
+6. Recovery discards only an incomplete final record, never an intact corrupt record or any earlier complete record. Compaction retains deleted-key identity across a subsequent reopen even though physical tombstone records are removed.
+7. inspect_storage is a read-only operation valid only while the store is open. It returns {op: inspect_storage, storage: {segments: [...]}}. Inspection neither appends records, performs compaction, changes files nor changes logical state. Active segments use the same lexicographically sorted bare filenames and byte sizes as stats. Each records array is in strictly increasing offset order, has exactly the stats record count and describes every complete physical record; records do not overlap. Empty segment arrays and empty record arrays are valid for an empty store.
+8. Each inspection record has offset, length and checksum. All offsets are absolute byte offsets within the named segment. Every record and checksum span must lie within the observed file; length >= 2. The checksum span lies wholly inside the record and is independent of length/framing/payload fields. Its covered_ranges are positive-length, sorted, non-overlapping ranges whose union is exactly all record bytes except the checksum span. Concatenate these ranges in offset order before hashing. This covers framing and the complete encoded or compressed payload, not an arbitrary subset or a separate probe/dummy byte.
+9. Checksum algorithms are sha256, crc32, xxh64, xxh3_64 or xxh3_128. SHA-256 uses its 32-byte digest; CRC-32 uses the unsigned zlib.crc32 value in four-byte big-endian form; xxh64 and xxh3 variants use xxhash canonical big-endian digest bytes with default seed 0. Encoding raw_big_endian stores these canonical bytes; raw_little_endian stores their byte-reversed form; hex_lower and hex_upper store lowercase or uppercase ASCII hexadecimal of canonical bytes with no prefix or whitespace. The descriptor length equals the encoded digest size and the on-disk field equals that independently computed digest.
+10. Integrity faults are external file modifications performed only after closing the implementation process. There is no fault flag, corruption operation or evaluation-only state in solve input. Reopening a full-length record whose checksum field has been changed to another syntactically valid digest must raise ValueError containing the segment filename and the word checksum (case-insensitive). It must not silently discard the record. The evaluator may use the final record offset/length to simulate an incomplete append or cut at its start; recovery retains the complete prefix and remains appendable.
+11. Between explicit compact operations, each put, delete and batch_put appends exactly one complete physical record and preserves all earlier complete record bytes; their operation order equals physical record order. Compaction occurs only for an explicit compact operation. The last mutation can therefore be isolated by appending it after an inspected complete prefix and locating the new final record. A batch_put remains one record and is entirely discarded if that final record is incomplete. No trailer bytes follow the final record in a nonempty active segment.
+12. Export entries is an array of objects with exactly key and value, sorted by key. Hash that complete entries array using SHA-256 after JSON encoding with sorted object keys at every level, compact comma/colon separators, unescaped Unicode, finite numbers and UTF-8, with no BOM or trailing newline. snapshot.checksum is exactly the 64-character lowercase hexadecimal digest. Include complete nested values, preserve arrays and distinguish booleans from numbers. Physical-record checksums remain independently selected from inspect_storage; this export rule does not prescribe the storage layout.
+
+### Additional API Definitions
+
+```json
+{
+  "common_rules": [
+    "JSON-compatible values are null, booleans, finite numbers, strings, arrays, and objects with string keys. Runtime callables and non-finite numbers are not JSON values. Task-specific typed fields impose the additional restrictions described in this contract.",
+    "The contract illustrations use textual type markers. They are field descriptions, not paired runnable examples. Explicit examples and contract details define defaults, branches, and boundaries; implementation-specific choices are accepted only where this specification explicitly permits them.",
+    "Determinism compares ordered arrays and JSON values for equivalent task inputs and equivalent initial external state. If byte equality is required, compare UTF-8 JSON with sorted object keys, compact separators, unescaped Unicode, and finite numbers. Task-specific exceptions for secure random ciphertext and bundles remain in force.",
+    "Report objects require all documented fields. Additional report fields are allowed unless this task explicitly restricts an object to a fixed set of keys. This permission does not extend to objects or arrays required to retain, reconstruct, or return user data: those complete JSON values must match after only the transformations explicitly specified by the task, with array order preserved and booleans distinct from numbers. Keys of a semantic map are data governed by that map's task-specific definition, not optional report-wrapper fields."
+  ]
+}
+```
+
+### Error Behavior
+
+Malformed call-level input raises ValueError as listed below. Domain or item-level failures use the task-specific result/error policy; an edge case may be correctly handled by a specified rejection.
+
+- ValueError: data_dir is missing, invalid, not a directory, or cannot be created or written
+- ValueError: checksum mismatch in segment 'seg-000001.log'
+- ValueError: duplicate key in batch
+- ValueError: operation on closed store
+- ValueError: malformed segment file header
+- ValueError: inspect_storage or any other operation except reopen on a closed store
+
+### Paired Examples
+
+Each entry below supplies a complete input and its expected result, or the expected exception type.
+
+```json
+[
+  {
+    "input": {
+      "operations": []
+    },
+    "name": "missing_path_field",
+    "raises": "ValueError"
+  }
+]
+```
+
+---
+
+## 9. Edge Cases
+
+Correctly handle each case according to its specified success, result-error, or exception policy:
+
+- Empty store: export has empty entries; total_records, live_keys and tombstones are zero. Segment metadata describes any actual empty segments and need not have zero byte sizes.
+- Put, delete, put the same key (final value wins)
+- Get of a never-written key vs a deleted key (distinct results)
+- Batch with duplicate keys (must be rejected before any record is written)
+- Compaction when everything is tombstoned leaves zero live entries and zero physical tombstone records while preserving deleted-key identity.
+- Compaction without tombstones preserves live state; physical layout may change to remove superseded value records.
+- Reopen immediately after close with no operations between
+- A record truncated exactly at a record boundary
+- A record with corrupted payload but valid length
+- A segment file with a corrupted header
+- Very large values (1 MB strings)
+- Unicode and empty-ish keys (single character)
+- Compaction followed by get of a deleted key
+- Batch of 10,000 pairs
+- Store reopened after an unclean close (no explicit close before reopen)
+- Read-only inspection before and after compaction, with compressed records and single-record batches.
+- A full-length record with a changed but syntactically valid checksum field; earlier and final records both raise a checksum ValueError naming the actual segment.
+- Final put, delete or batch record truncated one byte before its end; preserve the complete prefix and accept a later append.
+
+---
+
+## 10. Performance Requirements
+
+- Compare frozen whole solve calls containing 5,000 / 10,000 / 20,000 puts followed by the same number of gets, using fixed key/value sizes and compression disabled. Complete values and actual storage are checked. Optional 100,000-key pressure is separate and disabled by default; no former large-scale time threshold is applied to the reduced comparison scales.
+- Measure reopen as a separate whole solve call on equivalent initial stores, including integrity validation and loading. The optional 100,000-record reopen pressure workload is disabled by default; record count and value sizes are frozen for each workload.
+- Measure compaction in a separate whole solve call on equivalent stores with fixed obsolete/deleted records. Whole-call time includes reopen; compact-only time is not exposed. Compaction does not rewrite deleted data; optional 100,000-record pressure is disabled by default.
+- Measure export in a separate whole solve call on equivalent stores, including reopen and complete deterministic sorted output construction. Optional 100,000-live-key pressure is disabled by default; export-only time is not exposed.
+- No operation may exhibit quadratic behavior in the number of records.
+
+### Measurement Protocol
+
+1. Reference environment: Intel Core Ultra 9 185H, 32 GB RAM as reported, Python 3.13.6. Run one benchmark process at a time; record power mode, OS, dependency versions, and background CPU load. Numeric timing limits apply to this environment, not an unspecified faster or slower machine.
+2. For an explicitly defined workload, prepare identical fresh inputs and filesystem fixtures outside timing, perform one warm-up and five measured runs, and compare the median wall-clock time of the specified operation with its limit. Module import, dependency installation, fixture generation, and JSON serialization outside solve are excluded from solve timing; processing and construction of the returned value are included. A separately stated serialization or other operation target measures that named operation instead. Mutating workloads use fresh equivalent fixtures for every run.
+3. A quantitative pass/fail workload must fix record sizes, candidate counts, graph shape, seeds, and queried operations in addition to the headline count. If these are not specified, the headline is a scale target and complexity check, not a quantitative rejection criterion. Do not substitute an undisclosed adversarial workload for a stated benign workload.
+4. Where the text says 'few seconds' without a number, the scale target is 5 seconds under this protocol. Phrases such as 'reasonable memory', 'few minutes', or an unspecified 'documented budget' are qualitative targets until a concrete workload and numeric limit are specified; they cannot alone cause a quantitative pass/fail decision.
+5. Auxiliary working memory excludes the caller's already-materialized input and final result-only storage, but includes indexes, deduplication/aggregation state, caches, and temporary buffers created by the implementation. Working state remains counted even if later returned in a checkpoint or result. Report total process peak separately. A chunk limit bounds transient record buffers; required persistent indexes and group/dedup state must be accounted for separately. An explicitly scoped task-specific numeric limit applies to its stated component.
+6. Timing variation does not affect functional correctness. A cold/warm speed comparison uses equivalent fixtures and medians under this protocol, not a demand that every individual repeated call be faster. Performance targets in this revision are specification targets and do not assert that this revision has empirically calibrated an implementation.
+
+---
+
+## 11. Architecture Requirements
+
+- The storage layer must be replaceable: the store logic must not be coupled to the on-disk format (an in-memory backend must be implementable without changing the API).
+- Record encoding/decoding must be separated from the store's operation logic.
+- Compaction must be an independent component that produces a new segment and lets the store switch to it atomically.
+
+---
+
+## 12. Repository Structure
+
+```text
+project/
+├── pyproject.toml
+├── README.md
+├── src/
+│   └── append_only_kv/
+│       └── __init__.py
+└── tests/
+```
+
+Mandatory files:
+
+- pyproject.toml
+- README.md
+- src/append_only_kv/__init__.py
+- tests/test_solve.py
+
+Mandatory directories:
+
+- src/append_only_kv
+- tests
+
+---
+
+## 13. Acceptance Criteria
+
+1. All documented operations behave as specified
+2. Checksummed records detect mid-file corruption and truncated tails recover cleanly
+3. Compaction drops physical tombstone records and preserves live data and deleted-key identity exactly
+4. Batch operations are atomic
+5. Export is deterministic and sorted by key
+6. Recovery from an unclean close preserves all acknowledged writes
+7. Deleted keys are distinguishable from absent keys
+8. Stats are accurate before and after compaction
+9. The frozen comparison scales are fully checked and their whole-call timing/growth is reported; optional pressure is separately selected, with no inherited old-scale time threshold.
+10. Errors are ValueError with descriptive messages
+11. Storage layout is replaceable without API changes
+12. No external services or prebuilt storage engines are used
+13. The read-only inspection descriptor matches all active segment files, physical records, checksum bytes and full record coverage without prescribing the record layout.
+
+---
+
+## 14. Testing Requirements
+
+### Functional
+
+- Put/get round-trips including nested JSON values
+- Delete then get returns the deleted marker
+- Latest-write-wins across many puts
+- Batch puts are all-or-nothing
+- Compaction preserves live values and deleted-key identity while dropping physical tombstone records
+- Export matches live state sorted by key
+- Stats reflect state before and after compaction
+- Create an absent directory and preserve deleted-versus-absent identity through compact and reopen.
+- Verify inspect_storage against actual segment bytes, independent digests and stats; inspection is read-only.
+
+### Boundary
+
+- Single record store
+- Store with zero operations
+- All keys deleted before compaction
+- Batch with exactly one pair
+- Reopen with no explicit close
+- Cut a final record at its exact start versus inside its final byte, including compressed records and batches.
+
+### Error Handling
+
+- A nonexistent directory is created; an omitted or unusable data_dir raises ValueError
+- Checksum corruption raises ValueError naming the segment
+- Truncated final record recovers silently
+- Duplicate keys in a batch raise ValueError without partial writes
+- Operations on a closed store raise ValueError
+- Changing an actual checksum field without changing framing or file size is a checksum mismatch, never an incomplete-tail success.
+
+### Properties and Invariants
+
+- Export is a serialization round-trip: import-like replay of the snapshot reproduces the same live state
+- Compaction is idempotent in effect: compact twice yields the same live state
+- Get of a never-written key never equals the deleted marker
+- Export after any operation sequence equals the true live state
+- Reopen after close preserves all acknowledged writes
+- Independently recompute export SHA-256 for empty and nested Unicode entries, boolean/number changes and reopen; reject a fixed or incorrect checksum string.
+
+### Public Test Targets
+
+- Put/get/delete basics
+- Latest-write-wins
+- Compaction preserves live entries
+- Export sorted snapshot
+- Batch all-or-nothing
+- Create an absent directory and preserve deleted-versus-absent identity through compact and reopen.
+- Read-only physical inspection with independently verifiable checksum descriptors.
+
+---
+
+## 15. Implementation Notes
+
+- The implementation strategy is intentionally left unspecified.
+- No solution, algorithm, or design is prescribed.
+- The evaluator should test observable behavior rather than internal implementation.
+- The on-disk layout remains implementation-defined. The read-only inspect_storage descriptor, supported digest algorithms/encodings, complete-record integrity and incomplete-tail recovery are contractual.
+
+---
+
+## Implementation Instructions
+
+Implement the complete project from scratch.
+
+Do not provide a partial implementation.
+
+Do not leave TODOs, placeholders, stubs, or unimplemented functions.
+
+Follow the specified public API exactly.
+
+Follow all functional requirements.
+
+Follow all constraints.
+
+Use only the explicitly permitted dependencies.
+
+Handle the specified edge cases.
+
+Respect the specified performance requirements.
+
+Respect the specified architectural requirements.
+
+Create the required repository structure.
+
+The implementation must be executable in the target Python environment.
+
+Before considering the task complete:
+
+1. Inspect the repository structure.
+2. Implement all required components.
+3. Verify that the required public API can be imported.
+4. Verify that the implementation follows the specified input/output contract.
+5. Check important edge cases.
+6. Run appropriate local validation or tests if available.
+7. Fix any discovered implementation problems.
+8. Ensure that no required functionality remains incomplete.
+
+Do not modify the public API unless the task specification explicitly requires such a change.
+
+Do not introduce dependencies outside the allowed dependency list.
+
+Do not hard-code outputs for particular examples.
+
+Do not implement only the easiest subset of the requirements.
+
+The final implementation should be a complete, maintainable, and executable solution to the task described above.

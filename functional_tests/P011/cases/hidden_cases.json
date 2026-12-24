@@ -1,0 +1,617 @@
+[
+  {
+    "name": "lexicographic_tie_break_uniform",
+    "input": {
+      "grid": [
+        [
+          1,
+          1,
+          1
+        ],
+        [
+          1,
+          1,
+          1
+        ],
+        [
+          1,
+          1,
+          1
+        ]
+      ],
+      "start": [
+        0,
+        0
+      ],
+      "goal": [
+        2,
+        2
+      ],
+      "options": {
+        "diagonal_moves": false,
+        "diagonal_cost": 1.0
+      }
+    },
+    "expected": {
+      "path": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          2
+        ]
+      ],
+      "path_length": 5,
+      "steps": 4,
+      "no_path": false
+    },
+    "note": "Check the expected output and the case-specific semantics.",
+    "checks": [
+      {
+        "name": "route",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        },
+        "id": "route[FR-06]"
+      }
+    ]
+  },
+  {
+    "name": "single_cell_grid",
+    "input": {
+      "grid": [
+        [
+          7
+        ]
+      ],
+      "start": [
+        0,
+        0
+      ],
+      "goal": [
+        0,
+        0
+      ],
+      "options": {
+        "diagonal_moves": true,
+        "diagonal_cost": 1.0
+      }
+    },
+    "expected": {
+      "path": [
+        [
+          0,
+          0
+        ]
+      ],
+      "path_length": 1,
+      "steps": 0,
+      "no_path": false
+    },
+    "note": "Check the expected output and the case-specific semantics.",
+    "checks": [
+      {
+        "name": "route",
+        "requirements": [],
+        "args": {}
+      }
+    ]
+  },
+  {
+    "name": "one_row_corridor",
+    "input": {
+      "grid": [
+        [
+          1,
+          1,
+          1,
+          1
+        ]
+      ],
+      "start": [
+        0,
+        0
+      ],
+      "goal": [
+        0,
+        3
+      ],
+      "options": {
+        "diagonal_moves": false,
+        "diagonal_cost": 1.0
+      }
+    },
+    "expected": {
+      "path": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          3
+        ]
+      ],
+      "path_length": 4,
+      "steps": 3,
+      "no_path": false
+    },
+    "note": "Check the expected output and the case-specific semantics.",
+    "checks": [
+      {
+        "name": "route",
+        "requirements": [],
+        "args": {}
+      }
+    ]
+  },
+  {
+    "name": "adjacent_start_goal",
+    "input": {
+      "grid": [
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "start": [
+        0,
+        0
+      ],
+      "goal": [
+        0,
+        1
+      ],
+      "options": {
+        "diagonal_moves": false,
+        "diagonal_cost": 1.0
+      }
+    },
+    "expected": {
+      "path": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "path_length": 2,
+      "steps": 1,
+      "no_path": false
+    },
+    "note": "Check the expected output and the case-specific semantics.",
+    "checks": [
+      {
+        "name": "route",
+        "requirements": [],
+        "args": {}
+      }
+    ]
+  },
+  {
+    "name": "blocked_start_no_path",
+    "input": {
+      "grid": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "start": [
+        0,
+        0
+      ],
+      "goal": [
+        1,
+        1
+      ],
+      "options": {
+        "diagonal_moves": false,
+        "diagonal_cost": 1.0
+      }
+    },
+    "expected": {
+      "path": null,
+      "total_cost": null,
+      "path_length": null,
+      "steps": null,
+      "no_path": true
+    },
+    "note": "Check the expected output and the case-specific semantics.",
+    "checks": [
+      {
+        "name": "route",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        },
+        "id": "route[FR-04]"
+      }
+    ]
+  },
+  {
+    "name": "blocked_goal_no_path",
+    "input": {
+      "grid": [
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "start": [
+        0,
+        0
+      ],
+      "goal": [
+        1,
+        1
+      ],
+      "options": {
+        "diagonal_moves": false,
+        "diagonal_cost": 1.0
+      }
+    },
+    "expected": {
+      "path": null,
+      "total_cost": null,
+      "path_length": null,
+      "steps": null,
+      "no_path": true
+    },
+    "note": "Check the expected output and the case-specific semantics.",
+    "checks": [
+      {
+        "name": "route",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        },
+        "id": "route[FR-04]"
+      }
+    ]
+  },
+  {
+    "name": "diagonal_multiplier_detour",
+    "input": {
+      "grid": [
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          9
+        ]
+      ],
+      "start": [
+        0,
+        0
+      ],
+      "goal": [
+        1,
+        1
+      ],
+      "options": {
+        "diagonal_moves": true,
+        "diagonal_cost": 2.0
+      }
+    },
+    "expected": {
+      "path": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "path_length": 3,
+      "steps": 2,
+      "no_path": false
+    },
+    "note": "Check the expected output and the case-specific semantics.",
+    "checks": [
+      {
+        "name": "route",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        },
+        "id": "route[FR-03]"
+      }
+    ]
+  },
+  {
+    "name": "uniform_grid_deterministic",
+    "input": {
+      "grid": [
+        [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      ],
+      "start": [
+        0,
+        0
+      ],
+      "goal": [
+        4,
+        4
+      ],
+      "options": {
+        "diagonal_moves": false,
+        "diagonal_cost": 1.0
+      }
+    },
+    "expected": {
+      "path": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          0,
+          4
+        ],
+        [
+          1,
+          4
+        ],
+        [
+          2,
+          4
+        ],
+        [
+          3,
+          4
+        ],
+        [
+          4,
+          4
+        ]
+      ],
+      "path_length": 9,
+      "steps": 8,
+      "no_path": false
+    },
+    "note": "Check the expected output and the case-specific semantics.",
+    "checks": [
+      {
+        "name": "route",
+        "requirements": [],
+        "args": {}
+      }
+    ]
+  },
+  {
+    "name": "err_non_list_grid",
+    "input": {
+      "grid": "not-a-grid",
+      "start": [
+        0,
+        0
+      ],
+      "goal": [
+        1,
+        1
+      ],
+      "options": {
+        "diagonal_moves": false,
+        "diagonal_cost": 1.0
+      }
+    },
+    "expect_error": true,
+    "note": "Check the expected output and the case-specific semantics."
+  },
+  {
+    "name": "err_start_out_of_bounds",
+    "input": {
+      "grid": [
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "start": [
+        -1,
+        0
+      ],
+      "goal": [
+        1,
+        1
+      ],
+      "options": {
+        "diagonal_moves": false,
+        "diagonal_cost": 1.0
+      }
+    },
+    "expect_error": true,
+    "note": "Check the expected output and the case-specific semantics."
+  },
+  {
+    "name": "err_invalid_diagonal_cost",
+    "input": {
+      "grid": [
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "start": [
+        0,
+        0
+      ],
+      "goal": [
+        1,
+        1
+      ],
+      "options": {
+        "diagonal_moves": true,
+        "diagonal_cost": 0
+      }
+    },
+    "expect_error": true,
+    "note": "Check the expected output and the case-specific semantics."
+  },
+  {
+    "name": "err_diagonal_moves_not_bool",
+    "input": {
+      "grid": [
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "start": [
+        0,
+        0
+      ],
+      "goal": [
+        1,
+        1
+      ],
+      "options": {
+        "diagonal_moves": "yes",
+        "diagonal_cost": 1.0
+      }
+    },
+    "expect_error": true,
+    "note": "Check the expected output and the case-specific semantics."
+  },
+  {
+    "name": "err_non_integer_start",
+    "input": {
+      "grid": [
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "start": [
+        0.5,
+        0
+      ],
+      "goal": [
+        1,
+        1
+      ],
+      "options": {
+        "diagonal_moves": false,
+        "diagonal_cost": 1.0
+      }
+    },
+    "expect_error": true,
+    "note": "Check the expected output and the case-specific semantics."
+  }
+]

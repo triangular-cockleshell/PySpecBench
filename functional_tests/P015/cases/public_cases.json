@@ -1,0 +1,786 @@
+[
+  {
+    "name": "standard_changelog",
+    "input": {
+      "markdown": "# Changelog\n\n## [1.0.0] - 2026-01-15\n\n### Added\n\n- First item\n- Second item\n\n[1.0.0]: https://example.com/v1.0.0\n"
+    },
+    "expected": {
+      "preamble": "# Changelog",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "date": "2026-01-15",
+          "notes": [
+            ""
+          ],
+          "sections": [
+            {
+              "name": "Added",
+              "items": [
+                {
+                  "text": "First item",
+                  "indent": 0
+                },
+                {
+                  "text": "Second item",
+                  "indent": 0
+                }
+              ],
+              "notes": [
+                "",
+                ""
+              ]
+            }
+          ],
+          "line": 3
+        }
+      ],
+      "links": {
+        "1.0.0": "https://example.com/v1.0.0"
+      },
+      "warnings": [],
+      "errors": []
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_parse",
+        "id": "check_parse[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_parse",
+        "id": "check_parse[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_parse",
+        "id": "check_parse[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_parse",
+        "id": "check_parse[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_parse",
+        "id": "check_parse[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_parse",
+        "id": "check_parse[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_parse",
+        "id": "check_parse[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_parse",
+        "id": "check_parse[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_parse",
+        "id": "check_parse[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ]
+  },
+  {
+    "name": "unreleased_heading",
+    "input": {
+      "markdown": "## [Unreleased]\n\n### Changed\n\n- thing\n"
+    },
+    "expected": {
+      "preamble": "",
+      "versions": [
+        {
+          "version": "Unreleased",
+          "date": "",
+          "notes": [
+            ""
+          ],
+          "sections": [
+            {
+              "name": "Changed",
+              "items": [
+                {
+                  "text": "thing",
+                  "indent": 0
+                }
+              ],
+              "notes": [
+                ""
+              ]
+            }
+          ],
+          "line": 1
+        }
+      ],
+      "links": {},
+      "warnings": [],
+      "errors": []
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_parse",
+        "id": "check_parse[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_parse",
+        "id": "check_parse[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_parse",
+        "id": "check_parse[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_parse",
+        "id": "check_parse[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_parse",
+        "id": "check_parse[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_parse",
+        "id": "check_parse[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_parse",
+        "id": "check_parse[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_parse",
+        "id": "check_parse[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ]
+  },
+  {
+    "name": "section_and_item_order",
+    "input": {
+      "markdown": "## [2.0.0] - 2026-02-01\n\n### Added\n\n- A1\n\n### Fixed\n\n- F1\n\n### Custom Notes\n\n- C1\n"
+    },
+    "expected": {
+      "preamble": "",
+      "versions": [
+        {
+          "version": "2.0.0",
+          "date": "2026-02-01",
+          "notes": [
+            ""
+          ],
+          "sections": [
+            {
+              "name": "Added",
+              "items": [
+                {
+                  "text": "A1",
+                  "indent": 0
+                }
+              ],
+              "notes": [
+                "",
+                ""
+              ]
+            },
+            {
+              "name": "Fixed",
+              "items": [
+                {
+                  "text": "F1",
+                  "indent": 0
+                }
+              ],
+              "notes": [
+                "",
+                ""
+              ]
+            },
+            {
+              "name": "Custom Notes",
+              "items": [
+                {
+                  "text": "C1",
+                  "indent": 0
+                }
+              ],
+              "notes": [
+                ""
+              ]
+            }
+          ],
+          "line": 1
+        }
+      ],
+      "links": {},
+      "warnings": [],
+      "errors": []
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_parse",
+        "id": "check_parse[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_parse",
+        "id": "check_parse[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_parse",
+        "id": "check_parse[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_parse",
+        "id": "check_parse[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_parse",
+        "id": "check_parse[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_parse",
+        "id": "check_parse[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_parse",
+        "id": "check_parse[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_parse",
+        "id": "check_parse[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ]
+  },
+  {
+    "name": "multiple_links_mapping",
+    "input": {
+      "markdown": "## [1.0.0] - 2026-01-01\n\n## [1.1.0] - 2026-02-01\n\n[1.0.0]: https://a.example/1.0.0\n[1.1.0]: https://a.example/1.1.0\n"
+    },
+    "expected": {
+      "preamble": "",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "date": "2026-01-01",
+          "notes": [
+            ""
+          ],
+          "sections": [],
+          "line": 1
+        },
+        {
+          "version": "1.1.0",
+          "date": "2026-02-01",
+          "notes": [
+            ""
+          ],
+          "sections": [],
+          "line": 3
+        }
+      ],
+      "links": {
+        "1.0.0": "https://a.example/1.0.0",
+        "1.1.0": "https://a.example/1.1.0"
+      },
+      "warnings": [],
+      "errors": []
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_parse",
+        "id": "check_parse[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_parse",
+        "id": "check_parse[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_parse",
+        "id": "check_parse[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_parse",
+        "id": "check_parse[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_parse",
+        "id": "check_parse[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_parse",
+        "id": "check_parse[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_parse",
+        "id": "check_parse[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_parse",
+        "id": "check_parse[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_parse",
+        "id": "check_parse[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ]
+  },
+  {
+    "name": "duplicate_version_error",
+    "input": {
+      "markdown": "## [1.0.0] - 2026-01-01\n\n## [1.0.0] - 2026-02-01\n"
+    },
+    "expected": {
+      "preamble": "",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "date": "2026-01-01",
+          "notes": [
+            ""
+          ],
+          "sections": [],
+          "line": 1
+        }
+      ],
+      "links": {},
+      "warnings": [],
+      "errors": [
+        {
+          "line": 3,
+          "code": "duplicate_version"
+        }
+      ]
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_parse",
+        "id": "check_parse[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_parse",
+        "id": "check_parse[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_parse",
+        "id": "check_parse[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_parse",
+        "id": "check_parse[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_parse",
+        "id": "check_parse[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_parse",
+        "id": "check_parse[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_parse",
+        "id": "check_parse[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_parse",
+        "id": "check_parse[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_parse",
+        "id": "check_parse[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ]
+  },
+  {
+    "name": "heading_without_date_warning",
+    "input": {
+      "markdown": "## [1.2.0]\n\n### Added\n\n- x\n"
+    },
+    "expected": {
+      "preamble": "",
+      "versions": [
+        {
+          "version": "1.2.0",
+          "date": "",
+          "notes": [
+            ""
+          ],
+          "sections": [
+            {
+              "name": "Added",
+              "items": [
+                {
+                  "text": "x",
+                  "indent": 0
+                }
+              ],
+              "notes": [
+                ""
+              ]
+            }
+          ],
+          "line": 1
+        }
+      ],
+      "links": {},
+      "warnings": [
+        {
+          "line": 1,
+          "code": "missing_date"
+        }
+      ],
+      "errors": []
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_parse",
+        "id": "check_parse[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_parse",
+        "id": "check_parse[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_parse",
+        "id": "check_parse[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_parse",
+        "id": "check_parse[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_parse",
+        "id": "check_parse[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_parse",
+        "id": "check_parse[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_parse",
+        "id": "check_parse[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_parse",
+        "id": "check_parse[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ]
+  },
+  {
+    "name": "err_non_string_markdown",
+    "input": {
+      "markdown": 123
+    },
+    "expect_error": true,
+    "note": "Reject invalid input with ValueError.",
+    "requirements": [
+      "FR-01"
+    ]
+  }
+]

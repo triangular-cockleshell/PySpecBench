@@ -1,0 +1,417 @@
+[
+  {
+    "name": "err_malformed_constraint",
+    "input": {
+      "roots": [
+        "app=>=1.0"
+      ],
+      "registry": {
+        "app": {
+          "1.0": {
+            "dependencies": [],
+            "released_at": "2024-01-01T00:00:00Z"
+          }
+        }
+      },
+      "pins": {}
+    },
+    "expect_error": true,
+    "note": "FR-01. Exact contract values and the named independent semantic checker determine acceptance."
+  },
+  {
+    "name": "op_exact_eq",
+    "input": {
+      "roots": [
+        "app==2.0"
+      ],
+      "registry": {
+        "app": {
+          "1.0": {
+            "dependencies": [],
+            "released_at": "2024-01-01T00:00:00Z"
+          },
+          "2.0": {
+            "dependencies": [],
+            "released_at": "2024-01-02T00:00:00Z"
+          }
+        }
+      },
+      "pins": {}
+    },
+    "expected": {
+      "status": "resolved",
+      "plan": {
+        "app": "2.0"
+      },
+      "constraints": {
+        "app": "==2.0"
+      },
+      "cycles": []
+    },
+    "note": "Single '==' constraint. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "resolution",
+        "requirements": [],
+        "args": {}
+      }
+    ]
+  },
+  {
+    "name": "op_not_equal",
+    "input": {
+      "roots": [
+        "app!=1.0"
+      ],
+      "registry": {
+        "app": {
+          "1.0": {
+            "dependencies": [],
+            "released_at": "2024-01-01T00:00:00Z"
+          },
+          "2.0": {
+            "dependencies": [],
+            "released_at": "2024-01-02T00:00:00Z"
+          }
+        }
+      },
+      "pins": {}
+    },
+    "expected": {
+      "status": "resolved",
+      "plan": {
+        "app": "2.0"
+      },
+      "cycles": []
+    },
+    "note": "Check specifier eligibility independently of version preference.",
+    "checks": [
+      {
+        "name": "resolution",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        },
+        "id": "resolution[FR-01]"
+      }
+    ]
+  },
+  {
+    "name": "op_less_than",
+    "input": {
+      "roots": [
+        "app<2.0"
+      ],
+      "registry": {
+        "app": {
+          "1.0": {
+            "dependencies": [],
+            "released_at": "2024-01-01T00:00:00Z"
+          },
+          "2.0": {
+            "dependencies": [],
+            "released_at": "2024-01-02T00:00:00Z"
+          }
+        }
+      },
+      "pins": {}
+    },
+    "expected": {
+      "status": "resolved",
+      "plan": {
+        "app": "1.0"
+      },
+      "cycles": []
+    },
+    "note": "Only 1.0 satisfies 'app<2.0'; 2.0 violates the strict bound.. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "resolution",
+        "requirements": [],
+        "args": {}
+      }
+    ]
+  },
+  {
+    "name": "op_compatible_tilde",
+    "input": {
+      "roots": [
+        "app~=1.4"
+      ],
+      "registry": {
+        "app": {
+          "1.4": {
+            "dependencies": [],
+            "released_at": "2024-01-01T00:00:00Z"
+          },
+          "1.5": {
+            "dependencies": [],
+            "released_at": "2024-01-02T00:00:00Z"
+          },
+          "2.0": {
+            "dependencies": [],
+            "released_at": "2024-01-03T00:00:00Z"
+          }
+        }
+      },
+      "pins": {}
+    },
+    "expected": {
+      "status": "resolved",
+      "plan": {
+        "app": "1.5"
+      },
+      "cycles": []
+    },
+    "note": "PEP 440 '~=1.4' means >=1.4,<2.0. Highest satisfying version is 1.5 (2.0 is excluded by the upper bound).. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "resolution",
+        "requirements": [],
+        "args": {}
+      }
+    ]
+  },
+  {
+    "name": "op_comma_combined",
+    "input": {
+      "roots": [
+        "app>=1.0,<2.0"
+      ],
+      "registry": {
+        "app": {
+          "0.9": {
+            "dependencies": [],
+            "released_at": "2023-12-31T00:00:00Z"
+          },
+          "1.5": {
+            "dependencies": [],
+            "released_at": "2024-01-01T00:00:00Z"
+          },
+          "2.0": {
+            "dependencies": [],
+            "released_at": "2024-01-02T00:00:00Z"
+          }
+        }
+      },
+      "pins": {}
+    },
+    "expected": {
+      "status": "resolved",
+      "plan": {
+        "app": "1.5"
+      },
+      "cycles": []
+    },
+    "note": "Comma-separated constraints are ANDed. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "resolution",
+        "requirements": [],
+        "args": {}
+      }
+    ]
+  },
+  {
+    "name": "transitive_resolution",
+    "input": {
+      "roots": [
+        "app>=1.0"
+      ],
+      "registry": {
+        "app": {
+          "1.5": {
+            "dependencies": [
+              "lib>=1.0"
+            ],
+            "released_at": "2024-01-01T00:00:00Z"
+          }
+        },
+        "lib": {
+          "1.2": {
+            "dependencies": [],
+            "released_at": "2024-01-01T00:00:00Z"
+          },
+          "2.0": {
+            "dependencies": [],
+            "released_at": "2024-01-02T00:00:00Z"
+          }
+        }
+      },
+      "pins": {}
+    },
+    "expected": {
+      "status": "resolved",
+      "plan": {
+        "app": "1.5",
+        "lib": "2.0"
+      },
+      "cycles": []
+    },
+    "note": "Transitive closure. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "resolution",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        },
+        "id": "resolution[FR-08]"
+      },
+      {
+        "name": "resolution",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        },
+        "id": "resolution[FR-03]"
+      }
+    ]
+  },
+  {
+    "name": "pin_honored",
+    "input": {
+      "roots": [
+        "app==2.0"
+      ],
+      "registry": {
+        "app": {
+          "2.0": {
+            "dependencies": [
+              "lib>=1.0"
+            ],
+            "released_at": "2024-01-01T00:00:00Z"
+          }
+        },
+        "lib": {
+          "1.5": {
+            "dependencies": [],
+            "released_at": "2024-01-01T00:00:00Z"
+          },
+          "2.0": {
+            "dependencies": [],
+            "released_at": "2024-01-02T00:00:00Z"
+          }
+        }
+      },
+      "pins": {
+        "lib": "1.5"
+      }
+    },
+    "expected": {
+      "status": "resolved",
+      "plan": {
+        "app": "2.0",
+        "lib": "1.5"
+      },
+      "cycles": []
+    },
+    "note": "FR-07. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "resolution",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        },
+        "id": "resolution[FR-07]"
+      }
+    ]
+  },
+  {
+    "name": "prerelease_skipped",
+    "input": {
+      "roots": [
+        "app>=1.0"
+      ],
+      "registry": {
+        "app": {
+          "1.0": {
+            "dependencies": [],
+            "released_at": "2024-01-01T00:00:00Z"
+          },
+          "2.0.dev1": {
+            "dependencies": [],
+            "released_at": "2024-02-01T00:00:00Z"
+          }
+        }
+      },
+      "pins": {}
+    },
+    "expected": {
+      "status": "resolved",
+      "plan": {
+        "app": "1.0"
+      },
+      "cycles": []
+    },
+    "note": "FR-09. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "resolution",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        },
+        "id": "resolution[FR-09]"
+      }
+    ]
+  },
+  {
+    "name": "cycle_golden",
+    "input": {
+      "roots": [
+        "app>=1.0"
+      ],
+      "registry": {
+        "app": {
+          "1.0": {
+            "dependencies": [
+              "lib>=1.0"
+            ],
+            "released_at": "2024-01-01T00:00:00Z"
+          }
+        },
+        "lib": {
+          "1.0": {
+            "dependencies": [
+              "app>=1.0"
+            ],
+            "released_at": "2024-01-01T00:00:00Z"
+          }
+        }
+      },
+      "pins": {}
+    },
+    "expected": {
+      "status": "resolved",
+      "plan": {
+        "app": "1.0",
+        "lib": "1.0"
+      }
+    },
+    "note": "FR-06. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "resolution",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        },
+        "id": "resolution[FR-06]"
+      }
+    ]
+  }
+]

@@ -1,0 +1,402 @@
+# Software Engineering Task
+
+## 1. Task
+
+**Project:** Memory-efficient large log deduplication and compression indexer
+
+**Task ID:** P007  
+**Specification version:** 2.5
+
+Implement this project from scratch as a complete, executable Python project, following all requirements below.
+
+---
+
+## 2. Scenario
+
+You are building the archival pipeline for a local logging appliance that ingests large log batches on hardware with limited RAM. The pipeline deduplicates repeated contents, compresses unique content into deterministic chunks, and builds indexes for content-key lookup and timestamp-range queries. Keep compact O(N+U) mandatory metadata and bounded transient uncompressed-content buffers; supplied input and final archive/query output are accounted for separately. Integrity validation and queries may decode stored content when required.
+
+---
+
+## 3. Objective
+
+Implement a memory-efficient log deduplication and compression indexer that processes a batch of log records in near-single-pass fashion, deduplicates by content hash, compresses unique records into deterministic chunks, builds key and time-range indexes, supports merging two archives, and answers lookup and range queries over the resulting archive.
+
+---
+
+## 4. Functional Requirements
+
+1. Ingest records with unique logical id, timestamp, and content string; deduplicate exact content, retaining content in first-occurrence order and counting distinct logical records sharing that content as duplicates.
+2. Keep uncompressed working content transient in bounded buffers; mandatory per-record time/id metadata and per-unique-content hash/chunk/offset indexes may grow as O(N+U). Supplied records and returned base64/archive/query contents are separate input/output memory.
+3. Compress unique UTF-8 contents into deterministic chunks under target_chunk_bytes, compression, and compression_level; return a self-contained versioned archive as a base64 string. Content exceeding the target may occupy a standalone larger chunk.
+4. Return index as an object containing keys:[{key,chunk,offset}], with content keys identifying unique content and zero-based chunk/decompressed-byte offsets. Lookup requests use content keys, not record ids.
+5. Keep every logical record id in the time index, including duplicate-content records. Inclusive range queries return ids in timestamp order, with logical first-ingestion ordinal for ties.
+6. Support a prior archive plus new records and explicit archive-to-archive merges through archives. Stored contents and metadata are available from archives without original inputs; identical logical-record replay is idempotent.
+7. Validate supplied and produced archive structure, decompression, and content-key integrity. Re-reading/decompressing/hashing stored content is permitted when needed for verification, collision checking, queries, or merging.
+8. Return exact cumulative seen, unique, duplicates, uncompressed_bytes, compressed_bytes, ratio, chunks, and mode under the declared definitions. All returned archive/query data must agree with its metadata and content index.
+9. Preserve deterministic first-ingestion ordering across archive sources and new records; record timestamps determine range order but do not change first-occurrence content storage order.
+10. Validate record/config/query structure before ingestion and reject malformed or inconsistent supplied archives with ValueError. Reject conflicting reuse of a record id while ignoring identical replay of that logical record.
+
+---
+
+## 5. Non-Functional Requirements
+
+1. Deterministic archive bytes/indexes/statistics for identical input and a fixed documented archive-format/codec version.
+2. Required index state grows with N logical records and U unique contents; do not claim memory independence from mandatory addressable-record metadata.
+3. Ingestion should avoid unnecessary repeated content passes; integrity/query/merge decoding is permitted and included in relevant solve cost.
+4. No filesystem, network, external services, real clock, or mutable cross-call state; APIs are documented and type-annotated.
+
+---
+
+## 6. Constraints
+
+The following constraints are mandatory:
+
+- Python >= 3.11; only the three listed third-party libraries may be used.
+- Input/output are JSON-compatible; archives are base64 strings, never files.
+- Call-level structural/archive-integrity failures raise ValueError; valid query misses are returned data.
+- Randomness cannot influence output; archive format and codec version are documented and deterministic.
+
+---
+
+## 7. Python Version and Dependencies
+
+### Python Version
+
+>=3.11
+
+### Allowed Libraries
+
+Standard library:
+
+- json
+- typing
+- dataclasses
+- base64
+- zlib
+- hashlib
+- datetime
+
+Third-party libraries:
+
+- xxhash
+- zstandard
+- sortedcontainers
+
+### Forbidden Libraries
+
+- pandas
+- numpy
+- scipy
+- polars
+- duckdb
+- sqlite3
+- redis
+- pyarrow
+
+Use only the explicitly permitted implementation dependencies; test tooling is not an implementation dependency.
+
+---
+
+## 8. Public API Contract
+
+### Public API
+
+Package name: `dedupeindex`  
+Entry point: `dedupeindex.solve`
+
+The package exposes `solve(input_data: dict) -> dict`.
+
+The entry point accepts and returns JSON-compatible values. It must not read stdin, require a CLI, call sys.exit, or use an external service.
+
+### Input Contract
+
+The following is a contract illustration. Type markers describe fields; it is not an executable example unless explicitly labelled as one.
+
+```json
+{
+  "archive": "base64 string (optional empty)",
+  "archives": [
+    "base64 archive strings (optional empty; alternative to archive)"
+  ],
+  "config": {
+    "compression": "zlib|zstandard (optional zlib)",
+    "compression_level": "integer (optional 3)",
+    "target_chunk_bytes": "positive integer (optional 65536)",
+    "timezone": "UTC (optional UTC)"
+  },
+  "queries": {
+    "lookup": [
+      "SHA-256 content keys (optional empty)"
+    ],
+    "range": {
+      "end": "ISO-8601 string",
+      "start": "ISO-8601 string"
+    }
+  },
+  "records": [
+    {
+      "content": "string",
+      "id": "non-empty string",
+      "timestamp": "ISO-8601 string"
+    }
+  ]
+}
+```
+
+### Output Contract
+
+The following describes the result structure. Only the explicitly labelled examples below are paired input/output examples.
+
+```json
+{
+  "archive": "base64 string",
+  "index": {
+    "keys": [
+      {
+        "chunk": "zero-based integer",
+        "key": "lowercase SHA-256 hex string",
+        "offset": "zero-based decompressed byte offset"
+      }
+    ]
+  },
+  "lookup": [
+    {
+      "content": "string|null",
+      "key": "requested content key"
+    }
+  ],
+  "range": [
+    "record id"
+  ],
+  "stats": {
+    "chunks": "integer",
+    "compressed_bytes": "integer",
+    "duplicates": "integer",
+    "mode": "ingest|merge|empty",
+    "ratio": "number",
+    "seen": "integer",
+    "uncompressed_bytes": "integer",
+    "unique": "integer"
+  },
+  "verified": "boolean"
+}
+```
+
+### Contract Details
+
+1. input_schema and output_schema are structural descriptors, not literal inputs or paired execution results. Only examples contain executable input/output pairs.
+2. solve accepts one JSON-compatible dict and returns a JSON-compatible dict. Validate structural inputs before producing a result; reject non-finite numbers and reject booleans where a numeric or integer value is required.
+3. Required output fields are always present. Human-readable diagnostic messages need to explain the cause; their exact wording is not part of the contract unless explicitly specified.
+4. records defaults []; archive defaults ""; archives defaults []; config/queries default {}. Non-empty archive and non-empty archives cannot both be supplied. Archive sources are read in archives-list order (or the single archive), followed by new records; all empty sources with no records represent empty input.
+5. Content key is the lowercase SHA-256 hexadecimal digest of exact UTF-8 content bytes. If distinct contents collide on that key, raise ValueError explaining a digest collision; never silently deduplicate different content. Record ids and content keys are separate namespaces.
+6. A record id occurs once logically. Repeated id with the same UTC timestamp instant and exact content is an idempotent replay and does not increase seen/bytes/duplicates. Repeated id with a different instant or content raises ValueError. Merging an archive with itself is therefore idempotent.
+7. Timestamps accept ISO-8601 timezone offsets and naive values interpreted as UTC. config.timezone is currently UTC only. Range endpoints are both inclusive; start>end is invalid. Equal instants retain first-ingestion ordinal; a re-merged logical record retains its first ordinal in the combined source sequence.
+8. lookup is a list of 64-character lowercase hexadecimal content keys; preserve request order and duplicates. An absent key returns {key: requested_key, content: null}. Record-id lookup is not supported. Omitted range returns []; supplied range may return duplicate-content ids but never repeats one logical id.
+9. Default compression is zlib, with levels 0..9; zstandard permits levels -7..22. Target chunk bytes is a positive integer; a non-empty content is not split across chunks, and an oversized content may occupy its own chunk. Empty content is also addressable. Chunk/offset identify the start of stored content in a decoded chunk, not its record id.
+10. The self-contained format is implementation-defined, versioned, and documented in README; it stores enough lengths, keys, record ids/timestamps/ordinals, and codec metadata for exact decoding, queries, and cumulative statistics. Different independent archive formats need not emit identical bytes, but each format must be deterministic and round-trip its own archives.
+11. index.keys follows first-occurrence unique-content order. seen is distinct logical ids, unique is distinct contents, duplicates=seen-unique, and uncompressed_bytes sums UTF-8 lengths across all distinct logical records before content deduplication.
+12. compressed_bytes is the length of the complete decoded binary archive returned in this call, including metadata/framing. ratio=compressed_bytes/uncompressed_bytes when the denominator is positive, otherwise 0.0. chunks counts content chunks, not metadata blocks. An empty input has seen=unique=duplicates=uncompressed_bytes=chunks=0, index.keys=[], and verified=true; empty-format framing may still contribute compressed_bytes.
+13. mode is merge when any non-empty prior archive source is supplied, ingest otherwise when records is non-empty, and empty otherwise. All required output fields are present and verified is true only after successful complete validation; invalid archives raise instead of returning verified=false.
+14. Archive verification and metadata decoding may examine the complete archive once per solve. After that necessary validation, range selection must avoid scanning unrelated contents and its additional cost scales with index navigation plus result size; returned/decompressed lookup contents count as output.
+
+### Additional API Definitions
+
+```json
+{
+  "common_rules": [
+    "JSON-compatible values are null, booleans, finite numbers, strings, arrays, and objects with string keys. Runtime callables and non-finite numbers are not JSON values. Task-specific typed fields impose the additional restrictions described in this contract.",
+    "The contract illustrations use textual type markers. They are field descriptions, not paired runnable examples. Explicit examples and contract details define defaults, branches, and boundaries; implementation-specific choices are accepted only where this specification explicitly permits them.",
+    "Determinism compares ordered arrays and JSON values for equivalent task inputs and equivalent initial external state. If byte equality is required, compare UTF-8 JSON with sorted object keys, compact separators, unescaped Unicode, and finite numbers. Task-specific exceptions for secure random ciphertext and bundles remain in force.",
+    "Report objects require all documented fields. Additional report fields are allowed unless this task explicitly restricts an object to a fixed set of keys. This permission does not extend to objects or arrays required to retain, reconstruct, or return user data: those complete JSON values must match after only the transformations explicitly specified by the task, with array order preserved and booleans distinct from numbers. Keys of a semantic map are data governed by that map's task-specific definition, not optional report-wrapper fields."
+  ]
+}
+```
+
+### Error Behavior
+
+Malformed call-level input raises ValueError as listed below. Domain or item-level failures use the task-specific result/error policy; an edge case may be correctly handled by a specified rejection.
+
+- ValueError: invalid/missing record fields, timestamp, conflicting logical id, or digest collision
+- ValueError: malformed base64/version/metadata/chunk/hash or other archive integrity failure
+- ValueError: invalid compression/configuration/query values or incompatible archive input forms
+
+### Paired Examples
+
+Each entry below supplies a complete input and its expected result, or the expected exception type.
+
+```json
+[
+  {
+    "input": {
+      "records": [
+        {
+          "content": 4,
+          "id": "r",
+          "timestamp": "2024-01-01T00:00:00Z"
+        }
+      ]
+    },
+    "name": "non-string content is invalid",
+    "raises": "ValueError"
+  }
+]
+```
+
+---
+
+## 9. Edge Cases
+
+Correctly handle each case according to its specified success, result-error, or exception policy:
+
+- Empty input and empty content; all-content duplicates versus no duplicates.
+- Unicode/multi-byte and oversized content, exact chunk boundaries, and compression extremes.
+- Equal/out-of-order timestamps, inclusive endpoints, unknown lookup keys, and repeated lookup requests.
+- Identical id replay versus conflicting id, merging two archives, and merging an archive with itself.
+- Malformed/corrupt archives and archives whose metadata/framing is larger than raw content.
+
+---
+
+## 10. Performance Requirements
+
+- Compare frozen 12,500 / 25,000 / 50,000-record workloads, with exactly 512 UTF-8 bytes per content and ten logical record IDs per unique content (90% duplicate content). Ingestion, query and merge are separate whole solve workloads with complete archive/content round trips. Optional two-million-record stress is disabled by default. The transient uncompressed-content/compression scratch target remains below 100 MB in its stated component scope; total process peak alone cannot prove it.
+- The 100 MB scope excludes supplied records, final returned JSON/base64, and mandatory O(N+U) record/content indexes. Index/state memory remains auxiliary memory and must be measured/reported separately; total auxiliary memory is not claimed below 100 MB.
+- Content ingestion has bounded per-record overhead apart from its content length; necessary archive verification/decoding and output construction are included in solve timing.
+- Following required archive validation/index loading, range queries scale with index navigation plus answer size, and merges avoid unnecessary repeated reconstruction of full prior input records.
+
+### Measurement Protocol
+
+1. Reference environment: Intel Core Ultra 9 185H, 32 GB RAM as reported, Python 3.13.6. Run one benchmark process at a time; record power mode, OS, dependency versions, and background CPU load. Numeric timing limits apply to this environment, not an unspecified faster or slower machine.
+2. For an explicitly defined workload, prepare identical fresh inputs and filesystem fixtures outside timing, perform one warm-up and five measured runs, and compare the median wall-clock time of the specified operation with its limit. Module import, dependency installation, fixture generation, and JSON serialization outside solve are excluded from solve timing; processing and construction of the returned value are included. A separately stated serialization or other operation target measures that named operation instead. Mutating workloads use fresh equivalent fixtures for every run.
+3. A quantitative pass/fail workload must fix record sizes, candidate counts, graph shape, seeds, and queried operations in addition to the headline count. If these are not specified, the headline is a scale target and complexity check, not a quantitative rejection criterion. Do not substitute an undisclosed adversarial workload for a stated benign workload.
+4. Where the text says 'few seconds' without a number, the scale target is 5 seconds under this protocol. Phrases such as 'reasonable memory', 'few minutes', or an unspecified 'documented budget' are qualitative targets until a concrete workload and numeric limit are specified; they cannot alone cause a quantitative pass/fail decision.
+5. Auxiliary working memory excludes the caller's already-materialized input and final result-only storage, but includes indexes, deduplication/aggregation state, caches, and temporary buffers created by the implementation. Working state remains counted even if later returned in a checkpoint or result. Report total process peak separately. A chunk limit bounds transient record buffers; required persistent indexes and group/dedup state must be accounted for separately. An explicitly scoped task-specific numeric limit applies to its stated component.
+6. Timing variation does not affect functional correctness. A cold/warm speed comparison uses equivalent fixtures and medians under this protocol, not a demand that every individual repeated call be faster. Performance targets in this revision are specification targets and do not assert that this revision has empirically calibrated an implementation.
+
+---
+
+## 11. Architecture Requirements
+
+- Ingestion, compression, and index building must be separable pipeline stages.
+- The archive format must be self-contained so queries can run against the archive alone.
+- The query engine must be independent of the ingestion pipeline.
+
+---
+
+## 12. Repository Structure
+
+```text
+project/
+├── pyproject.toml
+├── README.md
+├── src/
+│   └── dedupeindex/
+│       └── __init__.py
+└── tests/
+```
+
+Mandatory files:
+
+- pyproject.toml
+- README.md
+- src/<package>/__init__.py
+- tests/
+
+Mandatory directories:
+
+- src/<package>
+- tests
+
+---
+
+## 13. Acceptance Criteria
+
+1. All ten functional requirements implement exact content deduplication and logical-id replay semantics.
+2. The complete archive is deterministic within its documented format/version and round-trips without original input.
+3. Content-key lookup and inclusive time ranges are correct, including duplicate-content ids and equal-time ordering.
+4. Both archive-plus-record and archive-to-archive merges work; self-merge is idempotent and conflicting ids raise ValueError.
+5. Integrity is verified through decoding/hashing; verification is permitted to read stored content.
+6. Every statistic matches its defined cumulative logical-record/archive-size meaning, including mode and empty denominator.
+7. Comparison-scale archive/content/statistic checks are complete. The transient-buffer target requires independent component evidence, with mandatory indexes/input/output reported separately; no universal total-memory bound is asserted.
+8. Structural/integrity defects raise ValueError and valid query misses return null content; APIs are type-annotated with no network/filesystem/clock access.
+
+---
+
+## 14. Testing Requirements
+
+### Functional
+
+- Exact-content deduplication, SHA-256 lookup, time queries, cumulative statistics, integrity, and both merge input forms.
+
+### Boundary
+
+- Empty/Unicode/oversized content, inclusive/equal-time ranges, unknown keys, replay, self-merge, and codec limits.
+
+### Error Handling
+
+- Invalid records/config/queries, conflicting ids, malformed archive metadata/chunks/base64/hash, and digest collisions.
+
+### Properties and Invariants
+
+- Archive round trip, exact logical-record conservation, idempotent replay/self-merge, deterministic format output, and index/query agreement.
+
+### Public Test Targets
+
+- Duplicate-content ingestion, content-key lookup, inclusive ranges, logical replay, and required stats/mode shape.
+
+---
+
+## 15. Implementation Notes
+
+- The ingestion, compression, and indexing strategy is intentionally left unspecified.
+- No solution, algorithm, or design is prescribed.
+- The evaluator tests observable behavior rather than internal implementation.
+- Memory bounds, determinism, and archive self-containment are the primary acceptance criteria.
+
+---
+
+## Implementation Instructions
+
+Implement the complete project from scratch.
+
+Do not provide a partial implementation.
+
+Do not leave TODOs, placeholders, stubs, or unimplemented functions.
+
+Follow the specified public API exactly.
+
+Follow all functional requirements.
+
+Follow all constraints.
+
+Use only the explicitly permitted dependencies.
+
+Handle the specified edge cases.
+
+Respect the specified performance requirements.
+
+Respect the specified architectural requirements.
+
+Create the required repository structure.
+
+The implementation must be executable in the target Python environment.
+
+Before considering the task complete:
+
+1. Inspect the repository structure.
+2. Implement all required components.
+3. Verify that the required public API can be imported.
+4. Verify that the implementation follows the specified input/output contract.
+5. Check important edge cases.
+6. Run appropriate local validation or tests if available.
+7. Fix any discovered implementation problems.
+8. Ensure that no required functionality remains incomplete.
+
+Do not modify the public API unless the task specification explicitly requires such a change.
+
+Do not introduce dependencies outside the allowed dependency list.
+
+Do not hard-code outputs for particular examples.
+
+Do not implement only the easiest subset of the requirements.
+
+The final implementation should be a complete, maintainable, and executable solution to the task described above.

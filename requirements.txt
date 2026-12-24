@@ -1,0 +1,9 @@
+bandit==1.9.4
+cryptography==50.0.1
+packaging==26.3
+pylint==4.0.6
+pytest==9.1.1
+PyYAML==6.0.3
+ruff==0.14.0
+tzdata==2026.5
+xxhash==4.0.1

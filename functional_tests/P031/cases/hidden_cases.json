@@ -1,0 +1,617 @@
+[
+  {
+    "name": "self_transition_recorded",
+    "input": {
+      "machine": {
+        "name": "m",
+        "initial": "loop",
+        "states": [
+          "loop"
+        ],
+        "transitions": [
+          {
+            "from": "loop",
+            "event": "ping",
+            "to": "loop",
+            "guard": {
+              "op": "lt",
+              "left": "context.count",
+              "right": 2
+            }
+          }
+        ]
+      },
+      "script": [
+        {
+          "event": "ping",
+          "context_delta": {
+            "count": 0
+          }
+        },
+        {
+          "event": "ping",
+          "context_delta": {
+            "count": 1
+          }
+        }
+      ]
+    },
+    "expected": {
+      "final_state": "loop",
+      "history": [
+        {
+          "event": "ping",
+          "state_before": "loop",
+          "state_after": "loop",
+          "transitioned": true,
+          "guard_evaluated": true,
+          "guard_result": true,
+          "reason": "ok",
+          "log": null
+        },
+        {
+          "event": "ping",
+          "state_before": "loop",
+          "state_after": "loop",
+          "transitioned": true,
+          "guard_evaluated": true,
+          "guard_result": true,
+          "reason": "ok",
+          "log": null
+        }
+      ],
+      "visited_states": [
+        "loop"
+      ],
+      "validation": {
+        "errors": [],
+        "warnings": []
+      },
+      "warnings": []
+    },
+    "note": "FR-06 edge case 'self-transition with a guard': from == to transitions are allowed and recorded; the state stays loop.",
+    "checks": [
+      {
+        "name": "static_warnings",
+        "requirements": [
+          "FR-03"
+        ]
+      },
+      {
+        "name": "runtime_warnings",
+        "requirements": [
+          "FR-07"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "missing_key_guard_warning",
+    "input": {
+      "machine": {
+        "name": "m",
+        "initial": "a",
+        "states": [
+          "a",
+          "b"
+        ],
+        "transitions": [
+          {
+            "from": "a",
+            "event": "go",
+            "to": "b",
+            "guard": {
+              "op": "eq",
+              "left": "context.battery_level",
+              "right": 100
+            }
+          }
+        ]
+      },
+      "script": [
+        {
+          "event": "go"
+        }
+      ]
+    },
+    "expected": {
+      "final_state": "a",
+      "history": [
+        {
+          "event": "go",
+          "state_before": "a",
+          "state_after": "a",
+          "transitioned": false,
+          "guard_evaluated": true,
+          "guard_result": false,
+          "reason": "guard_false",
+          "log": null
+        }
+      ],
+      "visited_states": [
+        "a"
+      ],
+      "validation": {
+        "errors": [],
+        "warnings": []
+      },
+      "warnings": [
+        "missing_context:0:\"battery_level\""
+      ]
+    },
+    "note": "FR-05: absent battery_level makes the guard false and emits exactly missing_context:0:\"battery_level\". Runtime warning content and order are checked, alongside the guard-false history.",
+    "checks": [
+      {
+        "name": "runtime_warnings",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {}
+      },
+      {
+        "name": "static_warnings",
+        "requirements": [
+          "FR-03"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "nested_boolean_guard",
+    "input": {
+      "machine": {
+        "name": "m",
+        "initial": "a",
+        "states": [
+          "a",
+          "b"
+        ],
+        "transitions": [
+          {
+            "from": "a",
+            "event": "go",
+            "to": "b",
+            "guard": {
+              "op": "and",
+              "operands": [
+                {
+                  "op": "gt",
+                  "left": "context.temp",
+                  "right": 20
+                },
+                {
+                  "op": "or",
+                  "operands": [
+                    {
+                      "op": "eq",
+                      "left": "context.mode",
+                      "right": "auto"
+                    },
+                    {
+                      "op": "not",
+                      "operands": [
+                        {
+                          "op": "eq",
+                          "left": "context.locked",
+                          "right": true
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "script": [
+        {
+          "event": "go",
+          "context_delta": {
+            "temp": 25,
+            "mode": "manual",
+            "locked": false
+          }
+        }
+      ]
+    },
+    "expected": {
+      "final_state": "b",
+      "history": [
+        {
+          "event": "go",
+          "state_before": "a",
+          "state_after": "b",
+          "transitioned": true,
+          "guard_evaluated": true,
+          "guard_result": true,
+          "reason": "ok",
+          "log": null
+        }
+      ],
+      "visited_states": [
+        "a",
+        "b"
+      ],
+      "validation": {
+        "errors": [],
+        "warnings": []
+      },
+      "warnings": []
+    },
+    "note": "FR-05 hidden target 'nested and/or/not guard combinations': temp 25 > 20 AND (mode == auto OR NOT locked) evaluates to true, taking the transition.",
+    "checks": [
+      {
+        "name": "static_warnings",
+        "requirements": [
+          "FR-03"
+        ]
+      },
+      {
+        "name": "runtime_warnings",
+        "requirements": [
+          "FR-07"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "state_names_like_literals",
+    "input": {
+      "machine": {
+        "name": "m",
+        "initial": "1",
+        "states": [
+          "1",
+          "on",
+          "true"
+        ],
+        "transitions": [
+          {
+            "from": "1",
+            "event": "go",
+            "to": "on"
+          },
+          {
+            "from": "on",
+            "event": "go",
+            "to": "true"
+          }
+        ]
+      },
+      "script": [
+        {
+          "event": "go"
+        },
+        {
+          "event": "go"
+        }
+      ]
+    },
+    "expected": {
+      "final_state": "true",
+      "history": [
+        {
+          "event": "go",
+          "state_before": "1",
+          "state_after": "on",
+          "transitioned": true,
+          "guard_evaluated": false,
+          "guard_result": null,
+          "reason": "ok",
+          "log": null
+        },
+        {
+          "event": "go",
+          "state_before": "on",
+          "state_after": "true",
+          "transitioned": true,
+          "guard_evaluated": false,
+          "guard_result": null,
+          "reason": "ok",
+          "log": null
+        }
+      ],
+      "visited_states": [
+        "1",
+        "on",
+        "true"
+      ],
+      "validation": {
+        "errors": [],
+        "warnings": []
+      },
+      "warnings": []
+    },
+    "note": "Edge case 'state names that look like numbers or booleans': state names are always strings, so '1', 'on' and 'true' behave like any other names.",
+    "checks": [
+      {
+        "name": "static_warnings",
+        "requirements": [
+          "FR-03"
+        ]
+      },
+      {
+        "name": "runtime_warnings",
+        "requirements": [
+          "FR-07"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "no_transitions_machine",
+    "input": {
+      "machine": {
+        "name": "m",
+        "initial": "a",
+        "states": [
+          "a"
+        ],
+        "transitions": []
+      },
+      "script": [
+        {
+          "event": "anything"
+        },
+        {
+          "event": "else"
+        }
+      ]
+    },
+    "expected": {
+      "final_state": "a",
+      "history": [
+        {
+          "event": "anything",
+          "state_before": "a",
+          "state_after": "a",
+          "transitioned": false,
+          "guard_evaluated": false,
+          "guard_result": null,
+          "reason": "unhandled_event",
+          "log": null
+        },
+        {
+          "event": "else",
+          "state_before": "a",
+          "state_after": "a",
+          "transitioned": false,
+          "guard_evaluated": false,
+          "guard_result": null,
+          "reason": "unhandled_event",
+          "log": null
+        }
+      ],
+      "visited_states": [
+        "a"
+      ],
+      "validation": {
+        "errors": [],
+        "warnings": []
+      },
+      "warnings": [
+        "unhandled_event:0:\"anything\"",
+        "unhandled_event:1:\"else\""
+      ]
+    },
+    "note": "Edge case 'machine with no transitions': every event is unhandled and the state never changes.",
+    "checks": [
+      {
+        "name": "runtime_warnings",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {}
+      },
+      {
+        "name": "static_warnings",
+        "requirements": [
+          "FR-03"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "same_event_different_states",
+    "input": {
+      "machine": {
+        "name": "m",
+        "initial": "a",
+        "states": [
+          "a",
+          "b",
+          "c"
+        ],
+        "transitions": [
+          {
+            "from": "a",
+            "event": "next",
+            "to": "b"
+          },
+          {
+            "from": "b",
+            "event": "next",
+            "to": "c"
+          },
+          {
+            "from": "c",
+            "event": "next",
+            "to": "a"
+          }
+        ]
+      },
+      "script": [
+        {
+          "event": "next"
+        },
+        {
+          "event": "next"
+        },
+        {
+          "event": "next"
+        }
+      ]
+    },
+    "expected": {
+      "final_state": "a",
+      "history": [
+        {
+          "event": "next",
+          "state_before": "a",
+          "state_after": "b",
+          "transitioned": true,
+          "guard_evaluated": false,
+          "guard_result": null,
+          "reason": "ok",
+          "log": null
+        },
+        {
+          "event": "next",
+          "state_before": "b",
+          "state_after": "c",
+          "transitioned": true,
+          "guard_evaluated": false,
+          "guard_result": null,
+          "reason": "ok",
+          "log": null
+        },
+        {
+          "event": "next",
+          "state_before": "c",
+          "state_after": "a",
+          "transitioned": true,
+          "guard_evaluated": false,
+          "guard_result": null,
+          "reason": "ok",
+          "log": null
+        }
+      ],
+      "visited_states": [
+        "a",
+        "b",
+        "c"
+      ],
+      "validation": {
+        "errors": [],
+        "warnings": []
+      },
+      "warnings": []
+    },
+    "note": "Edge case 'two events with the same name at different states': each state uses its own transition for the shared event name.",
+    "checks": [
+      {
+        "name": "static_warnings",
+        "requirements": [
+          "FR-03"
+        ]
+      },
+      {
+        "name": "runtime_warnings",
+        "requirements": [
+          "FR-07"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "err_script_not_list",
+    "input": {
+      "machine": {
+        "name": "m",
+        "initial": "a",
+        "states": [
+          "a"
+        ],
+        "transitions": []
+      },
+      "script": "not-a-list"
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'script must be a list' - a string script is invalid."
+  },
+  {
+    "name": "err_script_entry_missing_event",
+    "input": {
+      "machine": {
+        "name": "m",
+        "initial": "a",
+        "states": [
+          "a"
+        ],
+        "transitions": []
+      },
+      "script": [
+        {
+          "context_delta": {
+            "x": 1
+          }
+        }
+      ]
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'script entry missing event' - every entry must carry an event name."
+  },
+  {
+    "name": "err_context_delta_not_dict",
+    "input": {
+      "machine": {
+        "name": "m",
+        "initial": "a",
+        "states": [
+          "a"
+        ],
+        "transitions": []
+      },
+      "script": [
+        {
+          "event": "e",
+          "context_delta": [
+            1,
+            2
+          ]
+        }
+      ]
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'context_delta must be a dict' - a list context_delta is invalid."
+  },
+  {
+    "name": "err_machine_missing_fields",
+    "input": {
+      "machine": {
+        "name": "m"
+      },
+      "script": []
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'machine must be a dict with name, initial, states, transitions' - missing fields raise ValueError."
+  },
+  {
+    "name": "err_duplicate_transition_variant",
+    "input": {
+      "machine": {
+        "name": "m",
+        "initial": "a",
+        "states": [
+          "a"
+        ],
+        "transitions": [
+          {
+            "from": "a",
+            "event": "go",
+            "to": "a"
+          },
+          {
+            "from": "a",
+            "event": "go",
+            "to": "a"
+          }
+        ]
+      },
+      "script": []
+    },
+    "expect_error": true,
+    "note": "Error handling duplicate (from, event) pairs: even identical duplicate transitions are rejected."
+  }
+]

@@ -1,0 +1,1186 @@
+[
+  {
+    "name": "strict_priority_ordering",
+    "input": {
+      "config": {
+        "ticks": 3,
+        "resources_per_tick": 10,
+        "policy": "strict_priority",
+        "starvation_threshold_ticks": 10,
+        "job_ttl_ticks": null
+      },
+      "tenants": [
+        {
+          "tenant_id": "t-hi",
+          "priority": 0,
+          "weight": 1.0
+        },
+        {
+          "tenant_id": "t-lo",
+          "priority": 1,
+          "weight": 1.0
+        }
+      ],
+      "jobs": [
+        {
+          "job_id": "j1",
+          "tenant_id": "t-lo",
+          "submit_tick": 0,
+          "duration_ticks": 1,
+          "demand_per_tick": 5,
+          "deadline_tick": null
+        },
+        {
+          "job_id": "j2",
+          "tenant_id": "t-hi",
+          "submit_tick": 0,
+          "duration_ticks": 1,
+          "demand_per_tick": 5,
+          "deadline_tick": null
+        }
+      ]
+    },
+    "expected": {
+      "ticks": [
+        {
+          "tick": 0,
+          "allocations": [
+            {
+              "job_id": "j2",
+              "tenant_id": "t-hi",
+              "allocated_units": 5,
+              "cumulative_units": 5
+            },
+            {
+              "job_id": "j1",
+              "tenant_id": "t-lo",
+              "allocated_units": 5,
+              "cumulative_units": 5
+            }
+          ],
+          "unallocated_units": 0
+        },
+        {
+          "tick": 1,
+          "allocations": [],
+          "unallocated_units": 10
+        },
+        {
+          "tick": 2,
+          "allocations": [],
+          "unallocated_units": 10
+        }
+      ],
+      "jobs": [
+        {
+          "job_id": "j1",
+          "status": "completed",
+          "start_tick": 0,
+          "completion_tick": 0,
+          "total_allocated": 5,
+          "wait_ticks": 0,
+          "starvation": false,
+          "reason": null
+        },
+        {
+          "job_id": "j2",
+          "status": "completed",
+          "start_tick": 0,
+          "completion_tick": 0,
+          "total_allocated": 5,
+          "wait_ticks": 0,
+          "starvation": false,
+          "reason": null
+        }
+      ],
+      "tenant_stats": [
+        {
+          "tenant_id": "t-hi",
+          "jobs_submitted": 1,
+          "jobs_completed": 1,
+          "total_allocated": 5,
+          "avg_wait_ticks": 0.0,
+          "allocated_share": 0.5
+        },
+        {
+          "tenant_id": "t-lo",
+          "jobs_submitted": 1,
+          "jobs_completed": 1,
+          "total_allocated": 5,
+          "avg_wait_ticks": 0.0,
+          "allocated_share": 0.5
+        }
+      ],
+      "fairness": {
+        "jain_index": 1.0,
+        "min_max_ratio": 1.0
+      }
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_allocation",
+        "id": "check_allocation[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_allocation",
+        "id": "check_allocation[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_allocation",
+        "id": "check_allocation[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_allocation",
+        "id": "check_allocation[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_allocation",
+        "id": "check_allocation[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_allocation",
+        "id": "check_allocation[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_allocation",
+        "id": "check_allocation[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_allocation",
+        "id": "check_allocation[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ]
+  },
+  {
+    "name": "fair_share_equal_split",
+    "input": {
+      "config": {
+        "ticks": 1,
+        "resources_per_tick": 10,
+        "policy": "fair_share",
+        "starvation_threshold_ticks": 10,
+        "job_ttl_ticks": null
+      },
+      "tenants": [
+        {
+          "tenant_id": "t1",
+          "priority": 0,
+          "weight": 1.0
+        },
+        {
+          "tenant_id": "t2",
+          "priority": 0,
+          "weight": 1.0
+        }
+      ],
+      "jobs": [
+        {
+          "job_id": "j1",
+          "tenant_id": "t1",
+          "submit_tick": 0,
+          "duration_ticks": 1,
+          "demand_per_tick": 5,
+          "deadline_tick": null
+        },
+        {
+          "job_id": "j2",
+          "tenant_id": "t2",
+          "submit_tick": 0,
+          "duration_ticks": 1,
+          "demand_per_tick": 5,
+          "deadline_tick": null
+        }
+      ]
+    },
+    "expected": {
+      "ticks": [
+        {
+          "tick": 0,
+          "allocations": [
+            {
+              "job_id": "j1",
+              "tenant_id": "t1",
+              "allocated_units": 5,
+              "cumulative_units": 5
+            },
+            {
+              "job_id": "j2",
+              "tenant_id": "t2",
+              "allocated_units": 5,
+              "cumulative_units": 5
+            }
+          ],
+          "unallocated_units": 0
+        }
+      ],
+      "jobs": [
+        {
+          "job_id": "j1",
+          "status": "completed",
+          "start_tick": 0,
+          "completion_tick": 0,
+          "total_allocated": 5,
+          "wait_ticks": 0,
+          "starvation": false,
+          "reason": null
+        },
+        {
+          "job_id": "j2",
+          "status": "completed",
+          "start_tick": 0,
+          "completion_tick": 0,
+          "total_allocated": 5,
+          "wait_ticks": 0,
+          "starvation": false,
+          "reason": null
+        }
+      ],
+      "tenant_stats": [
+        {
+          "tenant_id": "t1",
+          "jobs_submitted": 1,
+          "jobs_completed": 1,
+          "total_allocated": 5,
+          "avg_wait_ticks": 0.0,
+          "allocated_share": 0.5
+        },
+        {
+          "tenant_id": "t2",
+          "jobs_submitted": 1,
+          "jobs_completed": 1,
+          "total_allocated": 5,
+          "avg_wait_ticks": 0.0,
+          "allocated_share": 0.5
+        }
+      ],
+      "fairness": {
+        "jain_index": 1.0,
+        "min_max_ratio": 1.0
+      }
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_allocation",
+        "id": "check_allocation[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_allocation",
+        "id": "check_allocation[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_allocation",
+        "id": "check_allocation[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_allocation",
+        "id": "check_allocation[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_allocation",
+        "id": "check_allocation[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_allocation",
+        "id": "check_allocation[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_allocation",
+        "id": "check_allocation[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_allocation",
+        "id": "check_allocation[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ]
+  },
+  {
+    "name": "weighted_fair_proportional",
+    "input": {
+      "config": {
+        "ticks": 1,
+        "resources_per_tick": 10,
+        "policy": "weighted_fair",
+        "starvation_threshold_ticks": 10,
+        "job_ttl_ticks": null
+      },
+      "tenants": [
+        {
+          "tenant_id": "t1",
+          "priority": 0,
+          "weight": 1.0
+        },
+        {
+          "tenant_id": "t2",
+          "priority": 0,
+          "weight": 3.0
+        }
+      ],
+      "jobs": [
+        {
+          "job_id": "j1",
+          "tenant_id": "t1",
+          "submit_tick": 0,
+          "duration_ticks": 1,
+          "demand_per_tick": 3,
+          "deadline_tick": null
+        },
+        {
+          "job_id": "j2",
+          "tenant_id": "t2",
+          "submit_tick": 0,
+          "duration_ticks": 1,
+          "demand_per_tick": 7,
+          "deadline_tick": null
+        }
+      ]
+    },
+    "expected": {
+      "ticks": [
+        {
+          "tick": 0,
+          "allocations": [
+            {
+              "job_id": "j1",
+              "tenant_id": "t1",
+              "allocated_units": 3,
+              "cumulative_units": 3
+            },
+            {
+              "job_id": "j2",
+              "tenant_id": "t2",
+              "allocated_units": 7,
+              "cumulative_units": 7
+            }
+          ],
+          "unallocated_units": 0
+        }
+      ],
+      "jobs": [
+        {
+          "job_id": "j1",
+          "status": "completed",
+          "start_tick": 0,
+          "completion_tick": 0,
+          "total_allocated": 3,
+          "wait_ticks": 0,
+          "starvation": false,
+          "reason": null
+        },
+        {
+          "job_id": "j2",
+          "status": "completed",
+          "start_tick": 0,
+          "completion_tick": 0,
+          "total_allocated": 7,
+          "wait_ticks": 0,
+          "starvation": false,
+          "reason": null
+        }
+      ],
+      "tenant_stats": [
+        {
+          "tenant_id": "t1",
+          "jobs_submitted": 1,
+          "jobs_completed": 1,
+          "total_allocated": 3,
+          "avg_wait_ticks": 0.0,
+          "allocated_share": 0.3
+        },
+        {
+          "tenant_id": "t2",
+          "jobs_submitted": 1,
+          "jobs_completed": 1,
+          "total_allocated": 7,
+          "avg_wait_ticks": 0.0,
+          "allocated_share": 0.7
+        }
+      ],
+      "fairness": {
+        "jain_index": 0.86,
+        "min_max_ratio": 0.43
+      }
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_allocation",
+        "id": "check_allocation[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_allocation",
+        "id": "check_allocation[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_allocation",
+        "id": "check_allocation[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_allocation",
+        "id": "check_allocation[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_allocation",
+        "id": "check_allocation[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_allocation",
+        "id": "check_allocation[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_allocation",
+        "id": "check_allocation[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_allocation",
+        "id": "check_allocation[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ]
+  },
+  {
+    "name": "completion_and_deadline_failure",
+    "input": {
+      "config": {
+        "ticks": 5,
+        "resources_per_tick": 10,
+        "policy": "strict_priority",
+        "starvation_threshold_ticks": 10,
+        "job_ttl_ticks": null
+      },
+      "tenants": [
+        {
+          "tenant_id": "t",
+          "priority": 0,
+          "weight": 1.0
+        }
+      ],
+      "jobs": [
+        {
+          "job_id": "a-ok",
+          "tenant_id": "t",
+          "submit_tick": 0,
+          "duration_ticks": 1,
+          "demand_per_tick": 5,
+          "deadline_tick": 2
+        },
+        {
+          "job_id": "b-late",
+          "tenant_id": "t",
+          "submit_tick": 0,
+          "duration_ticks": 2,
+          "demand_per_tick": 10,
+          "deadline_tick": 1
+        }
+      ]
+    },
+    "expected": {
+      "ticks": [
+        {
+          "tick": 0,
+          "allocations": [
+            {
+              "job_id": "a-ok",
+              "tenant_id": "t",
+              "allocated_units": 5,
+              "cumulative_units": 5
+            },
+            {
+              "job_id": "b-late",
+              "tenant_id": "t",
+              "allocated_units": 5,
+              "cumulative_units": 5
+            }
+          ],
+          "unallocated_units": 0
+        },
+        {
+          "tick": 1,
+          "allocations": [
+            {
+              "job_id": "b-late",
+              "tenant_id": "t",
+              "allocated_units": 10,
+              "cumulative_units": 15
+            }
+          ],
+          "unallocated_units": 0
+        },
+        {
+          "tick": 2,
+          "allocations": [
+            {
+              "job_id": "b-late",
+              "tenant_id": "t",
+              "allocated_units": 5,
+              "cumulative_units": 20
+            }
+          ],
+          "unallocated_units": 5
+        },
+        {
+          "tick": 3,
+          "allocations": [],
+          "unallocated_units": 10
+        },
+        {
+          "tick": 4,
+          "allocations": [],
+          "unallocated_units": 10
+        }
+      ],
+      "jobs": [
+        {
+          "job_id": "a-ok",
+          "status": "completed",
+          "start_tick": 0,
+          "completion_tick": 0,
+          "total_allocated": 5,
+          "wait_ticks": 0,
+          "starvation": false,
+          "reason": null
+        },
+        {
+          "job_id": "b-late",
+          "status": "failed_deadline",
+          "start_tick": 0,
+          "completion_tick": 2,
+          "total_allocated": 20,
+          "wait_ticks": 0,
+          "starvation": false,
+          "reason": "deadline_missed"
+        }
+      ],
+      "tenant_stats": [
+        {
+          "tenant_id": "t",
+          "jobs_submitted": 2,
+          "jobs_completed": 1,
+          "total_allocated": 25,
+          "avg_wait_ticks": 0.0,
+          "allocated_share": 1.0
+        }
+      ],
+      "fairness": {
+        "jain_index": 1.0,
+        "min_max_ratio": 1.0
+      }
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_allocation",
+        "id": "check_allocation[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_allocation",
+        "id": "check_allocation[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_allocation",
+        "id": "check_allocation[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_allocation",
+        "id": "check_allocation[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_allocation",
+        "id": "check_allocation[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_allocation",
+        "id": "check_allocation[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_allocation",
+        "id": "check_allocation[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_allocation",
+        "id": "check_allocation[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ]
+  },
+  {
+    "name": "starvation_flag_inclusive",
+    "input": {
+      "config": {
+        "ticks": 5,
+        "resources_per_tick": 1,
+        "policy": "strict_priority",
+        "starvation_threshold_ticks": 3,
+        "job_ttl_ticks": null
+      },
+      "tenants": [
+        {
+          "tenant_id": "hi",
+          "priority": 0,
+          "weight": 1.0
+        },
+        {
+          "tenant_id": "lo",
+          "priority": 1,
+          "weight": 1.0
+        }
+      ],
+      "jobs": [
+        {
+          "job_id": "j-hi",
+          "tenant_id": "hi",
+          "submit_tick": 0,
+          "duration_ticks": 3,
+          "demand_per_tick": 1,
+          "deadline_tick": null
+        },
+        {
+          "job_id": "j-lo",
+          "tenant_id": "lo",
+          "submit_tick": 0,
+          "duration_ticks": 1,
+          "demand_per_tick": 1,
+          "deadline_tick": null
+        }
+      ]
+    },
+    "expected": {
+      "ticks": [
+        {
+          "tick": 0,
+          "allocations": [
+            {
+              "job_id": "j-hi",
+              "tenant_id": "hi",
+              "allocated_units": 1,
+              "cumulative_units": 1
+            }
+          ],
+          "unallocated_units": 0
+        },
+        {
+          "tick": 1,
+          "allocations": [
+            {
+              "job_id": "j-hi",
+              "tenant_id": "hi",
+              "allocated_units": 1,
+              "cumulative_units": 2
+            }
+          ],
+          "unallocated_units": 0
+        },
+        {
+          "tick": 2,
+          "allocations": [
+            {
+              "job_id": "j-hi",
+              "tenant_id": "hi",
+              "allocated_units": 1,
+              "cumulative_units": 3
+            }
+          ],
+          "unallocated_units": 0
+        },
+        {
+          "tick": 3,
+          "allocations": [
+            {
+              "job_id": "j-lo",
+              "tenant_id": "lo",
+              "allocated_units": 1,
+              "cumulative_units": 1
+            }
+          ],
+          "unallocated_units": 0
+        },
+        {
+          "tick": 4,
+          "allocations": [],
+          "unallocated_units": 1
+        }
+      ],
+      "jobs": [
+        {
+          "job_id": "j-hi",
+          "status": "completed",
+          "start_tick": 0,
+          "completion_tick": 2,
+          "total_allocated": 3,
+          "wait_ticks": 0,
+          "starvation": false,
+          "reason": null
+        },
+        {
+          "job_id": "j-lo",
+          "status": "completed",
+          "start_tick": 3,
+          "completion_tick": 3,
+          "total_allocated": 1,
+          "wait_ticks": 3,
+          "starvation": true,
+          "reason": null
+        }
+      ],
+      "tenant_stats": [
+        {
+          "tenant_id": "hi",
+          "jobs_submitted": 1,
+          "jobs_completed": 1,
+          "total_allocated": 3,
+          "avg_wait_ticks": 0.0,
+          "allocated_share": 0.75
+        },
+        {
+          "tenant_id": "lo",
+          "jobs_submitted": 1,
+          "jobs_completed": 1,
+          "total_allocated": 1,
+          "avg_wait_ticks": 3.0,
+          "allocated_share": 0.25
+        }
+      ],
+      "fairness": {
+        "jain_index": 0.8,
+        "min_max_ratio": 0.33
+      }
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_allocation",
+        "id": "check_allocation[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_allocation",
+        "id": "check_allocation[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_allocation",
+        "id": "check_allocation[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_allocation",
+        "id": "check_allocation[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_allocation",
+        "id": "check_allocation[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_allocation",
+        "id": "check_allocation[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_allocation",
+        "id": "check_allocation[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_allocation",
+        "id": "check_allocation[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ]
+  },
+  {
+    "name": "err_unknown_policy",
+    "input": {
+      "config": {
+        "ticks": 1,
+        "resources_per_tick": 1,
+        "policy": "lottery",
+        "starvation_threshold_ticks": 1,
+        "job_ttl_ticks": null
+      },
+      "tenants": [],
+      "jobs": []
+    },
+    "expect_error": true,
+    "note": "Reject invalid input with ValueError.",
+    "requirements": [
+      "FR-01"
+    ]
+  },
+  {
+    "name": "err_duplicate_job_id",
+    "input": {
+      "config": {
+        "ticks": 2,
+        "resources_per_tick": 1,
+        "policy": "strict_priority",
+        "starvation_threshold_ticks": 1,
+        "job_ttl_ticks": null
+      },
+      "tenants": [
+        {
+          "tenant_id": "t",
+          "priority": 0,
+          "weight": 1.0
+        }
+      ],
+      "jobs": [
+        {
+          "job_id": "dup",
+          "tenant_id": "t",
+          "submit_tick": 0,
+          "duration_ticks": 1,
+          "demand_per_tick": 1,
+          "deadline_tick": null
+        },
+        {
+          "job_id": "dup",
+          "tenant_id": "t",
+          "submit_tick": 0,
+          "duration_ticks": 1,
+          "demand_per_tick": 1,
+          "deadline_tick": null
+        }
+      ]
+    },
+    "expect_error": true,
+    "note": "Reject invalid input with ValueError.",
+    "requirements": [
+      "FR-01"
+    ]
+  },
+  {
+    "name": "err_unknown_tenant_reference",
+    "input": {
+      "config": {
+        "ticks": 2,
+        "resources_per_tick": 1,
+        "policy": "strict_priority",
+        "starvation_threshold_ticks": 1,
+        "job_ttl_ticks": null
+      },
+      "tenants": [
+        {
+          "tenant_id": "t",
+          "priority": 0,
+          "weight": 1.0
+        }
+      ],
+      "jobs": [
+        {
+          "job_id": "j",
+          "tenant_id": "ghost",
+          "submit_tick": 0,
+          "duration_ticks": 1,
+          "demand_per_tick": 1,
+          "deadline_tick": null
+        }
+      ]
+    },
+    "expect_error": true,
+    "note": "Reject invalid input with ValueError.",
+    "requirements": [
+      "FR-01"
+    ]
+  },
+  {
+    "name": "err_submit_tick_out_of_range",
+    "input": {
+      "config": {
+        "ticks": 3,
+        "resources_per_tick": 1,
+        "policy": "strict_priority",
+        "starvation_threshold_ticks": 1,
+        "job_ttl_ticks": null
+      },
+      "tenants": [
+        {
+          "tenant_id": "t",
+          "priority": 0,
+          "weight": 1.0
+        }
+      ],
+      "jobs": [
+        {
+          "job_id": "j",
+          "tenant_id": "t",
+          "submit_tick": 3,
+          "duration_ticks": 1,
+          "demand_per_tick": 1,
+          "deadline_tick": null
+        }
+      ]
+    },
+    "expect_error": true,
+    "note": "Reject invalid input with ValueError.",
+    "requirements": [
+      "FR-01"
+    ]
+  },
+  {
+    "name": "err_non_positive_duration",
+    "input": {
+      "config": {
+        "ticks": 2,
+        "resources_per_tick": 1,
+        "policy": "strict_priority",
+        "starvation_threshold_ticks": 1,
+        "job_ttl_ticks": null
+      },
+      "tenants": [
+        {
+          "tenant_id": "t",
+          "priority": 0,
+          "weight": 1.0
+        }
+      ],
+      "jobs": [
+        {
+          "job_id": "j",
+          "tenant_id": "t",
+          "submit_tick": 0,
+          "duration_ticks": 0,
+          "demand_per_tick": 1,
+          "deadline_tick": null
+        }
+      ]
+    },
+    "expect_error": true,
+    "note": "Reject invalid input with ValueError.",
+    "requirements": [
+      "FR-01"
+    ]
+  }
+]

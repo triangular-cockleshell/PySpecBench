@@ -1,0 +1,710 @@
+[
+  {
+    "name": "overlapping_patterns_single_delivery",
+    "input": {
+      "subscriptions": [
+        {
+          "id": "svc",
+          "patterns": [
+            "orders.*",
+            "orders.europe"
+          ],
+          "from_offset": 0
+        }
+      ],
+      "events": [
+        {
+          "id": "e1",
+          "type": "t",
+          "topic": "orders.europe",
+          "payload": {}
+        },
+        {
+          "id": "e2",
+          "type": "t",
+          "topic": "orders.us",
+          "payload": {}
+        }
+      ],
+      "replays": [],
+      "deduplicate": true
+    },
+    "expected": {
+      "deliveries": {
+        "svc": [
+          "e1",
+          "e2"
+        ]
+      },
+      "offsets": {
+        "svc": 2
+      },
+      "topic_counts": {
+        "orders.europe": 1,
+        "orders.us": 1
+      },
+      "undelivered": [],
+      "duplicates_skipped": []
+    },
+    "note": "Check output order and the semantics of the returned fields.",
+    "checks": [
+      {
+        "name": "bus",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        },
+        "id": "bus[FR-03]"
+      }
+    ],
+    "exact_paths": [
+      "/topic_counts"
+    ]
+  },
+  {
+    "name": "double_star_deep_nesting",
+    "input": {
+      "subscriptions": [
+        {
+          "id": "svc",
+          "patterns": [
+            "orders.**"
+          ],
+          "from_offset": 0
+        }
+      ],
+      "events": [
+        {
+          "id": "e1",
+          "type": "t",
+          "topic": "orders.a",
+          "payload": {}
+        },
+        {
+          "id": "e2",
+          "type": "t",
+          "topic": "orders.a.b",
+          "payload": {}
+        },
+        {
+          "id": "e3",
+          "type": "t",
+          "topic": "orders",
+          "payload": {}
+        },
+        {
+          "id": "e4",
+          "type": "t",
+          "topic": "other.a",
+          "payload": {}
+        }
+      ],
+      "replays": [],
+      "deduplicate": true
+    },
+    "expected": {
+      "deliveries": {
+        "svc": [
+          "e1",
+          "e2",
+          "e3"
+        ]
+      },
+      "offsets": {
+        "svc": 3
+      },
+      "topic_counts": {
+        "orders": 1,
+        "orders.a": 1,
+        "orders.a.b": 1
+      },
+      "undelivered": [
+        "e4"
+      ],
+      "duplicates_skipped": []
+    },
+    "note": "Check output order and the semantics of the returned fields.",
+    "checks": [
+      {
+        "name": "bus",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        },
+        "id": "bus[FR-02]"
+      }
+    ],
+    "exact_paths": [
+      "/topic_counts"
+    ]
+  },
+  {
+    "name": "replay_from_last_offset",
+    "input": {
+      "subscriptions": [
+        {
+          "id": "svc",
+          "patterns": [
+            "logs.*"
+          ],
+          "after_event": 3
+        }
+      ],
+      "events": [
+        {
+          "id": "e1",
+          "type": "t",
+          "topic": "logs.a",
+          "payload": {}
+        },
+        {
+          "id": "e2",
+          "type": "t",
+          "topic": "logs.b",
+          "payload": {}
+        },
+        {
+          "id": "e3",
+          "type": "t",
+          "topic": "logs.c",
+          "payload": {}
+        }
+      ],
+      "replays": [
+        {
+          "id": "svc",
+          "from_offset": 3
+        }
+      ],
+      "deduplicate": true
+    },
+    "expected": {
+      "deliveries": {
+        "svc": [
+          "e3"
+        ]
+      },
+      "offsets": {
+        "svc": 3
+      },
+      "topic_counts": {
+        "logs.c": 1
+      },
+      "undelivered": [],
+      "duplicates_skipped": []
+    },
+    "note": "Check output order and the semantics of the returned fields.",
+    "checks": [
+      {
+        "name": "bus",
+        "requirements": [],
+        "args": {}
+      }
+    ],
+    "exact_paths": [
+      "/topic_counts"
+    ]
+  },
+  {
+    "name": "case_sensitive_patterns",
+    "input": {
+      "subscriptions": [
+        {
+          "id": "svc",
+          "patterns": [
+            "Orders.*"
+          ],
+          "from_offset": 0
+        }
+      ],
+      "events": [
+        {
+          "id": "e1",
+          "type": "t",
+          "topic": "orders.x",
+          "payload": {}
+        }
+      ],
+      "replays": [],
+      "deduplicate": true
+    },
+    "expected": {
+      "deliveries": {
+        "svc": []
+      },
+      "offsets": {
+        "svc": 0
+      },
+      "topic_counts": {},
+      "undelivered": [
+        "e1"
+      ],
+      "duplicates_skipped": []
+    },
+    "note": "Check output order and the semantics of the returned fields.",
+    "checks": [
+      {
+        "name": "bus",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        },
+        "id": "bus[FR-02]"
+      }
+    ],
+    "exact_paths": [
+      "/topic_counts"
+    ]
+  },
+  {
+    "name": "deduplicate_skips_with_diagnostic",
+    "input": {
+      "subscriptions": [
+        {
+          "id": "svc",
+          "patterns": [
+            "a.*"
+          ],
+          "from_offset": 0
+        }
+      ],
+      "events": [
+        {
+          "id": "e1",
+          "type": "t",
+          "topic": "a.x",
+          "payload": {}
+        },
+        {
+          "id": "e1",
+          "type": "t",
+          "topic": "a.x",
+          "payload": {}
+        },
+        {
+          "id": "e2",
+          "type": "t",
+          "topic": "a.y",
+          "payload": {}
+        }
+      ],
+      "replays": [],
+      "deduplicate": true
+    },
+    "expected": {
+      "deliveries": {
+        "svc": [
+          "e1",
+          "e2"
+        ]
+      },
+      "offsets": {
+        "svc": 2
+      },
+      "topic_counts": {
+        "a.x": 1,
+        "a.y": 1
+      },
+      "undelivered": [],
+      "duplicates_skipped": [
+        {
+          "id": "e1",
+          "original_offset": 1
+        }
+      ]
+    },
+    "note": "Check output order and the semantics of the returned fields.",
+    "checks": [
+      {
+        "name": "bus",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        },
+        "id": "bus[FR-01]"
+      }
+    ],
+    "exact_paths": [
+      "/topic_counts"
+    ]
+  },
+  {
+    "name": "interleaved_topics_publish_order",
+    "input": {
+      "subscriptions": [
+        {
+          "id": "svc",
+          "patterns": [
+            "a.*",
+            "b.*"
+          ],
+          "from_offset": 0
+        }
+      ],
+      "events": [
+        {
+          "id": "e1",
+          "type": "t",
+          "topic": "a.1",
+          "payload": {}
+        },
+        {
+          "id": "e2",
+          "type": "t",
+          "topic": "b.1",
+          "payload": {}
+        },
+        {
+          "id": "e3",
+          "type": "t",
+          "topic": "a.2",
+          "payload": {}
+        },
+        {
+          "id": "e4",
+          "type": "t",
+          "topic": "b.2",
+          "payload": {}
+        }
+      ],
+      "replays": [],
+      "deduplicate": true
+    },
+    "expected": {
+      "deliveries": {
+        "svc": [
+          "e1",
+          "e2",
+          "e3",
+          "e4"
+        ]
+      },
+      "offsets": {
+        "svc": 4
+      },
+      "topic_counts": {
+        "a.1": 1,
+        "a.2": 1,
+        "b.1": 1,
+        "b.2": 1
+      },
+      "undelivered": [],
+      "duplicates_skipped": []
+    },
+    "note": "Check output order and the semantics of the returned fields.",
+    "checks": [
+      {
+        "name": "bus",
+        "requirements": [],
+        "args": {}
+      }
+    ],
+    "exact_paths": [
+      "/topic_counts"
+    ]
+  },
+  {
+    "name": "empty_events_stream",
+    "input": {
+      "subscriptions": [
+        {
+          "id": "svc",
+          "patterns": [
+            "a.*"
+          ],
+          "from_offset": 0
+        }
+      ],
+      "events": [],
+      "replays": [],
+      "deduplicate": true
+    },
+    "expected": {
+      "deliveries": {
+        "svc": []
+      },
+      "offsets": {
+        "svc": 0
+      },
+      "topic_counts": {},
+      "undelivered": [],
+      "duplicates_skipped": []
+    },
+    "note": "Check output order and the semantics of the returned fields.",
+    "checks": [
+      {
+        "name": "bus",
+        "requirements": [],
+        "args": {}
+      }
+    ],
+    "exact_paths": [
+      "/topic_counts"
+    ]
+  },
+  {
+    "name": "empty_subscriptions_all_undelivered",
+    "input": {
+      "subscriptions": [],
+      "events": [
+        {
+          "id": "e1",
+          "type": "t",
+          "topic": "a",
+          "payload": {}
+        },
+        {
+          "id": "e2",
+          "type": "t",
+          "topic": "b",
+          "payload": {}
+        }
+      ],
+      "replays": [],
+      "deduplicate": true
+    },
+    "expected": {
+      "deliveries": {},
+      "offsets": {},
+      "topic_counts": {},
+      "undelivered": [
+        "e1",
+        "e2"
+      ],
+      "duplicates_skipped": []
+    },
+    "note": "Check output order and the semantics of the returned fields.",
+    "checks": [
+      {
+        "name": "bus",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        },
+        "id": "bus[FR-07]"
+      }
+    ],
+    "exact_paths": [
+      "/topic_counts"
+    ]
+  },
+  {
+    "name": "null_payload_event",
+    "input": {
+      "subscriptions": [
+        {
+          "id": "svc",
+          "patterns": [
+            "a"
+          ],
+          "from_offset": 0
+        }
+      ],
+      "events": [
+        {
+          "id": "e1",
+          "type": "t",
+          "topic": "a",
+          "payload": null
+        }
+      ],
+      "replays": [],
+      "deduplicate": true
+    },
+    "expected": {
+      "deliveries": {
+        "svc": [
+          "e1"
+        ]
+      },
+      "offsets": {
+        "svc": 1
+      },
+      "topic_counts": {
+        "a": 1
+      },
+      "undelivered": [],
+      "duplicates_skipped": []
+    },
+    "note": "Check output order and the semantics of the returned fields.",
+    "checks": [
+      {
+        "name": "bus",
+        "requirements": [],
+        "args": {}
+      }
+    ],
+    "exact_paths": [
+      "/topic_counts"
+    ]
+  },
+  {
+    "name": "err_malformed_pattern_variant",
+    "input": {
+      "subscriptions": [
+        {
+          "id": "s",
+          "patterns": [
+            "a.*.b"
+          ],
+          "from_offset": 0
+        }
+      ],
+      "events": [],
+      "replays": [],
+      "deduplicate": true
+    },
+    "expect_error": true,
+    "note": "Error handling 'malformed subscription pattern': 'a.*.b' places a wildcard in the middle with trailing segments, which the single-* grammar rejects."
+  },
+  {
+    "name": "err_event_missing_id",
+    "input": {
+      "subscriptions": [
+        {
+          "id": "s",
+          "patterns": [
+            "a"
+          ],
+          "from_offset": 0
+        }
+      ],
+      "events": [
+        {
+          "type": "t",
+          "topic": "a",
+          "payload": {}
+        }
+      ],
+      "replays": [],
+      "deduplicate": true
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'event missing required field' - the event has no id, raising ValueError."
+  },
+  {
+    "name": "err_duplicate_id_dedup_false",
+    "input": {
+      "subscriptions": [
+        {
+          "id": "s",
+          "patterns": [
+            "a"
+          ],
+          "from_offset": 0
+        }
+      ],
+      "events": [
+        {
+          "id": "x",
+          "type": "t",
+          "topic": "a",
+          "payload": {}
+        },
+        {
+          "id": "x",
+          "type": "t",
+          "topic": "a",
+          "payload": {}
+        }
+      ],
+      "replays": [],
+      "deduplicate": false
+    },
+    "expect_error": true,
+    "note": "Error handling 'duplicate ids with deduplicate=false': duplicates raise ValueError when deduplication is disabled."
+  },
+  {
+    "name": "exact_topic_count_semantic_mapping",
+    "input": {
+      "events": [
+        {
+          "id": "e",
+          "type": "event",
+          "topic": "t",
+          "payload": null
+        },
+        {
+          "id": "u",
+          "type": "event",
+          "topic": "undelivered",
+          "payload": null
+        }
+      ],
+      "subscriptions": [
+        {
+          "id": "s1",
+          "patterns": [
+            "t"
+          ]
+        },
+        {
+          "id": "s2",
+          "patterns": [
+            "t"
+          ]
+        }
+      ],
+      "replays": [
+        {
+          "id": "s1",
+          "from_offset": 0
+        },
+        {
+          "id": "s1",
+          "from_offset": 0
+        },
+        {
+          "id": "s2",
+          "from_offset": 0
+        }
+      ]
+    },
+    "expected": {
+      "deliveries": {
+        "s1": [
+          "e"
+        ],
+        "s2": [
+          "e"
+        ]
+      },
+      "offsets": {
+        "s1": 1,
+        "s2": 1
+      },
+      "topic_counts": {
+        "t": 2
+      },
+      "undelivered": [
+        "u"
+      ],
+      "duplicates_skipped": []
+    },
+    "checks": [
+      {
+        "name": "bus",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        },
+        "id": "bus[FR-09]"
+      }
+    ],
+    "exact_paths": [
+      "/topic_counts"
+    ]
+  }
+]

@@ -1,0 +1,529 @@
+[
+  {
+    "name": "first_read_is_miss",
+    "input": {
+      "num_caches": 2,
+      "events": [
+        {
+          "t": 0,
+          "cache": 0,
+          "op": "read",
+          "address": "X"
+        }
+      ]
+    },
+    "expected": {
+      "trace": [
+        {
+          "t": 0,
+          "cache": 0,
+          "op": "read",
+          "address": "X",
+          "old_state": "invalid",
+          "new_state": "exclusive",
+          "bus_message": "read"
+        }
+      ],
+      "final_states": {
+        "X": {
+          "0": "exclusive",
+          "1": "invalid"
+        }
+      },
+      "stats": {
+        "hits": 0,
+        "misses": 1,
+        "invalidations": 0,
+        "writebacks": 0,
+        "bus_messages": 1
+      },
+      "violations": []
+    },
+    "note": "FR-02: the first read of a line is a miss; with no other cache holding the line the requesting cache transitions to E (exclusive, writable) and a read bus message is issued. final_states lists every cache for the touched line.",
+    "checks": [
+      {
+        "name": "initial_states",
+        "requirements": [
+          "FR-01"
+        ]
+      },
+      {
+        "name": "read_transitions",
+        "requirements": [
+          "FR-02"
+        ]
+      },
+      {
+        "name": "write_transitions",
+        "requirements": [
+          "FR-03"
+        ]
+      },
+      {
+        "name": "eviction_transitions",
+        "requirements": [
+          "FR-04"
+        ]
+      },
+      {
+        "name": "trace_metadata",
+        "requirements": [
+          "FR-05"
+        ]
+      },
+      {
+        "name": "hit_miss_counters",
+        "requirements": [
+          "FR-06"
+        ]
+      },
+      {
+        "name": "bus_counters",
+        "requirements": [
+          "FR-07"
+        ]
+      },
+      {
+        "name": "final_states",
+        "requirements": [
+          "FR-09"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "concurrent_readers_share",
+    "input": {
+      "num_caches": 2,
+      "events": [
+        {
+          "t": 0,
+          "cache": 0,
+          "op": "read",
+          "address": "X"
+        },
+        {
+          "t": 1,
+          "cache": 1,
+          "op": "read",
+          "address": "X"
+        }
+      ]
+    },
+    "expected": {
+      "trace": [
+        {
+          "t": 0,
+          "cache": 0,
+          "op": "read",
+          "address": "X",
+          "old_state": "invalid",
+          "new_state": "exclusive",
+          "bus_message": "read"
+        },
+        {
+          "t": 1,
+          "cache": 1,
+          "op": "read",
+          "address": "X",
+          "old_state": "invalid",
+          "new_state": "shared",
+          "bus_message": "read"
+        }
+      ],
+      "final_states": {
+        "X": {
+          "0": "shared",
+          "1": "shared"
+        }
+      },
+      "stats": {
+        "hits": 0,
+        "misses": 2,
+        "invalidations": 0,
+        "writebacks": 0,
+        "bus_messages": 2
+      },
+      "violations": []
+    },
+    "note": "FR-02: the second reader finds another cache holding the line, so cache 0 downgrades E->S and cache 1 enters S; both reads are misses (state I before) and no invalidation happens.",
+    "checks": [
+      {
+        "name": "initial_states",
+        "requirements": [
+          "FR-01"
+        ]
+      },
+      {
+        "name": "read_transitions",
+        "requirements": [
+          "FR-02"
+        ]
+      },
+      {
+        "name": "write_transitions",
+        "requirements": [
+          "FR-03"
+        ]
+      },
+      {
+        "name": "eviction_transitions",
+        "requirements": [
+          "FR-04"
+        ]
+      },
+      {
+        "name": "trace_metadata",
+        "requirements": [
+          "FR-05"
+        ]
+      },
+      {
+        "name": "hit_miss_counters",
+        "requirements": [
+          "FR-06"
+        ]
+      },
+      {
+        "name": "bus_counters",
+        "requirements": [
+          "FR-07"
+        ]
+      },
+      {
+        "name": "final_states",
+        "requirements": [
+          "FR-09"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "write_invalidates_other_copies",
+    "input": {
+      "num_caches": 2,
+      "events": [
+        {
+          "t": 0,
+          "cache": 0,
+          "op": "read",
+          "address": "X"
+        },
+        {
+          "t": 1,
+          "cache": 1,
+          "op": "read",
+          "address": "X"
+        },
+        {
+          "t": 2,
+          "cache": 0,
+          "op": "write",
+          "address": "X"
+        }
+      ]
+    },
+    "expected": {
+      "trace": [
+        {
+          "t": 0,
+          "cache": 0,
+          "op": "read",
+          "address": "X",
+          "old_state": "invalid",
+          "new_state": "exclusive",
+          "bus_message": "read"
+        },
+        {
+          "t": 1,
+          "cache": 1,
+          "op": "read",
+          "address": "X",
+          "old_state": "invalid",
+          "new_state": "shared",
+          "bus_message": "read"
+        },
+        {
+          "t": 2,
+          "cache": 0,
+          "op": "write",
+          "address": "X",
+          "old_state": "shared",
+          "new_state": "modified",
+          "bus_message": "write"
+        }
+      ],
+      "final_states": {
+        "X": {
+          "0": "modified",
+          "1": "invalid"
+        }
+      },
+      "stats": {
+        "hits": 1,
+        "misses": 2,
+        "invalidations": 1,
+        "writebacks": 0,
+        "bus_messages": 3
+      },
+      "violations": []
+    },
+    "note": "FR-03: writing a shared line upgrades the writer to M, invalidates cache 1 (S->I) and emits a write bus message; the write counts as a hit (the line was present) and the invalidation is counted.",
+    "checks": [
+      {
+        "name": "initial_states",
+        "requirements": [
+          "FR-01"
+        ]
+      },
+      {
+        "name": "read_transitions",
+        "requirements": [
+          "FR-02"
+        ]
+      },
+      {
+        "name": "write_transitions",
+        "requirements": [
+          "FR-03"
+        ]
+      },
+      {
+        "name": "eviction_transitions",
+        "requirements": [
+          "FR-04"
+        ]
+      },
+      {
+        "name": "trace_metadata",
+        "requirements": [
+          "FR-05"
+        ]
+      },
+      {
+        "name": "hit_miss_counters",
+        "requirements": [
+          "FR-06"
+        ]
+      },
+      {
+        "name": "bus_counters",
+        "requirements": [
+          "FR-07"
+        ]
+      },
+      {
+        "name": "final_states",
+        "requirements": [
+          "FR-09"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "evict_modified_writeback",
+    "input": {
+      "num_caches": 1,
+      "events": [
+        {
+          "t": 0,
+          "cache": 0,
+          "op": "read",
+          "address": "X"
+        },
+        {
+          "t": 1,
+          "cache": 0,
+          "op": "write",
+          "address": "X"
+        },
+        {
+          "t": 2,
+          "cache": 0,
+          "op": "evict",
+          "address": "X"
+        }
+      ]
+    },
+    "expected": {
+      "trace": [
+        {
+          "t": 0,
+          "cache": 0,
+          "op": "read",
+          "address": "X",
+          "old_state": "invalid",
+          "new_state": "exclusive",
+          "bus_message": "read"
+        },
+        {
+          "t": 1,
+          "cache": 0,
+          "op": "write",
+          "address": "X",
+          "old_state": "exclusive",
+          "new_state": "modified",
+          "bus_message": null
+        },
+        {
+          "t": 2,
+          "cache": 0,
+          "op": "evict",
+          "address": "X",
+          "old_state": "modified",
+          "new_state": "invalid",
+          "bus_message": "write"
+        }
+      ],
+      "final_states": {
+        "X": {
+          "0": "invalid"
+        }
+      },
+      "stats": {
+        "hits": 1,
+        "misses": 1,
+        "invalidations": 0,
+        "writebacks": 1,
+        "bus_messages": 2
+      },
+      "violations": []
+    },
+    "note": "FR-04/AC-05: a write on E upgrades silently to M (no bus message); evicting a modified line emits a writeback and resets to I. hits + misses = 2 = number of read/write events.",
+    "checks": [
+      {
+        "name": "initial_states",
+        "requirements": [
+          "FR-01"
+        ]
+      },
+      {
+        "name": "read_transitions",
+        "requirements": [
+          "FR-02"
+        ]
+      },
+      {
+        "name": "write_transitions",
+        "requirements": [
+          "FR-03"
+        ]
+      },
+      {
+        "name": "eviction_transitions",
+        "requirements": [
+          "FR-04"
+        ]
+      },
+      {
+        "name": "trace_metadata",
+        "requirements": [
+          "FR-05"
+        ]
+      },
+      {
+        "name": "hit_miss_counters",
+        "requirements": [
+          "FR-06"
+        ]
+      },
+      {
+        "name": "bus_counters",
+        "requirements": [
+          "FR-07"
+        ]
+      },
+      {
+        "name": "final_states",
+        "requirements": [
+          "FR-09"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "err_num_caches_zero",
+    "input": {
+      "num_caches": 0,
+      "events": [
+        {
+          "t": 0,
+          "cache": 0,
+          "op": "read",
+          "address": "X"
+        }
+      ]
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'malformed input (num_caches missing or not a positive int)'."
+  },
+  {
+    "name": "err_unknown_cache_index",
+    "input": {
+      "num_caches": 2,
+      "events": [
+        {
+          "t": 0,
+          "cache": 5,
+          "op": "read",
+          "address": "X"
+        }
+      ]
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'unknown cache index in event' - cache 5 does not exist with num_caches 2."
+  },
+  {
+    "name": "err_unknown_op",
+    "input": {
+      "num_caches": 2,
+      "events": [
+        {
+          "t": 0,
+          "cache": 0,
+          "op": "flush",
+          "address": "X"
+        }
+      ]
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'unknown op (must be read, write, or evict)'."
+  },
+  {
+    "name": "err_missing_address",
+    "input": {
+      "num_caches": 2,
+      "events": [
+        {
+          "t": 0,
+          "cache": 0,
+          "op": "read"
+        }
+      ]
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'event missing address or t'."
+  },
+  {
+    "name": "err_non_monotonic_timestamps",
+    "input": {
+      "num_caches": 2,
+      "events": [
+        {
+          "t": 5,
+          "cache": 0,
+          "op": "read",
+          "address": "X"
+        },
+        {
+          "t": 3,
+          "cache": 1,
+          "op": "read",
+          "address": "X"
+        }
+      ]
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'timestamps must be non-decreasing'."
+  }
+]

@@ -1,0 +1,475 @@
+[
+  {
+    "name": "add_sub_same_currency",
+    "input": {
+      "operations": [
+        {
+          "op": "add",
+          "a": {
+            "amount": "1.00",
+            "currency": "EUR"
+          },
+          "b": {
+            "amount": "2.50",
+            "currency": "EUR"
+          }
+        },
+        {
+          "op": "sub",
+          "a": {
+            "amount": "5.00",
+            "currency": "EUR"
+          },
+          "b": {
+            "amount": "1.25",
+            "currency": "EUR"
+          }
+        }
+      ],
+      "currencies": {
+        "JPY": 0
+      },
+      "default_rule": "half_even"
+    },
+    "expected": {
+      "results": [
+        {
+          "op": "add",
+          "value": {
+            "amount": "3.50",
+            "currency": "EUR"
+          }
+        },
+        {
+          "op": "sub",
+          "value": {
+            "amount": "3.75",
+            "currency": "EUR"
+          }
+        }
+      ]
+    },
+    "note": "FR-03/AC-02: same-currency addition and subtraction are exact in minor units: 100 + 250 = 350 and 500 - 125 = 375, formatted with the currency's two decimal places.",
+    "checks": [
+      {
+        "name": "money_precision",
+        "requirements": [
+          "FR-01"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "mul_div_with_rounding_rules",
+    "input": {
+      "operations": [
+        {
+          "op": "mul",
+          "amount": {
+            "amount": "1.10",
+            "currency": "EUR"
+          },
+          "scalar": "3",
+          "rule": "half_up"
+        },
+        {
+          "op": "div",
+          "amount": {
+            "amount": "1.00",
+            "currency": "EUR"
+          },
+          "scalar": "8",
+          "rule": "half_up"
+        },
+        {
+          "op": "div",
+          "amount": {
+            "amount": "1.00",
+            "currency": "EUR"
+          },
+          "scalar": "8",
+          "rule": "half_even"
+        },
+        {
+          "op": "div",
+          "amount": {
+            "amount": "1.00",
+            "currency": "EUR"
+          },
+          "scalar": "8"
+        }
+      ],
+      "currencies": {
+        "JPY": 0
+      },
+      "default_rule": "half_even"
+    },
+    "expected": {
+      "results": [
+        {
+          "op": "mul",
+          "value": {
+            "amount": "3.30",
+            "currency": "EUR"
+          }
+        },
+        {
+          "op": "div",
+          "value": {
+            "amount": "0.13",
+            "currency": "EUR"
+          }
+        },
+        {
+          "op": "div",
+          "value": {
+            "amount": "0.12",
+            "currency": "EUR"
+          }
+        },
+        {
+          "op": "div",
+          "value": {
+            "amount": "0.12",
+            "currency": "EUR"
+          }
+        }
+      ]
+    },
+    "note": "FR-04/FR-05: 1.10 x 3 = 3.30 exactly. 1.00 / 8 = 0.125 (a tie): half_up rounds away to 0.13, half_even rounds to the even neighbour 0.12; the rule-less operation uses the default_rule half_even, also 0.12.",
+    "checks": [
+      {
+        "name": "money_precision",
+        "requirements": [
+          "FR-01"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "allocate_sums_exactly",
+    "input": {
+      "operations": [
+        {
+          "op": "allocate",
+          "amount": {
+            "amount": "0.10",
+            "currency": "USD"
+          },
+          "parts": 3,
+          "rule": "half_up"
+        }
+      ],
+      "currencies": {
+        "JPY": 0
+      },
+      "default_rule": "half_even"
+    },
+    "expected": {
+      "results": [
+        {
+          "op": "allocate",
+          "parts": [
+            {
+              "amount": "0.04",
+              "currency": "USD"
+            },
+            {
+              "amount": "0.03",
+              "currency": "USD"
+            },
+            {
+              "amount": "0.03",
+              "currency": "USD"
+            }
+          ]
+        }
+      ]
+    },
+    "note": "FR-07/AC-07: 10 minor units into 3 parts: base 3 each with the first part receiving the remainder, giving 4, 3, 3; the parts sum exactly to the original 0.10 (the output_schema example verbatim).",
+    "checks": [
+      {
+        "name": "money_precision",
+        "requirements": [
+          "FR-01"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "convert_forward_and_inverse",
+    "input": {
+      "operations": [
+        {
+          "op": "convert",
+          "amount": {
+            "amount": "10.00",
+            "currency": "USD"
+          },
+          "to": "EUR",
+          "rates": {
+            "USD/EUR": "0.92"
+          },
+          "rule": "half_up"
+        },
+        {
+          "op": "convert",
+          "amount": {
+            "amount": "9.20",
+            "currency": "EUR"
+          },
+          "to": "USD",
+          "rates": {
+            "USD/EUR": "0.92"
+          },
+          "rule": "half_up"
+        }
+      ],
+      "currencies": {
+        "JPY": 0
+      },
+      "default_rule": "half_even"
+    },
+    "expected": {
+      "results": [
+        {
+          "op": "convert",
+          "value": {
+            "amount": "9.20",
+            "currency": "EUR"
+          }
+        },
+        {
+          "op": "convert",
+          "value": {
+            "amount": "10.00",
+            "currency": "USD"
+          }
+        }
+      ]
+    },
+    "note": "FR-06: 10.00 USD x 0.92 = 9.20 EUR. The inverse direction uses the deterministic inverse of the forward rate (1/0.92) and 9.20 x 25/23 = 10.00 exactly, so the round trip is lossless.",
+    "checks": [
+      {
+        "name": "money_precision",
+        "requirements": [
+          "FR-01"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "compare_total_order",
+    "input": {
+      "operations": [
+        {
+          "op": "compare",
+          "a": {
+            "amount": "1.00",
+            "currency": "EUR"
+          },
+          "b": {
+            "amount": "2.00",
+            "currency": "EUR"
+          }
+        },
+        {
+          "op": "compare",
+          "a": {
+            "amount": "2.00",
+            "currency": "EUR"
+          },
+          "b": {
+            "amount": "2.00",
+            "currency": "EUR"
+          }
+        },
+        {
+          "op": "compare",
+          "a": {
+            "amount": "3.00",
+            "currency": "EUR"
+          },
+          "b": {
+            "amount": "2.00",
+            "currency": "EUR"
+          }
+        }
+      ],
+      "currencies": {
+        "JPY": 0
+      },
+      "default_rule": "half_even"
+    },
+    "expected": {
+      "results": [
+        {
+          "op": "compare",
+          "ordering": -1
+        },
+        {
+          "op": "compare",
+          "ordering": 0
+        },
+        {
+          "op": "compare",
+          "ordering": 1
+        }
+      ]
+    },
+    "note": "FR-08: comparison yields -1/0/1 by amount; equality requires the same amount in the same currency.",
+    "checks": [
+      {
+        "name": "money_precision",
+        "requirements": [
+          "FR-01"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "parse_and_jpy_formatting",
+    "input": {
+      "operations": [
+        {
+          "op": "parse",
+          "text": "123.45 EUR"
+        },
+        {
+          "op": "parse",
+          "text": "500 JPY"
+        },
+        {
+          "op": "parse",
+          "text": "0.5 EUR"
+        }
+      ],
+      "currencies": {
+        "JPY": 0
+      },
+      "default_rule": "half_even"
+    },
+    "expected": {
+      "results": [
+        {
+          "op": "parse",
+          "value": {
+            "amount": "123.45",
+            "currency": "EUR"
+          }
+        },
+        {
+          "op": "parse",
+          "value": {
+            "amount": "500",
+            "currency": "JPY"
+          }
+        },
+        {
+          "op": "parse",
+          "value": {
+            "amount": "0.50",
+            "currency": "EUR"
+          }
+        }
+      ]
+    },
+    "note": "FR-09: parsing produces normalized minor-unit representations; JPY has zero decimal places so 500 stays '500', and 0.5 EUR normalizes to '0.50'.",
+    "checks": [
+      {
+        "name": "money_precision",
+        "requirements": [
+          "FR-01"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "err_currency_mismatch",
+    "input": {
+      "operations": [
+        {
+          "op": "add",
+          "a": {
+            "amount": "1.00",
+            "currency": "EUR"
+          },
+          "b": {
+            "amount": "2.00",
+            "currency": "USD"
+          }
+        }
+      ],
+      "currencies": {
+        "JPY": 0
+      },
+      "default_rule": "half_even"
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'currency mismatch' - mixing currencies without conversion raises ValueError (FR-03/AC-03)."
+  },
+  {
+    "name": "err_malformed_amount_string",
+    "input": {
+      "operations": [
+        {
+          "op": "parse",
+          "text": "not-a-money-amount"
+        }
+      ],
+      "currencies": {
+        "JPY": 0
+      },
+      "default_rule": "half_even"
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'malformed amount string' - text that does not follow the '<amount> <CUR>' grammar raises ValueError."
+  },
+  {
+    "name": "err_invalid_rate",
+    "input": {
+      "operations": [
+        {
+          "op": "convert",
+          "amount": {
+            "amount": "10.00",
+            "currency": "USD"
+          },
+          "to": "EUR",
+          "rates": {
+            "USD/EUR": "0"
+          },
+          "rule": "half_up"
+        }
+      ],
+      "currencies": {
+        "JPY": 0
+      },
+      "default_rule": "half_even"
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'invalid rate' - zero rates are rejected (constraints: rates of zero or negative are invalid)."
+  },
+  {
+    "name": "err_parts_not_positive",
+    "input": {
+      "operations": [
+        {
+          "op": "allocate",
+          "amount": {
+            "amount": "1.00",
+            "currency": "USD"
+          },
+          "parts": 0,
+          "rule": "half_up"
+        }
+      ],
+      "currencies": {
+        "JPY": 0
+      },
+      "default_rule": "half_even"
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'parts must be positive' - allocating into zero parts raises ValueError."
+  }
+]

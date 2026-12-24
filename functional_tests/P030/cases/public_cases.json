@@ -1,0 +1,381 @@
+[
+  {
+    "name": "create_and_list_user",
+    "input": {
+      "now": "2026-08-01T12:00:00Z",
+      "config": {
+        "ttl_seconds": 3600,
+        "idle_timeout_seconds": 900,
+        "max_sessions_per_user": 5,
+        "seed": 7
+      },
+      "operations": [
+        {
+          "op": "create",
+          "user_id": "u1",
+          "metadata": {
+            "plan": "pro"
+          },
+          "at": "2026-08-01T10:00:00Z"
+        },
+        {
+          "op": "list_user",
+          "user_id": "u1",
+          "at": "2026-08-01T10:30:00Z"
+        }
+      ]
+    },
+    "expected": {},
+    "note": "FR-01/FR-09: create records created_at = operation at, expires_at = at + ttl_seconds (3600), last_active_at = at. list_user returns the session without its token. session_id and token values are deterministic per the documented seed derivation but their exact bytes are not pinned by this spec, so they are left unasserted here and verified structurally by test_properties.py.",
+    "checks": [
+      {
+        "name": "report_expectation",
+        "requirements": [],
+        "args": {
+          "expected": {
+            "results": [
+              {
+                "op": "create",
+                "outcome": "ok",
+                "valid": null,
+                "reason": null
+              },
+              {
+                "op": "list_user",
+                "outcome": "ok",
+                "sessions": [
+                  {
+                    "user_id": "u1",
+                    "created_at": "2026-08-01T10:00:00Z",
+                    "expires_at": "2026-08-01T11:00:00Z",
+                    "last_active_at": "2026-08-01T10:00:00Z",
+                    "revoked": false
+                  }
+                ]
+              }
+            ],
+            "sessions": [
+              {
+                "user_id": "u1",
+                "created_at": "2026-08-01T10:00:00Z",
+                "expires_at": "2026-08-01T11:00:00Z",
+                "last_active_at": "2026-08-01T10:00:00Z",
+                "revoked": false
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "per_user_cap_eviction",
+    "input": {
+      "now": "2026-08-01T12:00:00Z",
+      "config": {
+        "ttl_seconds": 3600,
+        "idle_timeout_seconds": 900,
+        "max_sessions_per_user": 1,
+        "seed": 7
+      },
+      "operations": [
+        {
+          "op": "create",
+          "user_id": "u1",
+          "metadata": {},
+          "at": "2026-08-01T10:00:00Z"
+        },
+        {
+          "op": "create",
+          "user_id": "u1",
+          "metadata": {},
+          "at": "2026-08-01T10:05:00Z"
+        }
+      ]
+    },
+    "expected": {
+      "results": [
+        {
+          "op": "create",
+          "outcome": "ok"
+        },
+        {
+          "op": "create",
+          "outcome": "evicted"
+        }
+      ]
+    },
+    "note": "FR-08/AC-05: with max_sessions_per_user 1, the second create evicts the earliest-expiring active session (the first one), leaving exactly one live session with the second timestamp. The evicting create's result outcome is 'evicted' and the audit records the eviction (asserted by test_properties.py).",
+    "checks": [
+      {
+        "name": "inventory_projection",
+        "requirements": [],
+        "args": {
+          "fields": [
+            "user_id",
+            "created_at",
+            "expires_at",
+            "last_active_at",
+            "revoked"
+          ],
+          "records": [
+            {
+              "user_id": "u1",
+              "created_at": "2026-08-01T10:00:00Z",
+              "expires_at": "2026-08-01T11:00:00Z",
+              "last_active_at": "2026-08-01T10:00:00Z",
+              "revoked": true
+            },
+            {
+              "user_id": "u1",
+              "created_at": "2026-08-01T10:05:00Z",
+              "expires_at": "2026-08-01T11:05:00Z",
+              "last_active_at": "2026-08-01T10:05:00Z",
+              "revoked": false
+            }
+          ]
+        },
+        "id": "inventory_projection[]"
+      },
+      {
+        "name": "eviction_audit",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {}
+      },
+      {
+        "name": "cap_eviction",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {},
+        "id": "cap_eviction[FR-08]"
+      }
+    ]
+  },
+  {
+    "name": "expired_session_listed",
+    "input": {
+      "now": "2026-08-01T12:00:00Z",
+      "config": {
+        "ttl_seconds": 60,
+        "idle_timeout_seconds": 900,
+        "max_sessions_per_user": 5,
+        "seed": 7
+      },
+      "operations": [
+        {
+          "op": "create",
+          "user_id": "u1",
+          "metadata": {},
+          "at": "2026-08-01T10:00:00Z"
+        },
+        {
+          "op": "list_user",
+          "user_id": "u1",
+          "at": "2026-08-01T10:05:00Z"
+        }
+      ]
+    },
+    "expected": {},
+    "note": "FR-09 hidden target 'expired sessions in list_user output': a session whose ttl (60s) has elapsed by the list time is still listed (expired and revoked sessions are included) and is not eligible for eviction as active.",
+    "checks": [
+      {
+        "name": "report_expectation",
+        "requirements": [],
+        "args": {
+          "expected": {
+            "results": [
+              {
+                "op": "create",
+                "outcome": "ok"
+              },
+              {
+                "op": "list_user",
+                "outcome": "ok",
+                "sessions": [
+                  {
+                    "user_id": "u1",
+                    "created_at": "2026-08-01T10:00:00Z",
+                    "expires_at": "2026-08-01T10:01:00Z",
+                    "last_active_at": "2026-08-01T10:00:00Z",
+                    "revoked": false
+                  }
+                ]
+              }
+            ],
+            "sessions": [
+              {
+                "user_id": "u1",
+                "expires_at": "2026-08-01T10:01:00Z",
+                "revoked": false
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "cap_filled_exactly_no_eviction",
+    "input": {
+      "now": "2026-08-01T12:00:00Z",
+      "config": {
+        "ttl_seconds": 3600,
+        "idle_timeout_seconds": 900,
+        "max_sessions_per_user": 2,
+        "seed": 7
+      },
+      "operations": [
+        {
+          "op": "create",
+          "user_id": "u1",
+          "metadata": {},
+          "at": "2026-08-01T10:00:00Z"
+        },
+        {
+          "op": "create",
+          "user_id": "u1",
+          "metadata": {},
+          "at": "2026-08-01T10:05:00Z"
+        }
+      ]
+    },
+    "expected": {
+      "results": [
+        {
+          "op": "create",
+          "outcome": "ok"
+        },
+        {
+          "op": "create",
+          "outcome": "ok"
+        }
+      ]
+    },
+    "note": "At exactly the cap, both creates succeed and both sessions remain active. Inventory is matched by returned session identity, not by an unspecified creation ordering; creation fields and cap behavior are scored separately.",
+    "checks": [
+      {
+        "name": "created_inventory",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {}
+      },
+      {
+        "name": "cap_no_eviction",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {}
+      }
+    ]
+  },
+  {
+    "name": "err_unknown_operation",
+    "input": {
+      "now": "2026-08-01T12:00:00Z",
+      "config": {
+        "ttl_seconds": 3600,
+        "idle_timeout_seconds": 900,
+        "max_sessions_per_user": 5,
+        "seed": 7
+      },
+      "operations": [
+        {
+          "op": "touch",
+          "user_id": "u1",
+          "at": "2026-08-01T10:00:00Z"
+        }
+      ]
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'unknown operation: <op>' - 'touch' is not one of create/validate/refresh/revoke/list_user."
+  },
+  {
+    "name": "err_naive_now",
+    "input": {
+      "now": "2026-08-01T12:00:00",
+      "config": {
+        "ttl_seconds": 3600,
+        "idle_timeout_seconds": 900,
+        "max_sessions_per_user": 5,
+        "seed": 7
+      },
+      "operations": [
+        {
+          "op": "create",
+          "user_id": "u1",
+          "at": "2026-08-01T10:00:00Z"
+        }
+      ]
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'invalid or naive \"now\" timestamp' - naive timestamps are rejected."
+  },
+  {
+    "name": "err_non_positive_ttl",
+    "input": {
+      "now": "2026-08-01T12:00:00Z",
+      "config": {
+        "ttl_seconds": 0,
+        "idle_timeout_seconds": 900,
+        "max_sessions_per_user": 5,
+        "seed": 7
+      },
+      "operations": [
+        {
+          "op": "create",
+          "user_id": "u1",
+          "at": "2026-08-01T10:00:00Z"
+        }
+      ]
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'ttl_seconds, idle_timeout_seconds, max_sessions_per_user must be positive integers' - ttl 0 is invalid."
+  },
+  {
+    "name": "err_seed_not_integer",
+    "input": {
+      "now": "2026-08-01T12:00:00Z",
+      "config": {
+        "ttl_seconds": 3600,
+        "idle_timeout_seconds": 900,
+        "max_sessions_per_user": 5,
+        "seed": 1.5
+      },
+      "operations": [
+        {
+          "op": "create",
+          "user_id": "u1",
+          "at": "2026-08-01T10:00:00Z"
+        }
+      ]
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'seed must be an integer' - a float seed is invalid."
+  },
+  {
+    "name": "err_metadata_not_dict",
+    "input": {
+      "now": "2026-08-01T12:00:00Z",
+      "config": {
+        "ttl_seconds": 3600,
+        "idle_timeout_seconds": 900,
+        "max_sessions_per_user": 5,
+        "seed": 7
+      },
+      "operations": [
+        {
+          "op": "create",
+          "user_id": "u1",
+          "metadata": "plan=pro",
+          "at": "2026-08-01T10:00:00Z"
+        }
+      ]
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'metadata must be a dict' - a string metadata raises ValueError."
+  }
+]

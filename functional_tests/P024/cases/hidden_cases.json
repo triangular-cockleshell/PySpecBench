@@ -1,0 +1,3408 @@
+[
+  {
+    "name": "diamond_dependency_executes_once",
+    "input": {
+      "workflow": {
+        "name": "wf",
+        "steps": [
+          {
+            "id": "root",
+            "depends_on": [],
+            "retries": 0,
+            "on_failure": "fail_workflow",
+            "duration_ticks": 1,
+            "output": 1
+          },
+          {
+            "id": "left",
+            "depends_on": [
+              "root"
+            ],
+            "retries": 0,
+            "on_failure": "fail_workflow",
+            "duration_ticks": 1,
+            "output": 2
+          },
+          {
+            "id": "right",
+            "depends_on": [
+              "root"
+            ],
+            "retries": 0,
+            "on_failure": "fail_workflow",
+            "duration_ticks": 1,
+            "output": 3
+          },
+          {
+            "id": "join",
+            "depends_on": [
+              "left",
+              "right"
+            ],
+            "retries": 0,
+            "on_failure": "fail_workflow",
+            "duration_ticks": 1,
+            "output": 4
+          }
+        ]
+      },
+      "workflow_yaml": null,
+      "options": {
+        "render_report": false
+      }
+    },
+    "expected": {
+      "status": "completed",
+      "total_ticks": 3,
+      "steps": [
+        {
+          "id": "root",
+          "status": "succeeded",
+          "reason": null,
+          "condition_result": true,
+          "attempts": 1,
+          "start_tick": 0,
+          "end_tick": 1
+        },
+        {
+          "id": "left",
+          "status": "succeeded",
+          "reason": null,
+          "condition_result": true,
+          "attempts": 1,
+          "start_tick": 1,
+          "end_tick": 2
+        },
+        {
+          "id": "right",
+          "status": "succeeded",
+          "reason": null,
+          "condition_result": true,
+          "attempts": 1,
+          "start_tick": 1,
+          "end_tick": 2
+        },
+        {
+          "id": "join",
+          "status": "succeeded",
+          "reason": null,
+          "condition_result": true,
+          "attempts": 1,
+          "start_tick": 2,
+          "end_tick": 3
+        }
+      ],
+      "results": {
+        "root": 1,
+        "left": 2,
+        "right": 3,
+        "join": 4
+      },
+      "log": [
+        {
+          "tick": 0,
+          "step_id": "root",
+          "event": "started",
+          "detail": "attempt:1"
+        },
+        {
+          "tick": 1,
+          "step_id": "root",
+          "event": "succeeded",
+          "detail": "attempt:1"
+        },
+        {
+          "tick": 1,
+          "step_id": "left",
+          "event": "started",
+          "detail": "attempt:1"
+        },
+        {
+          "tick": 1,
+          "step_id": "right",
+          "event": "started",
+          "detail": "attempt:1"
+        },
+        {
+          "tick": 2,
+          "step_id": "left",
+          "event": "succeeded",
+          "detail": "attempt:1"
+        },
+        {
+          "tick": 2,
+          "step_id": "right",
+          "event": "succeeded",
+          "detail": "attempt:1"
+        },
+        {
+          "tick": 2,
+          "step_id": "join",
+          "event": "started",
+          "detail": "attempt:1"
+        },
+        {
+          "tick": 3,
+          "step_id": "join",
+          "event": "succeeded",
+          "detail": "attempt:1"
+        }
+      ],
+      "warnings": [],
+      "report": null
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ]
+  },
+  {
+    "name": "continue_policy_keeps_executing",
+    "input": {
+      "workflow": {
+        "name": "wf",
+        "steps": [
+          {
+            "id": "a1",
+            "depends_on": [],
+            "retries": 0,
+            "on_failure": "continue",
+            "duration_ticks": 1,
+            "output": "bad",
+            "behavior": {
+              "always_fail": true
+            }
+          },
+          {
+            "id": "a2",
+            "depends_on": [],
+            "retries": 0,
+            "on_failure": "fail_workflow",
+            "duration_ticks": 1,
+            "output": "good"
+          }
+        ]
+      },
+      "workflow_yaml": null,
+      "options": {
+        "render_report": false
+      }
+    },
+    "expected": {
+      "status": "failed",
+      "total_ticks": 1,
+      "steps": [
+        {
+          "id": "a1",
+          "status": "failed",
+          "reason": "retries_exhausted",
+          "condition_result": true,
+          "attempts": 1,
+          "start_tick": 0,
+          "end_tick": 1
+        },
+        {
+          "id": "a2",
+          "status": "succeeded",
+          "reason": null,
+          "condition_result": true,
+          "attempts": 1,
+          "start_tick": 0,
+          "end_tick": 1
+        }
+      ],
+      "results": {
+        "a2": "good"
+      },
+      "log": [
+        {
+          "tick": 0,
+          "step_id": "a1",
+          "event": "started",
+          "detail": "attempt:1"
+        },
+        {
+          "tick": 0,
+          "step_id": "a2",
+          "event": "started",
+          "detail": "attempt:1"
+        },
+        {
+          "tick": 1,
+          "step_id": "a1",
+          "event": "attempt_failed",
+          "detail": "attempt:1"
+        },
+        {
+          "tick": 1,
+          "step_id": "a1",
+          "event": "failed",
+          "detail": "retries_exhausted"
+        },
+        {
+          "tick": 1,
+          "step_id": "a2",
+          "event": "succeeded",
+          "detail": "attempt:1"
+        }
+      ],
+      "warnings": [],
+      "report": null
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ]
+  },
+  {
+    "name": "lexicographic_independent_order",
+    "input": {
+      "workflow": {
+        "name": "wf",
+        "steps": [
+          {
+            "id": "zstep",
+            "depends_on": [],
+            "retries": 0,
+            "on_failure": "fail_workflow",
+            "duration_ticks": 1,
+            "output": "z"
+          },
+          {
+            "id": "astep",
+            "depends_on": [],
+            "retries": 0,
+            "on_failure": "fail_workflow",
+            "duration_ticks": 1,
+            "output": "a"
+          }
+        ]
+      },
+      "workflow_yaml": null,
+      "options": {
+        "render_report": false
+      }
+    },
+    "expected": {
+      "status": "completed",
+      "total_ticks": 1,
+      "steps": [
+        {
+          "id": "zstep",
+          "status": "succeeded",
+          "reason": null,
+          "condition_result": true,
+          "attempts": 1,
+          "start_tick": 0,
+          "end_tick": 1
+        },
+        {
+          "id": "astep",
+          "status": "succeeded",
+          "reason": null,
+          "condition_result": true,
+          "attempts": 1,
+          "start_tick": 0,
+          "end_tick": 1
+        }
+      ],
+      "results": {
+        "astep": "a",
+        "zstep": "z"
+      },
+      "log": [
+        {
+          "tick": 0,
+          "step_id": "astep",
+          "event": "started",
+          "detail": "attempt:1"
+        },
+        {
+          "tick": 0,
+          "step_id": "zstep",
+          "event": "started",
+          "detail": "attempt:1"
+        },
+        {
+          "tick": 1,
+          "step_id": "astep",
+          "event": "succeeded",
+          "detail": "attempt:1"
+        },
+        {
+          "tick": 1,
+          "step_id": "zstep",
+          "event": "succeeded",
+          "detail": "attempt:1"
+        }
+      ],
+      "warnings": [],
+      "report": null
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ]
+  },
+  {
+    "name": "nested_boolean_condition",
+    "input": {
+      "workflow": {
+        "name": "wf",
+        "steps": [
+          {
+            "id": "s1",
+            "depends_on": [],
+            "retries": 0,
+            "on_failure": "fail_workflow",
+            "duration_ticks": 1,
+            "output": 7
+          },
+          {
+            "id": "s2",
+            "depends_on": [
+              "s1"
+            ],
+            "condition": {
+              "op": "and",
+              "operands": [
+                {
+                  "op": "gte",
+                  "left": {
+                    "ref": {
+                      "step_id": "s1",
+                      "path": []
+                    }
+                  },
+                  "right": 5
+                },
+                {
+                  "op": "or",
+                  "operands": [
+                    {
+                      "op": "lt",
+                      "left": {
+                        "ref": {
+                          "step_id": "s1",
+                          "path": []
+                        }
+                      },
+                      "right": 3
+                    },
+                    {
+                      "op": "eq",
+                      "left": {
+                        "ref": {
+                          "step_id": "s1",
+                          "path": []
+                        }
+                      },
+                      "right": 7
+                    }
+                  ]
+                }
+              ]
+            },
+            "retries": 0,
+            "on_failure": "fail_workflow",
+            "duration_ticks": 1,
+            "output": "matched"
+          }
+        ]
+      },
+      "workflow_yaml": null,
+      "options": {
+        "render_report": false
+      }
+    },
+    "expected": {
+      "status": "completed",
+      "total_ticks": 2,
+      "steps": [
+        {
+          "id": "s1",
+          "status": "succeeded",
+          "reason": null,
+          "condition_result": true,
+          "attempts": 1,
+          "start_tick": 0,
+          "end_tick": 1
+        },
+        {
+          "id": "s2",
+          "status": "succeeded",
+          "reason": null,
+          "condition_result": true,
+          "attempts": 1,
+          "start_tick": 1,
+          "end_tick": 2
+        }
+      ],
+      "results": {
+        "s1": 7,
+        "s2": "matched"
+      },
+      "log": [
+        {
+          "tick": 0,
+          "step_id": "s1",
+          "event": "started",
+          "detail": "attempt:1"
+        },
+        {
+          "tick": 1,
+          "step_id": "s1",
+          "event": "succeeded",
+          "detail": "attempt:1"
+        },
+        {
+          "tick": 1,
+          "step_id": "s2",
+          "event": "started",
+          "detail": "attempt:1"
+        },
+        {
+          "tick": 2,
+          "step_id": "s2",
+          "event": "succeeded",
+          "detail": "attempt:1"
+        }
+      ],
+      "warnings": [],
+      "report": null
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ]
+  },
+  {
+    "name": "missing_key_condition_false_warning",
+    "input": {
+      "workflow": {
+        "name": "wf",
+        "steps": [
+          {
+            "id": "s1",
+            "depends_on": [],
+            "retries": 0,
+            "on_failure": "fail_workflow",
+            "duration_ticks": 1,
+            "output": 1
+          },
+          {
+            "id": "s2",
+            "depends_on": [
+              "s1"
+            ],
+            "condition": {
+              "op": "eq",
+              "left": {
+                "ref": {
+                  "step_id": "s1",
+                  "path": [
+                    "nonexistent"
+                  ]
+                }
+              },
+              "right": 1
+            },
+            "retries": 0,
+            "on_failure": "fail_workflow",
+            "duration_ticks": 1,
+            "output": "never"
+          }
+        ]
+      },
+      "workflow_yaml": null,
+      "options": {
+        "render_report": false
+      }
+    },
+    "expected": {
+      "status": "completed",
+      "total_ticks": 1,
+      "steps": [
+        {
+          "id": "s1",
+          "status": "succeeded",
+          "reason": null,
+          "condition_result": true,
+          "attempts": 1,
+          "start_tick": 0,
+          "end_tick": 1
+        },
+        {
+          "id": "s2",
+          "status": "skipped",
+          "reason": "condition_false",
+          "condition_result": false,
+          "attempts": 0,
+          "start_tick": null,
+          "end_tick": null
+        }
+      ],
+      "results": {
+        "s1": 1
+      },
+      "log": [
+        {
+          "tick": 0,
+          "step_id": "s1",
+          "event": "started",
+          "detail": "attempt:1"
+        },
+        {
+          "tick": 1,
+          "step_id": "s1",
+          "event": "succeeded",
+          "detail": "attempt:1"
+        },
+        {
+          "tick": 1,
+          "step_id": "s2",
+          "event": "skipped",
+          "detail": "condition_false"
+        }
+      ],
+      "warnings": [
+        "missing_ref:s2:s1:/nonexistent"
+      ],
+      "report": null
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ]
+  },
+  {
+    "name": "backoff_cap_32",
+    "input": {
+      "workflow": {
+        "name": "wf",
+        "steps": [
+          {
+            "id": "s1",
+            "depends_on": [],
+            "retries": 10,
+            "on_failure": "continue",
+            "duration_ticks": 1,
+            "output": "never",
+            "behavior": {
+              "always_fail": true
+            }
+          }
+        ]
+      },
+      "workflow_yaml": null,
+      "options": {
+        "render_report": false
+      }
+    },
+    "expected": {
+      "status": "failed",
+      "total_ticks": 202,
+      "steps": [
+        {
+          "id": "s1",
+          "status": "failed",
+          "reason": "retries_exhausted",
+          "condition_result": true,
+          "attempts": 11,
+          "start_tick": 0,
+          "end_tick": 202
+        }
+      ],
+      "results": {},
+      "log": [
+        {
+          "tick": 0,
+          "step_id": "s1",
+          "event": "started",
+          "detail": "attempt:1"
+        },
+        {
+          "tick": 1,
+          "step_id": "s1",
+          "event": "attempt_failed",
+          "detail": "attempt:1"
+        },
+        {
+          "tick": 1,
+          "step_id": "s1",
+          "event": "retrying",
+          "detail": "retry_at:2"
+        },
+        {
+          "tick": 2,
+          "step_id": "s1",
+          "event": "started",
+          "detail": "attempt:2"
+        },
+        {
+          "tick": 3,
+          "step_id": "s1",
+          "event": "attempt_failed",
+          "detail": "attempt:2"
+        },
+        {
+          "tick": 3,
+          "step_id": "s1",
+          "event": "retrying",
+          "detail": "retry_at:5"
+        },
+        {
+          "tick": 5,
+          "step_id": "s1",
+          "event": "started",
+          "detail": "attempt:3"
+        },
+        {
+          "tick": 6,
+          "step_id": "s1",
+          "event": "attempt_failed",
+          "detail": "attempt:3"
+        },
+        {
+          "tick": 6,
+          "step_id": "s1",
+          "event": "retrying",
+          "detail": "retry_at:10"
+        },
+        {
+          "tick": 10,
+          "step_id": "s1",
+          "event": "started",
+          "detail": "attempt:4"
+        },
+        {
+          "tick": 11,
+          "step_id": "s1",
+          "event": "attempt_failed",
+          "detail": "attempt:4"
+        },
+        {
+          "tick": 11,
+          "step_id": "s1",
+          "event": "retrying",
+          "detail": "retry_at:19"
+        },
+        {
+          "tick": 19,
+          "step_id": "s1",
+          "event": "started",
+          "detail": "attempt:5"
+        },
+        {
+          "tick": 20,
+          "step_id": "s1",
+          "event": "attempt_failed",
+          "detail": "attempt:5"
+        },
+        {
+          "tick": 20,
+          "step_id": "s1",
+          "event": "retrying",
+          "detail": "retry_at:36"
+        },
+        {
+          "tick": 36,
+          "step_id": "s1",
+          "event": "started",
+          "detail": "attempt:6"
+        },
+        {
+          "tick": 37,
+          "step_id": "s1",
+          "event": "attempt_failed",
+          "detail": "attempt:6"
+        },
+        {
+          "tick": 37,
+          "step_id": "s1",
+          "event": "retrying",
+          "detail": "retry_at:69"
+        },
+        {
+          "tick": 69,
+          "step_id": "s1",
+          "event": "started",
+          "detail": "attempt:7"
+        },
+        {
+          "tick": 70,
+          "step_id": "s1",
+          "event": "attempt_failed",
+          "detail": "attempt:7"
+        },
+        {
+          "tick": 70,
+          "step_id": "s1",
+          "event": "retrying",
+          "detail": "retry_at:102"
+        },
+        {
+          "tick": 102,
+          "step_id": "s1",
+          "event": "started",
+          "detail": "attempt:8"
+        },
+        {
+          "tick": 103,
+          "step_id": "s1",
+          "event": "attempt_failed",
+          "detail": "attempt:8"
+        },
+        {
+          "tick": 103,
+          "step_id": "s1",
+          "event": "retrying",
+          "detail": "retry_at:135"
+        },
+        {
+          "tick": 135,
+          "step_id": "s1",
+          "event": "started",
+          "detail": "attempt:9"
+        },
+        {
+          "tick": 136,
+          "step_id": "s1",
+          "event": "attempt_failed",
+          "detail": "attempt:9"
+        },
+        {
+          "tick": 136,
+          "step_id": "s1",
+          "event": "retrying",
+          "detail": "retry_at:168"
+        },
+        {
+          "tick": 168,
+          "step_id": "s1",
+          "event": "started",
+          "detail": "attempt:10"
+        },
+        {
+          "tick": 169,
+          "step_id": "s1",
+          "event": "attempt_failed",
+          "detail": "attempt:10"
+        },
+        {
+          "tick": 169,
+          "step_id": "s1",
+          "event": "retrying",
+          "detail": "retry_at:201"
+        },
+        {
+          "tick": 201,
+          "step_id": "s1",
+          "event": "started",
+          "detail": "attempt:11"
+        },
+        {
+          "tick": 202,
+          "step_id": "s1",
+          "event": "attempt_failed",
+          "detail": "attempt:11"
+        },
+        {
+          "tick": 202,
+          "step_id": "s1",
+          "event": "failed",
+          "detail": "retries_exhausted"
+        }
+      ],
+      "warnings": [],
+      "report": null
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ]
+  },
+  {
+    "name": "fail_first_equals_retries_succeeds_last",
+    "input": {
+      "workflow": {
+        "name": "wf",
+        "steps": [
+          {
+            "id": "s1",
+            "depends_on": [],
+            "retries": 1,
+            "on_failure": "fail_workflow",
+            "duration_ticks": 1,
+            "output": "ok",
+            "behavior": {
+              "fail_first_attempts": 1
+            }
+          }
+        ]
+      },
+      "workflow_yaml": null,
+      "options": {
+        "render_report": false
+      }
+    },
+    "expected": {
+      "status": "completed",
+      "total_ticks": 3,
+      "steps": [
+        {
+          "id": "s1",
+          "status": "succeeded",
+          "reason": null,
+          "condition_result": true,
+          "attempts": 2,
+          "start_tick": 0,
+          "end_tick": 3
+        }
+      ],
+      "results": {
+        "s1": "ok"
+      },
+      "log": [
+        {
+          "tick": 0,
+          "step_id": "s1",
+          "event": "started",
+          "detail": "attempt:1"
+        },
+        {
+          "tick": 1,
+          "step_id": "s1",
+          "event": "attempt_failed",
+          "detail": "attempt:1"
+        },
+        {
+          "tick": 1,
+          "step_id": "s1",
+          "event": "retrying",
+          "detail": "retry_at:2"
+        },
+        {
+          "tick": 2,
+          "step_id": "s1",
+          "event": "started",
+          "detail": "attempt:2"
+        },
+        {
+          "tick": 3,
+          "step_id": "s1",
+          "event": "succeeded",
+          "detail": "attempt:2"
+        }
+      ],
+      "warnings": [],
+      "report": null
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ]
+  },
+  {
+    "name": "zero_duration_steps",
+    "input": {
+      "workflow": {
+        "name": "wf",
+        "steps": [
+          {
+            "id": "a",
+            "depends_on": [],
+            "retries": 0,
+            "on_failure": "fail_workflow",
+            "duration_ticks": 0,
+            "output": 1
+          },
+          {
+            "id": "b",
+            "depends_on": [
+              "a"
+            ],
+            "retries": 0,
+            "on_failure": "fail_workflow",
+            "duration_ticks": 0,
+            "output": 2
+          }
+        ]
+      },
+      "workflow_yaml": null,
+      "options": {
+        "render_report": false
+      }
+    },
+    "expected": {
+      "status": "completed",
+      "total_ticks": 0,
+      "steps": [
+        {
+          "id": "a",
+          "status": "succeeded",
+          "reason": null,
+          "condition_result": true,
+          "attempts": 1,
+          "start_tick": 0,
+          "end_tick": 0
+        },
+        {
+          "id": "b",
+          "status": "succeeded",
+          "reason": null,
+          "condition_result": true,
+          "attempts": 1,
+          "start_tick": 0,
+          "end_tick": 0
+        }
+      ],
+      "results": {
+        "a": 1,
+        "b": 2
+      },
+      "log": [
+        {
+          "tick": 0,
+          "step_id": "a",
+          "event": "started",
+          "detail": "attempt:1"
+        },
+        {
+          "tick": 0,
+          "step_id": "a",
+          "event": "succeeded",
+          "detail": "attempt:1"
+        },
+        {
+          "tick": 0,
+          "step_id": "b",
+          "event": "started",
+          "detail": "attempt:1"
+        },
+        {
+          "tick": 0,
+          "step_id": "b",
+          "event": "succeeded",
+          "detail": "attempt:1"
+        }
+      ],
+      "warnings": [],
+      "report": null
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ]
+  },
+  {
+    "name": "complex_output_propagation",
+    "input": {
+      "workflow": {
+        "name": "wf",
+        "steps": [
+          {
+            "id": "s1",
+            "depends_on": [],
+            "retries": 0,
+            "on_failure": "fail_workflow",
+            "duration_ticks": 1,
+            "output": {
+              "nested": {
+                "list": [
+                  1,
+                  2
+                ],
+                "flag": true
+              }
+            }
+          },
+          {
+            "id": "s2",
+            "depends_on": [
+              "s1"
+            ],
+            "condition": {
+              "op": "eq",
+              "left": {
+                "ref": {
+                  "step_id": "s1",
+                  "path": [
+                    "nested",
+                    "list"
+                  ]
+                }
+              },
+              "right": [
+                1,
+                2
+              ]
+            },
+            "retries": 0,
+            "on_failure": "fail_workflow",
+            "duration_ticks": 1,
+            "output": [
+              null,
+              "x"
+            ]
+          }
+        ]
+      },
+      "workflow_yaml": null,
+      "options": {
+        "render_report": false
+      }
+    },
+    "expected": {
+      "status": "completed",
+      "total_ticks": 2,
+      "steps": [
+        {
+          "id": "s1",
+          "status": "succeeded",
+          "reason": null,
+          "condition_result": true,
+          "attempts": 1,
+          "start_tick": 0,
+          "end_tick": 1
+        },
+        {
+          "id": "s2",
+          "status": "succeeded",
+          "reason": null,
+          "condition_result": true,
+          "attempts": 1,
+          "start_tick": 1,
+          "end_tick": 2
+        }
+      ],
+      "results": {
+        "s1": {
+          "nested": {
+            "list": [
+              1,
+              2
+            ],
+            "flag": true
+          }
+        },
+        "s2": [
+          null,
+          "x"
+        ]
+      },
+      "log": [
+        {
+          "tick": 0,
+          "step_id": "s1",
+          "event": "started",
+          "detail": "attempt:1"
+        },
+        {
+          "tick": 1,
+          "step_id": "s1",
+          "event": "succeeded",
+          "detail": "attempt:1"
+        },
+        {
+          "tick": 1,
+          "step_id": "s2",
+          "event": "started",
+          "detail": "attempt:1"
+        },
+        {
+          "tick": 2,
+          "step_id": "s2",
+          "event": "succeeded",
+          "detail": "attempt:1"
+        }
+      ],
+      "warnings": [],
+      "report": null
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ]
+  },
+  {
+    "name": "err_bad_condition_reference",
+    "input": {
+      "workflow": {
+        "name": "wf",
+        "steps": [
+          {
+            "id": "a",
+            "depends_on": [],
+            "retries": 0,
+            "on_failure": "fail_workflow",
+            "duration_ticks": 1,
+            "output": 1
+          },
+          {
+            "id": "b",
+            "depends_on": [
+              "a"
+            ],
+            "condition": {
+              "op": "eq",
+              "left": {
+                "ref": {
+                  "step_id": "s1",
+                  "path": [
+                    -1
+                  ]
+                }
+              },
+              "right": 1
+            },
+            "retries": 0,
+            "on_failure": "fail_workflow",
+            "duration_ticks": 1,
+            "output": 2
+          }
+        ]
+      },
+      "workflow_yaml": null,
+      "options": {}
+    },
+    "expect_error": true,
+    "note": "Reject invalid input with ValueError.",
+    "requirements": [
+      "FR-04"
+    ]
+  },
+  {
+    "name": "err_both_behaviors_set",
+    "input": {
+      "workflow": {
+        "name": "wf",
+        "steps": [
+          {
+            "id": "a",
+            "depends_on": [],
+            "retries": 0,
+            "on_failure": "fail_workflow",
+            "duration_ticks": 1,
+            "output": 1,
+            "behavior": {
+              "fail_first_attempts": 2,
+              "always_fail": true
+            }
+          }
+        ]
+      },
+      "workflow_yaml": null,
+      "options": {}
+    },
+    "expect_error": true,
+    "note": "Reject invalid input with ValueError.",
+    "requirements": [
+      "FR-01"
+    ]
+  },
+  {
+    "name": "err_negative_retries",
+    "input": {
+      "workflow": {
+        "name": "wf",
+        "steps": [
+          {
+            "id": "a",
+            "depends_on": [],
+            "retries": -1,
+            "on_failure": "fail_workflow",
+            "duration_ticks": 1,
+            "output": 1
+          }
+        ]
+      },
+      "workflow_yaml": null,
+      "options": {}
+    },
+    "expect_error": true,
+    "note": "Reject invalid input with ValueError.",
+    "requirements": [
+      "FR-01"
+    ]
+  },
+  {
+    "name": "err_invalid_on_failure",
+    "input": {
+      "workflow": {
+        "name": "wf",
+        "steps": [
+          {
+            "id": "a",
+            "depends_on": [],
+            "retries": 0,
+            "on_failure": "retry_all",
+            "duration_ticks": 1,
+            "output": 1
+          }
+        ]
+      },
+      "workflow_yaml": null,
+      "options": {}
+    },
+    "expect_error": true,
+    "note": "Reject invalid input with ValueError.",
+    "requirements": [
+      "FR-01"
+    ]
+  },
+  {
+    "name": "err_empty_steps_list",
+    "input": {
+      "workflow": {
+        "name": "wf",
+        "steps": []
+      },
+      "workflow_yaml": null,
+      "options": {}
+    },
+    "expect_error": true,
+    "note": "Reject invalid input with ValueError.",
+    "requirements": [
+      "FR-02"
+    ]
+  },
+  {
+    "name": "err_unknown_condition_operator",
+    "input": {
+      "workflow": {
+        "name": "wf",
+        "steps": [
+          {
+            "id": "a",
+            "depends_on": [],
+            "retries": 0,
+            "on_failure": "fail_workflow",
+            "duration_ticks": 1,
+            "output": 1
+          },
+          {
+            "id": "b",
+            "depends_on": [
+              "a"
+            ],
+            "condition": {
+              "op": "regex",
+              "left": "steps.a.output",
+              "right": "1"
+            },
+            "retries": 0,
+            "on_failure": "fail_workflow",
+            "duration_ticks": 1,
+            "output": 2
+          }
+        ]
+      },
+      "workflow_yaml": null,
+      "options": {}
+    },
+    "expect_error": true,
+    "note": "Reject invalid input with ValueError.",
+    "requirements": [
+      "FR-04"
+    ]
+  },
+  {
+    "name": "v2_defaults_render_report",
+    "input": {
+      "workflow": {
+        "name": "v2",
+        "steps": [
+          {
+            "id": "s"
+          }
+        ]
+      },
+      "options": {
+        "render_report": true
+      }
+    },
+    "expected": {
+      "status": "completed",
+      "total_ticks": 1,
+      "steps": [
+        {
+          "id": "s",
+          "status": "succeeded",
+          "reason": null,
+          "condition_result": true,
+          "attempts": 1,
+          "start_tick": 0,
+          "end_tick": 1
+        }
+      ],
+      "results": {
+        "s": null
+      },
+      "log": [
+        {
+          "tick": 0,
+          "step_id": "s",
+          "event": "started",
+          "detail": "attempt:1"
+        },
+        {
+          "tick": 1,
+          "step_id": "s",
+          "event": "succeeded",
+          "detail": "attempt:1"
+        }
+      ],
+      "warnings": [],
+      "report": "Workflow v2: completed\nTotal ticks: 1\ns: succeeded"
+    },
+    "checks": [
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_completion_batch_before_abort",
+    "input": {
+      "workflow": {
+        "name": "v2",
+        "steps": [
+          {
+            "id": "a",
+            "output": "kept"
+          },
+          {
+            "id": "b",
+            "behavior": {
+              "always_fail": true
+            }
+          },
+          {
+            "id": "c",
+            "duration_ticks": 3,
+            "output": "lost"
+          },
+          {
+            "id": "d",
+            "depends_on": [
+              "a"
+            ],
+            "output": "never"
+          }
+        ]
+      },
+      "options": {
+        "render_report": false
+      }
+    },
+    "expected": {
+      "status": "failed",
+      "total_ticks": 1,
+      "steps": [
+        {
+          "id": "a",
+          "status": "succeeded",
+          "reason": null,
+          "condition_result": true,
+          "attempts": 1,
+          "start_tick": 0,
+          "end_tick": 1
+        },
+        {
+          "id": "b",
+          "status": "failed",
+          "reason": "retries_exhausted",
+          "condition_result": true,
+          "attempts": 1,
+          "start_tick": 0,
+          "end_tick": 1
+        },
+        {
+          "id": "c",
+          "status": "skipped",
+          "reason": "workflow_aborted",
+          "condition_result": true,
+          "attempts": 1,
+          "start_tick": 0,
+          "end_tick": 1
+        },
+        {
+          "id": "d",
+          "status": "skipped",
+          "reason": "workflow_aborted",
+          "condition_result": null,
+          "attempts": 0,
+          "start_tick": null,
+          "end_tick": null
+        }
+      ],
+      "results": {
+        "a": "kept"
+      },
+      "log": [
+        {
+          "tick": 0,
+          "step_id": "a",
+          "event": "started",
+          "detail": "attempt:1"
+        },
+        {
+          "tick": 0,
+          "step_id": "b",
+          "event": "started",
+          "detail": "attempt:1"
+        },
+        {
+          "tick": 0,
+          "step_id": "c",
+          "event": "started",
+          "detail": "attempt:1"
+        },
+        {
+          "tick": 1,
+          "step_id": "a",
+          "event": "succeeded",
+          "detail": "attempt:1"
+        },
+        {
+          "tick": 1,
+          "step_id": "b",
+          "event": "attempt_failed",
+          "detail": "attempt:1"
+        },
+        {
+          "tick": 1,
+          "step_id": "b",
+          "event": "failed",
+          "detail": "retries_exhausted"
+        },
+        {
+          "tick": 1,
+          "step_id": "c",
+          "event": "skipped",
+          "detail": "workflow_aborted"
+        },
+        {
+          "tick": 1,
+          "step_id": "d",
+          "event": "skipped",
+          "detail": "workflow_aborted"
+        }
+      ],
+      "warnings": [],
+      "report": null
+    },
+    "checks": [
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_later_declared_dependency",
+    "input": {
+      "workflow": {
+        "name": "v2",
+        "steps": [
+          {
+            "id": "child",
+            "depends_on": [
+              "root"
+            ]
+          },
+          {
+            "id": "root",
+            "duration_ticks": 0
+          }
+        ]
+      },
+      "options": {
+        "render_report": false
+      }
+    },
+    "expected": {
+      "status": "completed",
+      "total_ticks": 1,
+      "steps": [
+        {
+          "id": "child",
+          "status": "succeeded",
+          "reason": null,
+          "condition_result": true,
+          "attempts": 1,
+          "start_tick": 0,
+          "end_tick": 1
+        },
+        {
+          "id": "root",
+          "status": "succeeded",
+          "reason": null,
+          "condition_result": true,
+          "attempts": 1,
+          "start_tick": 0,
+          "end_tick": 0
+        }
+      ],
+      "results": {
+        "root": null,
+        "child": null
+      },
+      "log": [
+        {
+          "tick": 0,
+          "step_id": "root",
+          "event": "started",
+          "detail": "attempt:1"
+        },
+        {
+          "tick": 0,
+          "step_id": "root",
+          "event": "succeeded",
+          "detail": "attempt:1"
+        },
+        {
+          "tick": 0,
+          "step_id": "child",
+          "event": "started",
+          "detail": "attempt:1"
+        },
+        {
+          "tick": 1,
+          "step_id": "child",
+          "event": "succeeded",
+          "detail": "attempt:1"
+        }
+      ],
+      "warnings": [],
+      "report": null
+    },
+    "checks": [
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_missing_ref_inside_or",
+    "input": {
+      "workflow": {
+        "name": "v2",
+        "steps": [
+          {
+            "id": "source",
+            "output": {}
+          },
+          {
+            "id": "gate",
+            "depends_on": [
+              "source"
+            ],
+            "condition": {
+              "op": "or",
+              "operands": [
+                {
+                  "op": "eq",
+                  "left": 1,
+                  "right": 1
+                },
+                {
+                  "op": "eq",
+                  "left": {
+                    "ref": {
+                      "step_id": "source",
+                      "path": [
+                        "a/b~c"
+                      ]
+                    }
+                  },
+                  "right": null
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "options": {
+        "render_report": false
+      }
+    },
+    "expected": {
+      "status": "completed",
+      "total_ticks": 1,
+      "steps": [
+        {
+          "id": "source",
+          "status": "succeeded",
+          "reason": null,
+          "condition_result": true,
+          "attempts": 1,
+          "start_tick": 0,
+          "end_tick": 1
+        },
+        {
+          "id": "gate",
+          "status": "skipped",
+          "reason": "condition_false",
+          "condition_result": false,
+          "attempts": 0,
+          "start_tick": null,
+          "end_tick": null
+        }
+      ],
+      "results": {
+        "source": {}
+      },
+      "log": [
+        {
+          "tick": 0,
+          "step_id": "source",
+          "event": "started",
+          "detail": "attempt:1"
+        },
+        {
+          "tick": 1,
+          "step_id": "source",
+          "event": "succeeded",
+          "detail": "attempt:1"
+        },
+        {
+          "tick": 1,
+          "step_id": "gate",
+          "event": "skipped",
+          "detail": "condition_false"
+        }
+      ],
+      "warnings": [
+        "missing_ref:gate:source:/a~1b~0c"
+      ],
+      "report": null
+    },
+    "checks": [
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_literal_ref_escape",
+    "input": {
+      "workflow": {
+        "name": "v2",
+        "steps": [
+          {
+            "id": "s",
+            "condition": {
+              "op": "eq",
+              "left": {
+                "literal": {
+                  "ref": {
+                    "step_id": "ghost",
+                    "path": []
+                  }
+                }
+              },
+              "right": {
+                "literal": {
+                  "ref": {
+                    "step_id": "ghost",
+                    "path": []
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "options": {
+        "render_report": false
+      }
+    },
+    "expected": {
+      "status": "completed",
+      "total_ticks": 1,
+      "steps": [
+        {
+          "id": "s",
+          "status": "succeeded",
+          "reason": null,
+          "condition_result": true,
+          "attempts": 1,
+          "start_tick": 0,
+          "end_tick": 1
+        }
+      ],
+      "results": {
+        "s": null
+      },
+      "log": [
+        {
+          "tick": 0,
+          "step_id": "s",
+          "event": "started",
+          "detail": "attempt:1"
+        },
+        {
+          "tick": 1,
+          "step_id": "s",
+          "event": "succeeded",
+          "detail": "attempt:1"
+        }
+      ],
+      "warnings": [],
+      "report": null
+    },
+    "checks": [
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_present_null_ref",
+    "input": {
+      "workflow": {
+        "name": "v2",
+        "steps": [
+          {
+            "id": "s",
+            "output": null
+          },
+          {
+            "id": "t",
+            "depends_on": [
+              "s"
+            ],
+            "condition": {
+              "op": "eq",
+              "left": {
+                "ref": {
+                  "step_id": "s",
+                  "path": []
+                }
+              },
+              "right": null
+            }
+          }
+        ]
+      },
+      "options": {
+        "render_report": false
+      }
+    },
+    "expected": {
+      "status": "completed",
+      "total_ticks": 2,
+      "steps": [
+        {
+          "id": "s",
+          "status": "succeeded",
+          "reason": null,
+          "condition_result": true,
+          "attempts": 1,
+          "start_tick": 0,
+          "end_tick": 1
+        },
+        {
+          "id": "t",
+          "status": "succeeded",
+          "reason": null,
+          "condition_result": true,
+          "attempts": 1,
+          "start_tick": 1,
+          "end_tick": 2
+        }
+      ],
+      "results": {
+        "s": null,
+        "t": null
+      },
+      "log": [
+        {
+          "tick": 0,
+          "step_id": "s",
+          "event": "started",
+          "detail": "attempt:1"
+        },
+        {
+          "tick": 1,
+          "step_id": "s",
+          "event": "succeeded",
+          "detail": "attempt:1"
+        },
+        {
+          "tick": 1,
+          "step_id": "t",
+          "event": "started",
+          "detail": "attempt:1"
+        },
+        {
+          "tick": 2,
+          "step_id": "t",
+          "event": "succeeded",
+          "detail": "attempt:1"
+        }
+      ],
+      "warnings": [],
+      "report": null
+    },
+    "checks": [
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_reference_looking_literal_string",
+    "input": {
+      "workflow": {
+        "name": "v2",
+        "steps": [
+          {
+            "id": "s",
+            "condition": {
+              "op": "eq",
+              "left": "steps..output",
+              "right": "steps..output"
+            }
+          }
+        ]
+      },
+      "options": {
+        "render_report": false
+      }
+    },
+    "expected": {
+      "status": "completed",
+      "total_ticks": 1,
+      "steps": [
+        {
+          "id": "s",
+          "status": "succeeded",
+          "reason": null,
+          "condition_result": true,
+          "attempts": 1,
+          "start_tick": 0,
+          "end_tick": 1
+        }
+      ],
+      "results": {
+        "s": null
+      },
+      "log": [
+        {
+          "tick": 0,
+          "step_id": "s",
+          "event": "started",
+          "detail": "attempt:1"
+        },
+        {
+          "tick": 1,
+          "step_id": "s",
+          "event": "succeeded",
+          "detail": "attempt:1"
+        }
+      ],
+      "warnings": [],
+      "report": null
+    },
+    "checks": [
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_null_only_behavior",
+    "input": {
+      "workflow": {
+        "name": "v2",
+        "steps": [
+          {
+            "id": "s",
+            "behavior": {
+              "fail_first_attempts": null
+            }
+          }
+        ]
+      },
+      "options": {
+        "render_report": false
+      }
+    },
+    "expect_error": true,
+    "requirements": [
+      "FR-06"
+    ],
+    "note": "Reject invalid input with ValueError."
+  },
+  {
+    "name": "v2_duplicate_dependency",
+    "input": {
+      "workflow": {
+        "name": "v2",
+        "steps": [
+          {
+            "id": "a"
+          },
+          {
+            "id": "b",
+            "depends_on": [
+              "a",
+              "a"
+            ]
+          }
+        ]
+      },
+      "options": {
+        "render_report": false
+      }
+    },
+    "expect_error": true,
+    "requirements": [
+      "FR-02"
+    ],
+    "note": "Reject invalid input with ValueError."
+  },
+  {
+    "name": "v2_unknown_explicit_ref",
+    "input": {
+      "workflow": {
+        "name": "v2",
+        "steps": [
+          {
+            "id": "s",
+            "condition": {
+              "op": "eq",
+              "left": {
+                "ref": {
+                  "step_id": "ghost",
+                  "path": []
+                }
+              },
+              "right": 0
+            }
+          }
+        ]
+      },
+      "options": {
+        "render_report": false
+      }
+    },
+    "expect_error": true,
+    "requirements": [
+      "FR-04"
+    ],
+    "note": "Reject invalid input with ValueError."
+  },
+  {
+    "name": "v2_warning_id_tuple_order",
+    "input": {
+      "workflow": {
+        "steps": [
+          {
+            "id": "source",
+            "output": {}
+          },
+          {
+            "id": "a",
+            "depends_on": [
+              "source"
+            ],
+            "condition": {
+              "op": "eq",
+              "left": {
+                "ref": {
+                  "step_id": "source",
+                  "path": [
+                    "missing"
+                  ]
+                }
+              },
+              "right": null
+            }
+          },
+          {
+            "id": "a!",
+            "depends_on": [
+              "source"
+            ],
+            "condition": {
+              "op": "eq",
+              "left": {
+                "ref": {
+                  "step_id": "source",
+                  "path": [
+                    "missing"
+                  ]
+                }
+              },
+              "right": null
+            }
+          }
+        ]
+      }
+    },
+    "expected": {
+      "status": "completed",
+      "total_ticks": 1,
+      "steps": [
+        {
+          "id": "source",
+          "status": "succeeded",
+          "reason": null,
+          "condition_result": true,
+          "attempts": 1,
+          "start_tick": 0,
+          "end_tick": 1
+        },
+        {
+          "id": "a",
+          "status": "skipped",
+          "reason": "condition_false",
+          "condition_result": false,
+          "attempts": 0,
+          "start_tick": null,
+          "end_tick": null
+        },
+        {
+          "id": "a!",
+          "status": "skipped",
+          "reason": "condition_false",
+          "condition_result": false,
+          "attempts": 0,
+          "start_tick": null,
+          "end_tick": null
+        }
+      ],
+      "results": {
+        "source": {}
+      },
+      "log": [
+        {
+          "tick": 0,
+          "step_id": "source",
+          "event": "started",
+          "detail": "attempt:1"
+        },
+        {
+          "tick": 1,
+          "step_id": "source",
+          "event": "succeeded",
+          "detail": "attempt:1"
+        },
+        {
+          "tick": 1,
+          "step_id": "a",
+          "event": "skipped",
+          "detail": "condition_false"
+        },
+        {
+          "tick": 1,
+          "step_id": "a!",
+          "event": "skipped",
+          "detail": "condition_false"
+        }
+      ],
+      "warnings": [
+        "missing_ref:a:source:/missing",
+        "missing_ref:a!:source:/missing"
+      ],
+      "report": null
+    },
+    "checks": [
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ],
+    "note": "Warning strings sort by the specified ID/path tuple; valid punctuation IDs can differ from rendered-string order."
+  },
+  {
+    "name": "v3_inactive_null_behavior_false",
+    "input": {
+      "workflow": {
+        "steps": [
+          {
+            "id": "t",
+            "duration_ticks": 0,
+            "retries": 1,
+            "behavior": {
+              "always_fail": false,
+              "fail_first_attempts": null
+            }
+          }
+        ]
+      }
+    },
+    "expected": {
+      "status": "completed",
+      "total_ticks": 0,
+      "steps": [
+        {
+          "id": "t",
+          "status": "succeeded",
+          "attempts": 1
+        }
+      ]
+    },
+    "note": "Nullable inactive behavior keys preserve zero-duration DAG boundary semantics.",
+    "checks": [
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ]
+  },
+  {
+    "name": "v3_inactive_null_behavior_retry",
+    "input": {
+      "workflow": {
+        "steps": [
+          {
+            "id": "t",
+            "duration_ticks": 0,
+            "retries": 1,
+            "behavior": {
+              "always_fail": null,
+              "fail_first_attempts": 1
+            }
+          }
+        ]
+      }
+    },
+    "expected": {
+      "status": "completed",
+      "total_ticks": 1,
+      "steps": [
+        {
+          "id": "t",
+          "status": "succeeded",
+          "attempts": 2
+        }
+      ]
+    },
+    "note": "Nullable inactive behavior keys preserve zero-duration DAG boundary semantics.",
+    "checks": [
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_workflow",
+        "id": "check_workflow[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ]
+  }
+]

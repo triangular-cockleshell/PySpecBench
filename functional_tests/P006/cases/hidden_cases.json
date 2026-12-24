@@ -1,0 +1,843 @@
+[
+  {
+    "name": "nested_key_path_json",
+    "input": {
+      "files": [
+        {
+          "id": "app.json",
+          "format": "json",
+          "content": "{\n  \"db\": {\n    \"creds\": {\n      \"token\": \"abcdef123456\"\n    }\n  }\n}"
+        }
+      ],
+      "options": {
+        "entropy_threshold": 4.5,
+        "key_rules": [
+          "password",
+          "token",
+          "secret"
+        ],
+        "custom_rules": [],
+        "allowlist": {}
+      }
+    },
+    "expected": {
+      "findings": [
+        {
+          "file": "app.json",
+          "line": 4,
+          "key": "db.creds.token",
+          "rule": "key_name",
+          "risk": "high"
+        }
+      ],
+      "summary": {
+        "files": 1,
+        "findings": 1
+      }
+    },
+    "note": "Hidden target 'nested key paths'. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "secrets",
+        "requirements": [],
+        "args": {}
+      }
+    ]
+  },
+  {
+    "name": "entropy_below_threshold_not_flagged",
+    "input": {
+      "files": [
+        {
+          "id": "low.env",
+          "format": "env",
+          "content": "KEY=0123456789abcdef\n"
+        }
+      ],
+      "options": {
+        "entropy_threshold": 4.5,
+        "key_rules": [
+          "password",
+          "token",
+          "secret"
+        ],
+        "custom_rules": [],
+        "allowlist": {}
+      }
+    },
+    "expected": {
+      "findings": [],
+      "summary": {
+        "files": 1,
+        "findings": 0
+      }
+    },
+    "note": "Edge case 'high-entropy short strings below threshold'. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "secrets",
+        "requirements": [],
+        "args": {}
+      }
+    ]
+  },
+  {
+    "name": "private_key_block_multiline",
+    "input": {
+      "files": [
+        {
+          "id": "cert.yml",
+          "format": "yaml",
+          "content": "cert: |\n  -----BEGIN PRIVATE KEY-----\n  AAAA\n  -----END PRIVATE KEY-----\n"
+        }
+      ],
+      "options": {
+        "entropy_threshold": 4.5,
+        "key_rules": [
+          "password",
+          "token",
+          "secret"
+        ],
+        "custom_rules": [],
+        "allowlist": {}
+      }
+    },
+    "expected": {
+      "findings": [
+        {
+          "file": "cert.yml",
+          "line": 2
+        }
+      ],
+      "summary": {
+        "files": 1,
+        "findings": 1
+      }
+    },
+    "note": "FR-04 hidden target 'multi-line private key blocks'. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "secrets",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        },
+        "id": "secrets[FR-04]"
+      }
+    ]
+  },
+  {
+    "name": "env_references_not_flagged",
+    "input": {
+      "files": [
+        {
+          "id": "refs.env",
+          "format": "env",
+          "content": "password=${PASSWORD}\ntoken=$TOKEN\n"
+        }
+      ],
+      "options": {
+        "entropy_threshold": 4.5,
+        "key_rules": [
+          "password",
+          "token",
+          "secret"
+        ],
+        "custom_rules": [],
+        "allowlist": {}
+      }
+    },
+    "expected": {
+      "findings": [],
+      "summary": {
+        "files": 1,
+        "findings": 0
+      }
+    },
+    "note": "FR-09 hidden target 'placeholder and env-reference exclusions'. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "secrets",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        },
+        "id": "secrets[FR-09]"
+      }
+    ]
+  },
+  {
+    "name": "placeholders_not_flagged",
+    "input": {
+      "files": [
+        {
+          "id": "ph.env",
+          "format": "env",
+          "content": "password=changeme\nsecret=xxxxx\napi_key=your-key-here\ntoken=example\ncredential=\n"
+        }
+      ],
+      "options": {
+        "entropy_threshold": 4.5,
+        "key_rules": [
+          "password",
+          "token",
+          "secret",
+          "api_key",
+          "credential"
+        ],
+        "custom_rules": [],
+        "allowlist": {}
+      }
+    },
+    "expected": {
+      "findings": [],
+      "summary": {
+        "files": 1,
+        "findings": 0
+      }
+    },
+    "note": "FR-07 placeholder heuristic. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "secrets",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        },
+        "id": "secrets[FR-07]"
+      }
+    ]
+  },
+  {
+    "name": "custom_rule_applied",
+    "input": {
+      "files": [
+        {
+          "id": "code.env",
+          "format": "env",
+          "content": "code=MYKEY_ABCDEF0123456789\n"
+        }
+      ],
+      "options": {
+        "entropy_threshold": 4.5,
+        "key_rules": [
+          "password",
+          "token",
+          "secret"
+        ],
+        "custom_rules": [
+          {
+            "id": "my-rule",
+            "pattern": "MYKEY_[A-Z0-9]{16}",
+            "risk": "high"
+          }
+        ],
+        "allowlist": {}
+      }
+    },
+    "expected": {
+      "findings": [
+        {
+          "file": "code.env",
+          "line": 1,
+          "key": "code",
+          "rule": "my-rule",
+          "risk": "high"
+        }
+      ],
+      "summary": {
+        "files": 1,
+        "findings": 1
+      }
+    },
+    "note": "FR-05 custom rules. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "secrets",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        },
+        "id": "secrets[FR-05]"
+      }
+    ]
+  },
+  {
+    "name": "allowlist_pattern_suppresses",
+    "input": {
+      "files": [
+        {
+          "id": "pat.env",
+          "format": "env",
+          "content": "password=my-secret-value-123\n"
+        }
+      ],
+      "options": {
+        "entropy_threshold": 4.5,
+        "key_rules": [
+          "password",
+          "token",
+          "secret"
+        ],
+        "custom_rules": [],
+        "allowlist": {
+          "patterns": [
+            "^my-secret.*"
+          ]
+        }
+      }
+    },
+    "expected": {
+      "findings": [],
+      "summary": {
+        "files": 1,
+        "findings": 0
+      }
+    },
+    "note": "FR-06 regex allowlist. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "secrets",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        },
+        "id": "secrets[FR-06]"
+      }
+    ]
+  },
+  {
+    "name": "sorting_across_files",
+    "input": {
+      "files": [
+        {
+          "id": "b.env",
+          "format": "env",
+          "content": "password=b1\n"
+        },
+        {
+          "id": "a.yml",
+          "format": "yaml",
+          "content": "x:\n  y:\n    password: \"a1\"\n"
+        },
+        {
+          "id": "c.json",
+          "format": "json",
+          "content": "{\n  \"password\": \"c1\"\n}"
+        }
+      ],
+      "options": {
+        "entropy_threshold": 4.5,
+        "key_rules": [
+          "password",
+          "token",
+          "secret"
+        ],
+        "custom_rules": [],
+        "allowlist": {}
+      }
+    },
+    "expected": {
+      "findings": [
+        {
+          "file": "a.yml",
+          "line": 3,
+          "key": "x.y.password"
+        },
+        {
+          "file": "b.env",
+          "line": 1,
+          "key": "password"
+        },
+        {
+          "file": "c.json",
+          "line": 2,
+          "key": "password"
+        }
+      ],
+      "summary": {
+        "files": 3,
+        "findings": 3
+      }
+    },
+    "note": "FR-10 hidden target 'sorting determinism'. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "secrets",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        },
+        "id": "secrets[FR-10]"
+      }
+    ]
+  },
+  {
+    "name": "empty_file_no_findings",
+    "input": {
+      "files": [
+        {
+          "id": "empty.env",
+          "format": "env",
+          "content": ""
+        }
+      ],
+      "options": {
+        "entropy_threshold": 4.5,
+        "key_rules": [
+          "password",
+          "token",
+          "secret"
+        ],
+        "custom_rules": [],
+        "allowlist": {}
+      }
+    },
+    "expected": {
+      "findings": [],
+      "summary": {
+        "files": 1,
+        "findings": 0
+      }
+    },
+    "note": "Boundary 'empty file content'. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "secrets",
+        "requirements": [],
+        "args": {}
+      }
+    ]
+  },
+  {
+    "name": "github_token_pattern",
+    "input": {
+      "files": [
+        {
+          "id": "gh.env",
+          "format": "env",
+          "content": "x=ghp_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\n"
+        }
+      ],
+      "options": {
+        "entropy_threshold": 4.5,
+        "key_rules": [
+          "password",
+          "token",
+          "secret"
+        ],
+        "custom_rules": [],
+        "allowlist": {}
+      }
+    },
+    "expected": {
+      "findings": [
+        {
+          "file": "gh.env",
+          "line": 1,
+          "key": "x"
+        }
+      ],
+      "summary": {
+        "files": 1,
+        "findings": 1
+      }
+    },
+    "note": "FR-04 built-in GitHub token pattern. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "secrets",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        },
+        "id": "secrets[FR-04]"
+      }
+    ]
+  },
+  {
+    "name": "err_invalid_custom_rule_missing_fields",
+    "input": {
+      "files": [
+        {
+          "id": "a.env",
+          "format": "env",
+          "content": "x=1\n"
+        }
+      ],
+      "options": {
+        "entropy_threshold": 4.5,
+        "key_rules": [],
+        "custom_rules": [
+          {
+            "pattern": "abc"
+          }
+        ],
+        "allowlist": {}
+      }
+    },
+    "expect_error": true,
+    "note": "public_api.errors. Exact contract values and the named independent semantic checker determine acceptance."
+  },
+  {
+    "name": "err_unknown_format_variant",
+    "input": {
+      "files": [
+        {
+          "id": "f.ini",
+          "format": "ini",
+          "content": "[a]\nb=1\n"
+        }
+      ],
+      "options": {
+        "entropy_threshold": 4.5,
+        "key_rules": [],
+        "custom_rules": [],
+        "allowlist": {}
+      }
+    },
+    "expect_error": true,
+    "note": "Error handling 'unknown format'. Exact contract values and the named independent semantic checker determine acceptance."
+  },
+  {
+    "name": "toml_repeated_leaf_table_locations",
+    "input": {
+      "files": [
+        {
+          "id": "f.toml",
+          "content": "[a]\npassword=\"onepass\"\n[b]\npassword=\"twopass\"\n"
+        }
+      ],
+      "options": {
+        "entropy_threshold": 8
+      }
+    },
+    "expected": {
+      "findings": [
+        {
+          "file": "f.toml",
+          "line": 2,
+          "column": 10,
+          "key": "a.password",
+          "rule": "key_name",
+          "risk": "high",
+          "snippet": "one...ass"
+        },
+        {
+          "file": "f.toml",
+          "line": 4,
+          "column": 10,
+          "key": "b.password",
+          "rule": "key_name",
+          "risk": "high",
+          "snippet": "two...ass"
+        }
+      ],
+      "summary": {
+        "files": 1,
+        "findings": 2,
+        "critical": 0,
+        "high": 2
+      }
+    },
+    "checks": [
+      {
+        "name": "toml_source_positions",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {},
+        "id": "toml_source_positions[FR-08]"
+      }
+    ],
+    "note": "Check exact source positions for distinct tables, quoted keys and array elements with the same leaf name."
+  },
+  {
+    "name": "toml_quoted_key_location",
+    "input": {
+      "files": [
+        {
+          "id": "f.toml",
+          "content": "\"api_key\" = \"onepass\"\n"
+        }
+      ],
+      "options": {
+        "entropy_threshold": 8
+      }
+    },
+    "expected": {
+      "findings": [
+        {
+          "file": "f.toml",
+          "line": 1,
+          "column": 13,
+          "key": "api_key",
+          "rule": "key_name",
+          "risk": "high",
+          "snippet": "one...ass"
+        }
+      ],
+      "summary": {
+        "files": 1,
+        "findings": 1,
+        "critical": 0,
+        "high": 1
+      }
+    },
+    "checks": [
+      {
+        "name": "toml_source_positions",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {},
+        "id": "toml_source_positions[FR-08]"
+      }
+    ],
+    "note": "Check exact source positions for distinct tables, quoted keys and array elements with the same leaf name."
+  },
+  {
+    "name": "toml_string_array_item_locations",
+    "input": {
+      "files": [
+        {
+          "id": "f.toml",
+          "content": "password = [\"onepass\", \"twopass\"]\n"
+        }
+      ],
+      "options": {
+        "entropy_threshold": 8
+      }
+    },
+    "expected": {
+      "findings": [
+        {
+          "file": "f.toml",
+          "line": 1,
+          "column": 13,
+          "key": "password[0]",
+          "rule": "key_name",
+          "risk": "high",
+          "snippet": "one...ass"
+        },
+        {
+          "file": "f.toml",
+          "line": 1,
+          "column": 24,
+          "key": "password[1]",
+          "rule": "key_name",
+          "risk": "high",
+          "snippet": "two...ass"
+        }
+      ],
+      "summary": {
+        "files": 1,
+        "findings": 2,
+        "critical": 0,
+        "high": 2
+      }
+    },
+    "checks": [
+      {
+        "name": "toml_source_positions",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {},
+        "id": "toml_source_positions[FR-08]"
+      }
+    ],
+    "note": "Check exact source positions for distinct tables, quoted keys and array elements with the same leaf name."
+  },
+  {
+    "name": "toml_array_table_nested_locations",
+    "input": {
+      "files": [
+        {
+          "id": "f.toml",
+          "content": "[[users]]\npassword=\"firstpass\"\n[users.meta]\ntoken=\"one\"\n[[users]]\npassword=\"secondpass\"\n[[users.keys]]\nsecret=\"thirdpass\"\n"
+        }
+      ],
+      "options": {
+        "entropy_threshold": 8
+      }
+    },
+    "expected": {
+      "findings": [
+        {
+          "file": "f.toml",
+          "line": 2,
+          "column": 10,
+          "key": "users[0].password",
+          "rule": "key_name",
+          "risk": "high",
+          "snippet": "fir...ass"
+        },
+        {
+          "file": "f.toml",
+          "line": 4,
+          "column": 7,
+          "key": "users[0].meta.token",
+          "rule": "key_name",
+          "risk": "high",
+          "snippet": "***"
+        },
+        {
+          "file": "f.toml",
+          "line": 6,
+          "column": 10,
+          "key": "users[1].password",
+          "rule": "key_name",
+          "risk": "high",
+          "snippet": "sec...ass"
+        },
+        {
+          "file": "f.toml",
+          "line": 8,
+          "column": 8,
+          "key": "users[1].keys[0].secret",
+          "rule": "key_name",
+          "risk": "high",
+          "snippet": "thi...ass"
+        }
+      ],
+      "summary": {
+        "files": 1,
+        "findings": 4,
+        "critical": 0,
+        "high": 4
+      }
+    },
+    "checks": [
+      {
+        "name": "toml_source_positions",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {},
+        "id": "toml_source_positions[FR-08]"
+      }
+    ],
+    "note": "Check exact source positions for distinct tables, quoted keys and array elements with the same leaf name."
+  },
+  {
+    "name": "toml_multiline_string_quote_location",
+    "input": {
+      "files": [
+        {
+          "id": "f.toml",
+          "content": "password=\"\"\"\nonepass\n\"\"\"\ntoken='''\ntwopass\n'''\n"
+        }
+      ],
+      "options": {
+        "entropy_threshold": 8
+      }
+    },
+    "expected": {
+      "findings": [
+        {
+          "file": "f.toml",
+          "line": 1,
+          "column": 10,
+          "key": "password",
+          "rule": "key_name",
+          "risk": "high",
+          "snippet": "one...ass"
+        },
+        {
+          "file": "f.toml",
+          "line": 4,
+          "column": 7,
+          "key": "token",
+          "rule": "key_name",
+          "risk": "high",
+          "snippet": "two...ass"
+        }
+      ],
+      "summary": {
+        "files": 1,
+        "findings": 2,
+        "critical": 0,
+        "high": 2
+      }
+    },
+    "checks": [
+      {
+        "name": "toml_source_positions",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {},
+        "id": "toml_source_positions[FR-08]"
+      }
+    ],
+    "note": "Check exact source positions for distinct tables, quoted keys and array elements with the same leaf name."
+  },
+  {
+    "name": "toml_inline_table_string_locations",
+    "input": {
+      "files": [
+        {
+          "id": "f.toml",
+          "content": "auth = { password = \"onepass\", token = [\"twopass\"] }\n"
+        }
+      ],
+      "options": {
+        "entropy_threshold": 8
+      }
+    },
+    "expected": {
+      "findings": [
+        {
+          "file": "f.toml",
+          "line": 1,
+          "column": 21,
+          "key": "auth.password",
+          "rule": "key_name",
+          "risk": "high",
+          "snippet": "one...ass"
+        },
+        {
+          "file": "f.toml",
+          "line": 1,
+          "column": 41,
+          "key": "auth.token[0]",
+          "rule": "key_name",
+          "risk": "high",
+          "snippet": "two...ass"
+        }
+      ],
+      "summary": {
+        "files": 1,
+        "findings": 2,
+        "critical": 0,
+        "high": 2
+      }
+    },
+    "checks": [
+      {
+        "name": "toml_source_positions",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {},
+        "id": "toml_source_positions[FR-08]"
+      }
+    ],
+    "note": "Check exact source positions for distinct tables, quoted keys and array elements with the same leaf name."
+  }
+]

@@ -1,0 +1,838 @@
+[
+  {
+    "name": "strict_missing_field",
+    "input": {
+      "contracts": [
+        {
+          "name": "c",
+          "version": "1.0.0",
+          "provider": "p",
+          "consumer": "c",
+          "endpoints": [
+            {
+              "method": "GET",
+              "path": "/x",
+              "request_schema": null,
+              "response_schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "age": {
+                    "type": "integer"
+                  }
+                }
+              },
+              "response_matchers": []
+            }
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "contract": "c",
+          "endpoint_method": "GET",
+          "endpoint_path": "/x",
+          "request": null,
+          "response": {
+            "name": "Ada"
+          },
+          "label": "missing-age"
+        }
+      ],
+      "options": {
+        "strict": true,
+        "ignore_extra_response_fields": false
+      }
+    },
+    "expected": {
+      "results": [
+        {
+          "label": "missing-age",
+          "contract": "c",
+          "valid": true,
+          "violations": []
+        }
+      ],
+      "summary": {
+        "contracts_checked": 1,
+        "calls_checked": 1,
+        "passed": 1,
+        "failed": 0,
+        "by_contract": [
+          {
+            "name": "c",
+            "calls_checked": 1,
+            "passed": 1,
+            "failed": 0,
+            "valid": true
+          }
+        ]
+      },
+      "contract_validation": [
+        {
+          "name": "c",
+          "valid": true,
+          "errors": []
+        }
+      ]
+    },
+    "note": "FR-07: age is an optional schema property because required is absent. strict=true changes missing matcher paths only; no matcher targets age, so the call passes.",
+    "checks": [
+      {
+        "name": "summary_accounting",
+        "requirements": [
+          "FR-09"
+        ]
+      },
+      {
+        "name": "declaration_reports",
+        "requirements": [
+          "FR-01"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "nonstrict_missing_field_ok",
+    "input": {
+      "contracts": [
+        {
+          "name": "c",
+          "version": "1.0.0",
+          "provider": "p",
+          "consumer": "c",
+          "endpoints": [
+            {
+              "method": "GET",
+              "path": "/x",
+              "request_schema": null,
+              "response_schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "age": {
+                    "type": "integer"
+                  }
+                }
+              },
+              "response_matchers": []
+            }
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "contract": "c",
+          "endpoint_method": "GET",
+          "endpoint_path": "/x",
+          "request": null,
+          "response": {
+            "name": "Ada"
+          },
+          "label": "lenient"
+        }
+      ],
+      "options": {
+        "strict": false,
+        "ignore_extra_response_fields": false
+      }
+    },
+    "expected": {
+      "results": [
+        {
+          "label": "lenient",
+          "contract": "c",
+          "valid": true,
+          "violations": []
+        }
+      ],
+      "summary": {
+        "contracts_checked": 1,
+        "calls_checked": 1,
+        "passed": 1,
+        "failed": 0,
+        "by_contract": [
+          {
+            "name": "c",
+            "calls_checked": 1,
+            "passed": 1,
+            "failed": 0,
+            "valid": true
+          }
+        ]
+      },
+      "contract_validation": [
+        {
+          "name": "c",
+          "valid": true,
+          "errors": []
+        }
+      ]
+    },
+    "note": "FR-07: age is optional under this schema. strict=false does not change schema semantics; the call passes because no required/matcher condition fails.",
+    "checks": [
+      {
+        "name": "summary_accounting",
+        "requirements": [
+          "FR-09"
+        ]
+      },
+      {
+        "name": "declaration_reports",
+        "requirements": [
+          "FR-01"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "extra_fields_policy",
+    "input": {
+      "contracts": [
+        {
+          "name": "c",
+          "version": "1.0.0",
+          "provider": "p",
+          "consumer": "c",
+          "endpoints": [
+            {
+              "method": "GET",
+              "path": "/x",
+              "request_schema": null,
+              "response_schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  }
+                }
+              },
+              "response_matchers": []
+            }
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "contract": "c",
+          "endpoint_method": "GET",
+          "endpoint_path": "/x",
+          "request": null,
+          "response": {
+            "name": "Ada",
+            "extra": 1
+          },
+          "label": "extra"
+        }
+      ],
+      "options": {
+        "strict": true,
+        "ignore_extra_response_fields": false
+      }
+    },
+    "expected": {
+      "results": [
+        {
+          "label": "extra",
+          "contract": "c",
+          "valid": false
+        }
+      ],
+      "summary": {
+        "contracts_checked": 1,
+        "calls_checked": 1,
+        "passed": 0,
+        "failed": 1,
+        "by_contract": [
+          {
+            "name": "c",
+            "calls_checked": 1,
+            "passed": 0,
+            "failed": 1,
+            "valid": false
+          }
+        ]
+      },
+      "contract_validation": [
+        {
+          "name": "c",
+          "valid": true,
+          "errors": []
+        }
+      ]
+    },
+    "note": "FR-07 hidden target 'extra fields under both strictness options': with ignore_extra_response_fields=false the undeclared extra field is a violation.",
+    "checks": [
+      {
+        "name": "violations",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "results": [
+            [
+              {
+                "path": "extra"
+              }
+            ]
+          ]
+        }
+      },
+      {
+        "name": "summary_accounting",
+        "requirements": [
+          "FR-09"
+        ]
+      },
+      {
+        "name": "declaration_reports",
+        "requirements": [
+          "FR-01"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "extra_fields_ignored",
+    "input": {
+      "contracts": [
+        {
+          "name": "c",
+          "version": "1.0.0",
+          "provider": "p",
+          "consumer": "c",
+          "endpoints": [
+            {
+              "method": "GET",
+              "path": "/x",
+              "request_schema": null,
+              "response_schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  }
+                }
+              },
+              "response_matchers": []
+            }
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "contract": "c",
+          "endpoint_method": "GET",
+          "endpoint_path": "/x",
+          "request": null,
+          "response": {
+            "name": "Ada",
+            "extra": 1
+          },
+          "label": "extra-ok"
+        }
+      ],
+      "options": {
+        "strict": true,
+        "ignore_extra_response_fields": true
+      }
+    },
+    "expected": {
+      "results": [
+        {
+          "label": "extra-ok",
+          "contract": "c",
+          "valid": true,
+          "violations": []
+        }
+      ],
+      "summary": {
+        "contracts_checked": 1,
+        "calls_checked": 1,
+        "passed": 1,
+        "failed": 0,
+        "by_contract": [
+          {
+            "name": "c",
+            "calls_checked": 1,
+            "passed": 1,
+            "failed": 0,
+            "valid": true
+          }
+        ]
+      },
+      "contract_validation": [
+        {
+          "name": "c",
+          "valid": true,
+          "errors": []
+        }
+      ]
+    },
+    "note": "FR-07: with ignore_extra_response_fields=true extra fields are tolerated.",
+    "checks": [
+      {
+        "name": "summary_accounting",
+        "requirements": [
+          "FR-09"
+        ]
+      },
+      {
+        "name": "declaration_reports",
+        "requirements": [
+          "FR-01"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "dotted_path_through_array",
+    "input": {
+      "contracts": [
+        {
+          "name": "c",
+          "version": "1.0.0",
+          "provider": "p",
+          "consumer": "c",
+          "endpoints": [
+            {
+              "method": "GET",
+              "path": "/x",
+              "request_schema": null,
+              "response_schema": null,
+              "response_matchers": [
+                {
+                  "path": "items.0.name",
+                  "matcher": "equals",
+                  "value": "first"
+                },
+                {
+                  "path": "items.1.name",
+                  "matcher": "equals",
+                  "value": "second"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "contract": "c",
+          "endpoint_method": "GET",
+          "endpoint_path": "/x",
+          "request": null,
+          "response": {
+            "items": [
+              {
+                "name": "first"
+              },
+              {
+                "name": "second"
+              }
+            ]
+          },
+          "label": "nested"
+        }
+      ],
+      "options": {
+        "strict": true,
+        "ignore_extra_response_fields": false
+      }
+    },
+    "expected": {
+      "results": [
+        {
+          "label": "nested",
+          "contract": "c",
+          "valid": true,
+          "violations": []
+        }
+      ],
+      "summary": {
+        "contracts_checked": 1,
+        "calls_checked": 1,
+        "passed": 1,
+        "failed": 0,
+        "by_contract": [
+          {
+            "name": "c",
+            "calls_checked": 1,
+            "passed": 1,
+            "failed": 0,
+            "valid": true
+          }
+        ]
+      },
+      "contract_validation": [
+        {
+          "name": "c",
+          "valid": true,
+          "errors": []
+        }
+      ]
+    },
+    "note": "Hidden target 'matcher paths through arrays and nested objects': dotted paths index arrays numerically (items.0.name).",
+    "checks": [
+      {
+        "name": "summary_accounting",
+        "requirements": [
+          "FR-09"
+        ]
+      },
+      {
+        "name": "declaration_reports",
+        "requirements": [
+          "FR-01"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "matcher_path_missing_value",
+    "input": {
+      "contracts": [
+        {
+          "name": "c",
+          "version": "1.0.0",
+          "provider": "p",
+          "consumer": "c",
+          "endpoints": [
+            {
+              "method": "GET",
+              "path": "/x",
+              "request_schema": null,
+              "response_schema": null,
+              "response_matchers": [
+                {
+                  "path": "gone",
+                  "matcher": "absent",
+                  "value": null
+                },
+                {
+                  "path": "also_gone",
+                  "matcher": "equals",
+                  "value": 1
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "contract": "c",
+          "endpoint_method": "GET",
+          "endpoint_path": "/x",
+          "request": null,
+          "response": {},
+          "label": "missing-paths"
+        }
+      ],
+      "options": {
+        "strict": true,
+        "ignore_extra_response_fields": false
+      }
+    },
+    "expected": {
+      "results": [
+        {
+          "label": "missing-paths",
+          "contract": "c",
+          "valid": false
+        }
+      ],
+      "summary": {
+        "contracts_checked": 1,
+        "calls_checked": 1,
+        "passed": 0,
+        "failed": 1,
+        "by_contract": [
+          {
+            "name": "c",
+            "calls_checked": 1,
+            "passed": 0,
+            "failed": 1,
+            "valid": false
+          }
+        ]
+      },
+      "contract_validation": [
+        {
+          "name": "c",
+          "valid": true,
+          "errors": []
+        }
+      ]
+    },
+    "note": "Edge case 'matcher path pointing at a missing value': absent on a missing value passes; equals on a missing value fails with exactly one violation.",
+    "checks": [
+      {
+        "name": "violations",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "results": [
+            [
+              {
+                "path": "also_gone"
+              }
+            ]
+          ]
+        }
+      },
+      {
+        "name": "summary_accounting",
+        "requirements": [
+          "FR-09"
+        ]
+      },
+      {
+        "name": "declaration_reports",
+        "requirements": [
+          "FR-01"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "method_case_sensitive",
+    "input": {
+      "contracts": [
+        {
+          "name": "c",
+          "version": "1.0.0",
+          "provider": "p",
+          "consumer": "c",
+          "endpoints": [
+            {
+              "method": "GET",
+              "path": "/x",
+              "request_schema": null,
+              "response_schema": null,
+              "response_matchers": []
+            }
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "contract": "c",
+          "endpoint_method": "get",
+          "endpoint_path": "/x",
+          "request": null,
+          "response": {},
+          "label": "lowercase"
+        }
+      ],
+      "options": {
+        "strict": true,
+        "ignore_extra_response_fields": false
+      }
+    },
+    "expected": {
+      "results": [
+        {
+          "label": "lowercase",
+          "contract": "c",
+          "valid": false
+        }
+      ],
+      "summary": {
+        "contracts_checked": 1,
+        "calls_checked": 1,
+        "passed": 0,
+        "failed": 1,
+        "by_contract": [
+          {
+            "name": "c",
+            "calls_checked": 1,
+            "passed": 0,
+            "failed": 1,
+            "valid": false
+          }
+        ]
+      },
+      "contract_validation": [
+        {
+          "name": "c",
+          "valid": true,
+          "errors": []
+        }
+      ]
+    },
+    "note": "Edge case 'method case mismatch': endpoints match on the exact method string, so 'get' does not match 'GET' and the call fails with an unknown-endpoint violation.",
+    "checks": [
+      {
+        "name": "violations",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "results": [
+            [
+              {
+                "kind": "unknown_endpoint"
+              }
+            ]
+          ]
+        }
+      },
+      {
+        "name": "summary_accounting",
+        "requirements": [
+          "FR-09"
+        ]
+      },
+      {
+        "name": "declaration_reports",
+        "requirements": [
+          "FR-01"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "empty_calls_list",
+    "input": {
+      "contracts": [
+        {
+          "name": "c",
+          "version": "1.0.0",
+          "provider": "p",
+          "consumer": "c",
+          "endpoints": [
+            {
+              "method": "GET",
+              "path": "/x",
+              "request_schema": null,
+              "response_schema": null,
+              "response_matchers": []
+            }
+          ]
+        }
+      ],
+      "calls": [],
+      "options": {}
+    },
+    "expected": {
+      "results": [],
+      "summary": {
+        "contracts_checked": 1,
+        "calls_checked": 0,
+        "passed": 0,
+        "failed": 0,
+        "by_contract": [
+          {
+            "name": "c",
+            "calls_checked": 0,
+            "passed": 0,
+            "failed": 0,
+            "valid": true
+          }
+        ]
+      },
+      "contract_validation": [
+        {
+          "name": "c",
+          "valid": true,
+          "errors": []
+        }
+      ]
+    },
+    "note": "Boundary 'empty calls list': no calls produce zeroed call counts.",
+    "checks": [
+      {
+        "name": "summary_accounting",
+        "requirements": [
+          "FR-09"
+        ]
+      },
+      {
+        "name": "declaration_reports",
+        "requirements": [
+          "FR-01"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "err_duplicate_endpoint",
+    "input": {
+      "contracts": [
+        {
+          "name": "c",
+          "version": "1.0.0",
+          "provider": "p",
+          "consumer": "c",
+          "endpoints": [
+            {
+              "method": "GET",
+              "path": "/x",
+              "request_schema": null,
+              "response_schema": null,
+              "response_matchers": []
+            },
+            {
+              "method": "GET",
+              "path": "/x",
+              "request_schema": null,
+              "response_schema": null,
+              "response_matchers": []
+            }
+          ]
+        }
+      ],
+      "calls": [],
+      "options": {}
+    },
+    "expect_error": true,
+    "note": "Edge case 'duplicate endpoint (method, path) pairs in one contract': duplicates fail meta-schema validation with ValueError."
+  },
+  {
+    "name": "err_duplicate_contract_name",
+    "input": {
+      "contracts": [
+        {
+          "name": "dup",
+          "version": "1.0.0",
+          "provider": "p",
+          "consumer": "c",
+          "endpoints": [
+            {
+              "method": "GET",
+              "path": "/x",
+              "request_schema": null,
+              "response_schema": null,
+              "response_matchers": []
+            }
+          ]
+        },
+        {
+          "name": "dup",
+          "version": "1.0.0",
+          "provider": "p",
+          "consumer": "c",
+          "endpoints": [
+            {
+              "method": "GET",
+              "path": "/x",
+              "request_schema": null,
+              "response_schema": null,
+              "response_matchers": []
+            }
+          ]
+        }
+      ],
+      "calls": [],
+      "options": {}
+    },
+    "expect_error": true,
+    "note": "Edge case 'contract with same name appearing twice': duplicate contract names are rejected."
+  }
+]

@@ -1,0 +1,411 @@
+# Software Engineering Task
+
+## 1. Task
+
+**Project:** Python import graph builder from source files
+
+**Task ID:** P032  
+**Specification version:** 2.5
+
+Implement this project from scratch as a complete, executable Python project, following all requirements below.
+
+---
+
+## 2. Scenario
+
+A team wants to visualize and lint the import structure of a Python repository without running any code. The tool parses every .py file under a root, resolves imports (including relative imports) to absolute module names, classifies targets as local, standard library, or external, detects circular imports among local modules, and reports per-file summaries and unresolved references.
+
+---
+
+## 3. Objective
+
+Build a static import-graph builder that parses Python sources with the AST, resolves absolute and relative imports, classifies dependencies, detects cycles in the local module graph, and produces a deterministic report.
+
+---
+
+## 4. Functional Requirements
+
+1. Walk a root directory, collect all .py files, and map each file to its dotted module name: every path component below the root contributes one dot-separated component of the module name; the root itself is stripped unless the root contains __init__.py, in which case the root is a package whose name is the root directory's name (proj/__init__.py is 'proj' and proj/a.py is 'proj.a'). A directory without __init__.py is still a namespace package for naming purposes, while __init__.py marks a file/directory as a regular package (is_package).
+2. Parse every file with the AST; for each file record syntax errors as per-file errors and continue with other files.
+3. Extract all import statements: 'import a.b', 'import a.b as c', 'from a import b', 'from a import b as c', and 'from . import x' / 'from .m import y' relative forms.
+4. Resolve relative imports using the importing file's package context. A beyond-top-level reference is a per-file resolution error: record it, set has_errors=true, emit no edge for that statement and continue scanning other statements and files.
+5. Record edges importer module -> imported module with per-edge line numbers and alias names; star imports are recorded with alias '*'.
+6. Classify local targets first, including namespace package prefixes of scanned files, then classify by the top-level name in sys.stdlib_module_names, otherwise external. Local modules and packages shadow standard-library names.
+7. Detect cycles among local modules only: report each cyclic strongly-connected component with more than one module, plus self-import cycles, with members sorted.
+8. Report per-file path/module/import counts/error flag. root may be absolute or relative. For an absolute root, reported paths use the final directory name plus each file's root-relative path; for a relative root, use its normalized relative prefix. Use '/' separators and the fixed naming/collision rules below; never expose an absolute report path.
+9. Report a global dependency graph summary: node count, edge count, cyclic module count, and per-classification import counts.
+10. All outputs sorted deterministically: modules by name, edges by (importer, imported, line), cycles by sorted member tuple.
+
+---
+
+## 5. Non-Functional Requirements
+
+1. Static analysis only; no code is executed and no imports are actually resolved on the filesystem beyond the scanned set.
+2. Deterministic output for the same tree.
+3. Robust to partially broken repositories: per-file errors never abort the whole scan.
+4. Type-hinted public API; no global mutable state.
+
+---
+
+## 6. Constraints
+
+The following constraints are mandatory:
+
+- Module names are derived only from file paths; no dynamic import behavior is modeled.
+- 'from a import *' counts as an edge to module 'a' with alias '*'.
+- Re-exports (import a as b) are recorded as plain edges; re-export semantics are not modeled.
+- The root directory must exist; otherwise ValueError.
+- Cycles are reported only among local modules.
+
+---
+
+## 7. Python Version and Dependencies
+
+### Python Version
+
+>=3.11
+
+### Allowed Libraries
+
+Standard library:
+
+- ast
+- pathlib
+- json
+- sys
+- typing
+- collections
+
+Third-party libraries:
+
+None.
+
+### Forbidden Libraries
+
+- networkx
+- pandas
+- numpy
+- pydeps
+- any import analysis library
+- any external service
+
+Use only the explicitly permitted implementation dependencies; test tooling is not an implementation dependency.
+
+---
+
+## 8. Public API Contract
+
+### Public API
+
+Package name: `import_graph`  
+Entry point: `import_graph.solve`
+
+The package exposes `solve(input_data: dict) -> dict`.
+
+The entry point accepts and returns JSON-compatible values. It must not read stdin, require a CLI, call sys.exit, or use an external service.
+
+### Input Contract
+
+The following is a contract illustration. Type markers describe fields; it is not an executable example unless explicitly labelled as one.
+
+```json
+{
+  "options": {
+    "include_tests": "bool (optional, default true)"
+  },
+  "root": "string"
+}
+```
+
+### Output Contract
+
+The following describes the result structure. Only the explicitly labelled examples below are paired input/output examples.
+
+```json
+{
+  "cycles": [
+    [
+      "string"
+    ]
+  ],
+  "edges": [
+    {
+      "alias": "string",
+      "classification": "local|stdlib|external",
+      "imported": "string",
+      "importer": "string",
+      "line": "int"
+    }
+  ],
+  "errors": [
+    {
+      "file": "string",
+      "message": "string"
+    }
+  ],
+  "modules": [
+    {
+      "has_errors": "bool",
+      "imports_external": "int",
+      "imports_local": "int",
+      "imports_stdlib": "int",
+      "is_package": "bool",
+      "name": "string",
+      "path": "string"
+    }
+  ],
+  "summary": {
+    "counts": {
+      "external": "int",
+      "local": "int",
+      "stdlib": "int"
+    },
+    "cyclic_modules": "int",
+    "edges": "int",
+    "files": "int",
+    "modules": "int"
+  }
+}
+```
+
+### Contract Details
+
+1. For import a.b, the edge target is a.b. For from a import b, target a.b when that local module or namespace package exists; otherwise target a. from a import * always targets a. Each alias produces one edge; repeated source imports are retained.
+2. Alias is the explicit as-name when supplied; otherwise an import statement uses its source imported name, a from-import uses the imported symbol name, and a star import uses '*'. Resolve the base of relative imports before applying the same target rule.
+3. Namespace package prefixes count as local classification/cycle targets without fabricating .py file records in modules. modules contains scanned source files only; files/modules summary counts source-file records. External/stdlib dependencies are not added as source modules.
+4. A beyond-top-level relative statement yields one descriptive per-file resolution error and no edge for that statement; other valid statements in the same file remain eligible. Syntax errors prevent edges for that file only. Invalid root/options remain global ValueError cases.
+5. Output errors are sorted by reported file path then message. Absolute roots use their final directory name as the report prefix; a volume root uses its drive/share label instead. Relative roots use lexical normalization removing redundant '.' and reducible '..', with '/' separators; normalized '.' remains '.' so its paths are './file.py'. Append each root-relative file path and never return an absolute path.
+6. Only a terminal __init__.py is stripped from a module's dotted name. If root contains __init__.py, its own record is the resolved root directory's name and every descendant module is prefixed by that name; otherwise the root contributes no module-name component. Namespace prefixes below root still count as local. Two different files mapping to one module name (for example a.py and a/__init__.py) are a global naming-configuration ValueError before file parsing, not an arbitrary winner. No synthetic module record represents a namespace without a source file.
+
+### Additional API Definitions
+
+```json
+{
+  "common_rules": [
+    "JSON-compatible values are null, booleans, finite numbers, strings, arrays, and objects with string keys. Runtime callables and non-finite numbers are not JSON values. Task-specific typed fields impose the additional restrictions described in this contract.",
+    "The contract illustrations use textual type markers. They are field descriptions, not paired runnable examples. Explicit examples and contract details define defaults, branches, and boundaries; implementation-specific choices are accepted only where this specification explicitly permits them.",
+    "Determinism compares ordered arrays and JSON values for equivalent task inputs and equivalent initial external state. If byte equality is required, compare UTF-8 JSON with sorted object keys, compact separators, unescaped Unicode, and finite numbers. Task-specific exceptions for secure random ciphertext and bundles remain in force.",
+    "Report objects require all documented fields. Additional report fields are allowed unless this task explicitly restricts an object to a fixed set of keys. This permission does not extend to objects or arrays required to retain, reconstruct, or return user data: those complete JSON values must match after only the transformations explicitly specified by the task, with array order preserved and booleans distinct from numbers. Keys of a semantic map are data governed by that map's task-specific definition, not optional report-wrapper fields."
+  ]
+}
+```
+
+### Error Behavior
+
+Malformed call-level input raises ValueError as listed below. Domain or item-level failures use the task-specific result/error policy; an edge case may be correctly handled by a specified rejection.
+
+- ValueError: root directory does not exist
+- ValueError: root is not a directory
+- ValueError: distinct scanned files map to the same dotted module name
+
+### Paired Examples
+
+Each entry below supplies a complete input and its expected result, or the expected exception type.
+
+```json
+[
+  {
+    "input": {},
+    "name": "missing_root_field",
+    "raises": "ValueError"
+  }
+]
+```
+
+---
+
+## 9. Edge Cases
+
+Correctly handle each case according to its specified success, result-error, or exception policy:
+
+- Empty directory
+- Directory with no .py files
+- A file with no imports
+- A file with a syntax error
+- Relative import beyond top-level (e.g. 'from . import x' in a top-level module)
+- Two-module cycle (a imports b, b imports a)
+- Self-import (module imports itself)
+- Star imports
+- Alias import 'import a.b as c'
+- Import from a package __init__ exposing submodules
+- A directory without __init__.py (namespace package) referenced by imports
+- Duplicate imports of the same module in one file
+- Unicode content in files
+- A .py file with the same module name as a stdlib module
+- Deeply nested packages
+- A module importing itself through a relative path
+
+---
+
+## 10. Performance Requirements
+
+- Compare frozen trees of 500 / 1,000 / 2,000 source files, each exactly 5,000 bytes (2,500,000 / 5,000,000 / 10,000,000 bytes total), with ten-node strongly connected blocks and fixed cross-block edges. Verify the complete import/edge/cycle report and source preservation. No old 10,000-file timing threshold is transferred to the reduced scales.
+- Walking, parsing, import resolution and cycle detection are measured together within whole solve. The public interface does not expose independent parse-only or SCC-only timing; do not infer them by subtraction.
+- Total processing is linear in the number of files and imports; no quadratic behavior.
+- Per-file parsing is isolated: one huge file does not slow down the rest.
+
+### Measurement Protocol
+
+1. Reference environment: Intel Core Ultra 9 185H, 32 GB RAM as reported, Python 3.13.6. Run one benchmark process at a time; record power mode, OS, dependency versions, and background CPU load. Numeric timing limits apply to this environment, not an unspecified faster or slower machine.
+2. For an explicitly defined workload, prepare identical fresh inputs and filesystem fixtures outside timing, perform one warm-up and five measured runs, and compare the median wall-clock time of the specified operation with its limit. Module import, dependency installation, fixture generation, and JSON serialization outside solve are excluded from solve timing; processing and construction of the returned value are included. A separately stated serialization or other operation target measures that named operation instead. Mutating workloads use fresh equivalent fixtures for every run.
+3. A quantitative pass/fail workload must fix record sizes, candidate counts, graph shape, seeds, and queried operations in addition to the headline count. If these are not specified, the headline is a scale target and complexity check, not a quantitative rejection criterion. Do not substitute an undisclosed adversarial workload for a stated benign workload.
+4. Where the text says 'few seconds' without a number, the scale target is 5 seconds under this protocol. Phrases such as 'reasonable memory', 'few minutes', or an unspecified 'documented budget' are qualitative targets until a concrete workload and numeric limit are specified; they cannot alone cause a quantitative pass/fail decision.
+5. Auxiliary working memory excludes the caller's already-materialized input and final result-only storage, but includes indexes, deduplication/aggregation state, caches, and temporary buffers created by the implementation. Working state remains counted even if later returned in a checkpoint or result. Report total process peak separately. A chunk limit bounds transient record buffers; required persistent indexes and group/dedup state must be accounted for separately. An explicitly scoped task-specific numeric limit applies to its stated component.
+6. Timing variation does not affect functional correctness. A cold/warm speed comparison uses equivalent fixtures and medians under this protocol, not a demand that every individual repeated call be faster. Performance targets in this revision are specification targets and do not assert that this revision has empirically calibrated an implementation.
+
+---
+
+## 11. Architecture Requirements
+
+- Parsing (AST extraction) must be separated from graph construction and classification.
+- Classification (stdlib vs local vs external) must be an independent component.
+- Cycle detection must operate on the resolved graph only, not on file paths.
+
+---
+
+## 12. Repository Structure
+
+```text
+project/
+├── pyproject.toml
+├── README.md
+├── src/
+│   └── import_graph/
+│       └── __init__.py
+└── tests/
+```
+
+Mandatory files:
+
+- pyproject.toml
+- README.md
+- src/import_graph/__init__.py
+- tests/test_solve.py
+
+Mandatory directories:
+
+- src/import_graph
+- tests
+
+---
+
+## 13. Acceptance Criteria
+
+1. All import forms are captured with line numbers and aliases
+2. Relative imports resolve correctly with package context
+3. Classification matches sys.stdlib_module_names for the runtime
+4. Cycles among local modules are reported completely and sorted
+5. Syntax errors are per-file errors, never fatal
+6. Deterministic ordering of modules, edges, cycles, errors
+7. Module names derive from paths with package semantics
+8. Frozen 500 / 1,000 / 2,000-file whole-call comparison workloads are fully checked and measured; no independent parse/SCC timing or inherited old-scale threshold is claimed.
+9. Invalid root/options raise ValueError; syntax, unreadable-source and relative-resolution failures are isolated per-file errors
+10. No code is executed during analysis
+11. Reports are JSON-compatible
+12. Namespace packages are handled
+
+---
+
+## 14. Testing Requirements
+
+### Functional
+
+- Absolute imports resolved to module names
+- Relative imports resolved from package context
+- Classification of local/stdlib/external
+- Cycle detection for 2-module and self-import cycles
+- Per-file summaries
+- Syntax error isolation
+- Beyond-top-level error isolation, local from-import submodule targets, namespace classification and stdlib shadowing.
+- Absolute/relative root report-prefix normalization, root-package __init__ names and deterministic rejection of dotted module-name collisions.
+
+### Boundary
+
+- Empty directory
+- Single module with a single import
+- Top-level package without __init__.py
+- Import at line 1
+- Module with exactly one cycle
+
+### Error Handling
+
+- Nonexistent root raises ValueError
+- Beyond-top-level relative import is recorded for that file and does not abort the scan
+- Syntax errors recorded per file without aborting
+- Unreadable files recorded as errors
+- Invalid options raise ValueError
+
+### Properties and Invariants
+
+- Scanning the same tree twice produces identical reports
+- Every edge importer appears in modules; only local imported targets must belong to the scanned local namespace. Stdlib/external targets need not be source modules.
+- Sum of per-module import counts equals the total edge count (excluding errors)
+- No cycle contains a module classified as external
+
+### Public Test Targets
+
+- Simple absolute and relative imports
+- Classification of stdlib vs local
+- Two-module cycle detection
+- Per-file summaries
+- Syntax error isolation
+- Beyond-top-level error isolation, local from-import submodule targets, namespace classification and stdlib shadowing.
+- Absolute/relative root report-prefix normalization, root-package __init__ names and deterministic rejection of dotted module-name collisions.
+
+---
+
+## 15. Implementation Notes
+
+- The implementation strategy is intentionally left unspecified.
+- No solution, algorithm, or design is prescribed.
+- The evaluator should test observable behavior rather than internal implementation.
+- Classification rules depend only on the scanned set and the Python standard library list.
+
+---
+
+## Implementation Instructions
+
+Implement the complete project from scratch.
+
+Do not provide a partial implementation.
+
+Do not leave TODOs, placeholders, stubs, or unimplemented functions.
+
+Follow the specified public API exactly.
+
+Follow all functional requirements.
+
+Follow all constraints.
+
+Use only the explicitly permitted dependencies.
+
+Handle the specified edge cases.
+
+Respect the specified performance requirements.
+
+Respect the specified architectural requirements.
+
+Create the required repository structure.
+
+The implementation must be executable in the target Python environment.
+
+Before considering the task complete:
+
+1. Inspect the repository structure.
+2. Implement all required components.
+3. Verify that the required public API can be imported.
+4. Verify that the implementation follows the specified input/output contract.
+5. Check important edge cases.
+6. Run appropriate local validation or tests if available.
+7. Fix any discovered implementation problems.
+8. Ensure that no required functionality remains incomplete.
+
+Do not modify the public API unless the task specification explicitly requires such a change.
+
+Do not introduce dependencies outside the allowed dependency list.
+
+Do not hard-code outputs for particular examples.
+
+Do not implement only the easiest subset of the requirements.
+
+The final implementation should be a complete, maintainable, and executable solution to the task described above.

@@ -1,0 +1,385 @@
+# Software Engineering Task
+
+## 1. Task
+
+**Project:** Template engine with variables, conditionals, and loops
+
+**Task ID:** P009  
+**Specification version:** 2.3
+
+Implement this project from scratch as a complete, executable Python project, following all requirements below.
+
+---
+
+## 2. Scenario
+
+You are building the templating engine for a local report generator that renders documents from data without ever executing code. Templates contain variable references, conditionals, loops, filters, and comments; the engine must be strict enough to catch authoring errors (reporting line numbers) but configurable to be lenient about missing values. Rendering must be deterministic so generated reports are reproducible.
+
+---
+
+## 3. Objective
+
+Implement a template engine that parses a template string with configurable delimiters, supports variables with dotted path access, if/elif/else conditionals, for loops over lists and dicts with loop metadata, filter chains, comments, and configurable undefined-value handling, and renders deterministically with precise error reporting.
+
+---
+
+## 4. Functional Requirements
+
+1. Validate and parse the complete template before rendering; unclosed/unknown/mismatched tags or malformed expressions raise ValueError with one-based source line/column of the offending tag.
+2. Substitute values using top-level context names, the reserved data root alias, dotted mapping/list-index paths, and quoted bracket keys. A context field named data remains reachable through data['data'].
+3. Support if/elif/else/endif using literals/paths, their attached filter chains, comparisons, truthiness, and parentheses-free short-circuit and/or expressions. Filter chains bind more tightly than comparisons, which bind more tightly than and, then or; only evaluated branches/operands access context values.
+4. Support for item in expression over lists and for key,value in expression over dicts, preserving list/insertion order. Loop bindings shadow outer values locally and restore them afterward; loop.index is one-based and loop.first/last are booleans.
+5. Apply upper/lower/title/trim/escape/default/join/length filters left-to-right to one literal/path operand, in variable/conditional/loop expressions, under explicit argument/type/null/undefined semantics. A pipe does not attach to a complete comparison or boolean expression; unknown filters or invalid filter arguments raise ValueError.
+6. Remove comment tags and their complete contents, including multiline comments, without deleting surrounding literal whitespace.
+7. Support options.delimiters variable/block/comment opening/closing pairs; require distinct non-empty delimiters and unambiguous opening prefixes.
+8. In strict mode collect sorted unique unresolved paths actually evaluated and raise ValueError listing them after rendering evaluation. default can rescue an undefined value; lenient missing substitutions use the configured placeholder and never raise merely because a path is absent.
+9. Preserve every literal Unicode character outside tags exactly, including all trailing newlines/indentation. Rendering tags does not implicitly trim adjacent whitespace.
+10. Validate all nesting/branch placement, including unused branches, before evaluation. Stray closing tags, elif/else outside if, repeated else, and unclosed blocks report their source position.
+
+---
+
+## 5. Non-Functional Requirements
+
+1. Fully deterministic rendering for identical input.
+2. No code execution: the engine interprets data only; dynamic behavior is limited to the documented tag set.
+3. No network, no filesystem, no external services.
+4. Public functions are type-annotated and documented.
+5. Fast enough for large documents.
+
+---
+
+## 6. Constraints
+
+The following constraints are mandatory:
+
+- Python >= 3.11; only listed standard-library modules, implemented without an existing template engine.
+- Input/output are JSON-compatible; tags interpret the fixed grammar and never execute Python, call arbitrary functions, or access object attributes.
+- Call-level syntax/type/undefined errors raise ValueError; successful rendering returns rendered, warnings, errors.
+
+---
+
+## 7. Python Version and Dependencies
+
+### Python Version
+
+>=3.11
+
+### Allowed Libraries
+
+Standard library:
+
+- json
+- typing
+- re
+- dataclasses
+
+Third-party libraries:
+
+None.
+
+### Forbidden Libraries
+
+- pandas
+- numpy
+- scipy
+- jinja2
+- mako
+- chevron
+- mustache
+- string.Template
+- flask
+- fastapi
+
+Use only the explicitly permitted implementation dependencies; test tooling is not an implementation dependency.
+
+---
+
+## 8. Public API Contract
+
+### Public API
+
+Package name: `templateengine`  
+Entry point: `templateengine.solve`
+
+The package exposes `solve(input_data: dict) -> dict`.
+
+The entry point accepts and returns JSON-compatible values. It must not read stdin, require a CLI, call sys.exit, or use an external service.
+
+### Input Contract
+
+The following is a contract illustration. Type markers describe fields; it is not an executable example unless explicitly labelled as one.
+
+```json
+{
+  "data": "JSON object",
+  "options": {
+    "delimiters": {
+      "block": [
+        "opening string",
+        "closing string"
+      ],
+      "comment": [
+        "opening string",
+        "closing string"
+      ],
+      "variable": [
+        "opening string",
+        "closing string"
+      ]
+    },
+    "placeholder": "string (optional empty)",
+    "undefined": "strict|lenient (optional strict)"
+  },
+  "template": "string"
+}
+```
+
+### Output Contract
+
+The following describes the result structure. Only the explicitly labelled examples below are paired input/output examples.
+
+```json
+{
+  "errors": [
+    "diagnostic string"
+  ],
+  "rendered": "string",
+  "warnings": [
+    "diagnostic string"
+  ]
+}
+```
+
+### Contract Details
+
+1. input_schema and output_schema are structural descriptors, not literal inputs or paired execution results. Only examples contain executable input/output pairs.
+2. solve accepts one JSON-compatible dict and returns a JSON-compatible dict. Validate structural inputs before producing a result; reject non-finite numbers and reject booleans where a numeric or integer value is required.
+3. Required output fields are always present. Human-readable diagnostic messages need to explain the cause; their exact wording is not part of the contract unless explicitly specified.
+4. template and data are required; options defaults {}. undefined defaults strict, placeholder defaults "", and delimiter pairs default {{/}}, {%/%}, {#/#}. All delimiter strings are non-empty/distinct; no opening string is a prefix of another opening string. A literal occurrence of an opening delimiter begins a tag and must be well-formed; no escaping syntax is required.
+5. Paths begin with an identifier, followed by .identifier, .nonnegative_integer, [nonnegative_integer], or ['quoted key']/["quoted key"]. Dict access is by exact key; list access is by non-negative index. No negative indexing, slicing, arbitrary attributes, calls, arithmetic, or parentheses are supported. data is the reserved root alias and loop is reserved for metadata; neither can be a loop binding.
+6. Literals are single/double-quoted strings with backslash quote/backslash escapes, finite decimal numbers, true, false, and null. Comparison syntax supports exactly ==, !=, <, <=, >, >= with two operands. Equality/inequality compares JSON values with bool distinct from numbers; ordering accepts two numbers (excluding bool) or two strings. Invalid operand types raise ValueError. and binds more tightly than or and both short-circuit; truthiness is false for null, false, zero, and empty strings/lists/objects.
+7. Filter syntax is literal_or_path | name or literal_or_path | name(argument), extended by a left-to-right filter chain. Precedence from tightest to loosest is literal/path access, its filter chain, one comparison, and, then or. Pipes attach only to their single literal/path operand and may appear in variable substitutions, if/elif expressions, or a for iterable expression; the resulting value must still satisfy that tag's type rules. For example, 1 == missing | default(1) compares 1 with the rescued right operand and is true, without an undefined-path error. Comparison chaining is unsupported; filtering a whole comparison/boolean expression requires syntax outside this task and raises ValueError.
+8. Filters have zero arguments for upper/lower/title/trim/escape/length and exactly one literal argument for default/join. upper/lower/title/trim/escape require strings; length accepts string/list/object; join requires a list of strings and a string separator. Invalid types raise ValueError rather than arbitrary coercion.
+9. escape replaces &, <, >, double quote, and apostrophe with &amp;, &lt;, &gt;, &quot;, and &#x27; respectively. default replaces only null or unresolved values, preserving false, zero, and empty strings. Null substitutes as ""; strings substitute literally; booleans use true/false; numbers use JSON numeric text; lists/objects use compact JSON with sorted object keys and unescaped Unicode.
+10. Undefined path resolution preserves the full written path as its diagnostic name. A directly attached default filter rescues the unresolved value before strict reporting; without rescue, strict evaluation records it. In either mode a bare unresolved condition is false, a comparison involving an unresolved operand is false without an additional type error, and an unresolved loop expression is an empty iterable. Lenient substitution turns it into placeholder before remaining filters; strict unresolved substitutions need not yield output because the call ultimately raises. No path in a skipped branch/short-circuited operand is reported.
+11. A missing path used by an earlier non-default filter is not rescued retroactively by a later default; in strict mode record it and continue with an empty string for that filter. In lenient mode use placeholder. Present wrong-type values still raise type errors in either mode. If another syntax/type error prevents evaluation, that ValueError may take precedence over accumulated undefined paths.
+12. List loops use one binding; dict loops use two bindings and insertion order. loop is local metadata for the innermost loop and is restored on exit. Empty iterables render no body; other non-null iterable types are invalid. Unresolved/null loop expressions render no body under undefined rules.
+13. warnings=[] and errors=[] on every successful call; failures raise ValueError rather than returning partial rendered text. Literal characters are preserved exactly; JSON serialization escaping is not a change to the rendered string.
+14. Caching is optional and never changes output/errors; a correct implementation may parse each call. Any cache is bounded/documented and cannot retain input-specific rendering state.
+
+### Additional API Definitions
+
+```json
+{
+  "common_rules": [
+    "JSON-compatible values are null, booleans, finite numbers, strings, arrays, and objects with string keys. Runtime callables and non-finite numbers are not JSON values. Task-specific typed fields impose the additional restrictions described in this contract.",
+    "The contract illustrations use textual type markers. They are field descriptions, not paired runnable examples. Explicit examples and contract details define defaults, branches, and boundaries; implementation-specific choices are accepted only where this specification explicitly permits them.",
+    "Determinism compares ordered arrays and JSON values for equivalent task inputs and equivalent initial external state. If byte equality is required, compare UTF-8 JSON with sorted object keys, compact separators, unescaped Unicode, and finite numbers. Task-specific exceptions for secure random ciphertext and bundles remain in force.",
+    "Report objects require all documented fields. Additional report fields are allowed unless this task explicitly restricts an object to a fixed set of keys. This permission does not extend to objects or arrays required to retain, reconstruct, or return user data: those complete JSON values must match after only the transformations explicitly specified by the task, with array order preserved and booleans distinct from numbers. Keys of a semantic map are data governed by that map's task-specific definition, not optional report-wrapper fields."
+  ]
+}
+```
+
+### Error Behavior
+
+Malformed call-level input raises ValueError as listed below. Domain or item-level failures use the task-specific result/error policy; an edge case may be correctly handled by a specified rejection.
+
+- ValueError: invalid input/options/delimiters or malformed/unknown/unclosed/mismatched tags
+- ValueError: unsupported expression/filter syntax or present-value type mismatch
+- ValueError: sorted unique actually evaluated unresolved paths in strict mode, excluding values rescued by default
+
+### Paired Examples
+
+Each entry below supplies a complete input and its expected result, or the expected exception type.
+
+```json
+[
+  {
+    "input": {
+      "data": {
+        "items": [
+          "a",
+          "b"
+        ]
+      },
+      "template": "{% for item in items %}{{ item }}\n{% endfor %}\n"
+    },
+    "name": "literal newline survives after a loop",
+    "output": {
+      "errors": [],
+      "rendered": "a\nb\n\n",
+      "warnings": []
+    }
+  },
+  {
+    "input": {
+      "data": {},
+      "template": "{% if 1 == missing | default(1) %}ok{% else %}bad{% endif %}"
+    },
+    "name": "filter rescues a comparison right operand",
+    "output": {
+      "errors": [],
+      "rendered": "ok",
+      "warnings": []
+    }
+  }
+]
+```
+
+---
+
+## 9. Edge Cases
+
+Correctly handle each case according to its specified success, result-error, or exception policy:
+
+- Empty/literal templates, Unicode, indentation, and multiple trailing newlines.
+- Nested loop shadowing/restoration, insertion-order dict loops, empty/null/missing loops, and root data field collision.
+- Literal-dot bracket keys, missing intermediate/index paths, strict default rescue, and lenient filters.
+- Lazy branches/short-circuiting, unknown filters in unused branches, and present wrong types.
+- Multiline comments, unclosed tags/blocks, repeated else, stray endif/endfor, and custom opening-prefix collisions.
+
+---
+
+## 10. Performance Requirements
+
+- Target rendering the frozen 10,000-line, 100,000-tag workload in under 5 seconds under the common performance protocol.
+- Work scales with parsed source/tag count, executed loop iterations, accessed values, and output size rather than template length squared.
+- Caching is optional; cold-call parsing is valid. If present, cache limits/reset and warm/cold performance must be documented and measured under the common protocol.
+
+### Measurement Protocol
+
+1. Reference environment: Intel Core Ultra 9 185H, 32 GB RAM as reported, Python 3.13.6. Run one benchmark process at a time; record power mode, OS, dependency versions, and background CPU load. Numeric timing limits apply to this environment, not an unspecified faster or slower machine.
+2. For an explicitly defined workload, prepare identical fresh inputs and filesystem fixtures outside timing, perform one warm-up and five measured runs, and compare the median wall-clock time of the specified operation with its limit. Module import, dependency installation, fixture generation, and JSON serialization outside solve are excluded from solve timing; processing and construction of the returned value are included. A separately stated serialization or other operation target measures that named operation instead. Mutating workloads use fresh equivalent fixtures for every run.
+3. A quantitative pass/fail workload must fix record sizes, candidate counts, graph shape, seeds, and queried operations in addition to the headline count. If these are not specified, the headline is a scale target and complexity check, not a quantitative rejection criterion. Do not substitute an undisclosed adversarial workload for a stated benign workload.
+4. Where the text says 'few seconds' without a number, the scale target is 5 seconds under this protocol. Phrases such as 'reasonable memory', 'few minutes', or an unspecified 'documented budget' are qualitative targets until a concrete workload and numeric limit are specified; they cannot alone cause a quantitative pass/fail decision.
+5. Auxiliary working memory excludes the caller's already-materialized input and final result-only storage, but includes indexes, deduplication/aggregation state, caches, and temporary buffers created by the implementation. Working state remains counted even if later returned in a checkpoint or result. Report total process peak separately. A chunk limit bounds transient record buffers; required persistent indexes and group/dedup state must be accounted for separately. An explicitly scoped task-specific numeric limit applies to its stated component.
+6. Timing variation does not affect functional correctness. A cold/warm speed comparison uses equivalent fixtures and medians under this protocol, not a demand that every individual repeated call be faster. Performance targets in this revision are specification targets and do not assert that this revision has empirically calibrated an implementation.
+
+---
+
+## 11. Architecture Requirements
+
+- Lexing, parsing into an intermediate structure, and rendering must be separable stages.
+- The filter registry must be extensible data, not hard-coded branching.
+- Error reporting must carry source positions from the parse stage through to rendering.
+
+---
+
+## 12. Repository Structure
+
+```text
+project/
+├── pyproject.toml
+├── README.md
+├── src/
+│   └── templateengine/
+│       └── __init__.py
+└── tests/
+```
+
+Mandatory files:
+
+- pyproject.toml
+- README.md
+- src/<package>/__init__.py
+- tests/
+
+Mandatory directories:
+
+- src/<package>
+- tests
+
+---
+
+## 13. Acceptance Criteria
+
+1. All ten functional requirements implement the fixed grammar and filter/undefined/null behavior.
+2. Syntax errors carry accurate one-based source positions even in unused branches; no arbitrary code is executed.
+3. Strict errors list all evaluated unresolved paths except rescued defaults; lenient absence alone never raises.
+4. Dict/list loops preserve declared order and scoped bindings/metadata restore correctly.
+5. Comments/custom delimiters work and every literal character, including trailing newline, is preserved.
+6. Successful outputs always have empty warnings/errors; structural/type/undefined failures raise ValueError.
+7. The frozen workload meets its target without mandatory caching; no network/filesystem/external services and APIs are documented/type-annotated.
+
+---
+
+## 14. Testing Requirements
+
+### Functional
+
+- Paths/root alias, comparisons/and-or laziness, loops/scoping, filters, comments, delimiters, and exact literal output.
+- Filters bind to one literal/path more tightly than comparisons, then and/or; default can rescue either comparison operand in every supported tag expression.
+
+### Boundary
+
+- Missing/default/null/false/zero distinctions, empty loops, bracket keys, nested metadata restoration, and trailing newlines.
+
+### Error Handling
+
+- Malformed nesting/expressions/delimiters, unknown filters including unused syntax, wrong types, and sorted strict missing paths.
+
+### Properties and Invariants
+
+- Byte-equivalent rendered Unicode/literal whitespace; repeated-call determinism and no input-specific cache leakage.
+
+### Public Test Targets
+
+- Variable/if/list-loop rendering, default rescue, strict/lenient absence, and exact trailing newline.
+
+---
+
+## 15. Implementation Notes
+
+- Internal parsing/rendering strategy is unrestricted; grammar, observable whitespace, filter types, and lazy resolution are fixed by the contract.
+- No solution, algorithm, or design is prescribed.
+- The evaluator tests observable behavior rather than internal implementation.
+- Byte-exact output and precise error reporting are the primary acceptance criteria.
+
+---
+
+## Implementation Instructions
+
+Implement the complete project from scratch.
+
+Do not provide a partial implementation.
+
+Do not leave TODOs, placeholders, stubs, or unimplemented functions.
+
+Follow the specified public API exactly.
+
+Follow all functional requirements.
+
+Follow all constraints.
+
+Use only the explicitly permitted dependencies.
+
+Handle the specified edge cases.
+
+Respect the specified performance requirements.
+
+Respect the specified architectural requirements.
+
+Create the required repository structure.
+
+The implementation must be executable in the target Python environment.
+
+Before considering the task complete:
+
+1. Inspect the repository structure.
+2. Implement all required components.
+3. Verify that the required public API can be imported.
+4. Verify that the implementation follows the specified input/output contract.
+5. Check important edge cases.
+6. Run appropriate local validation or tests if available.
+7. Fix any discovered implementation problems.
+8. Ensure that no required functionality remains incomplete.
+
+Do not modify the public API unless the task specification explicitly requires such a change.
+
+Do not introduce dependencies outside the allowed dependency list.
+
+Do not hard-code outputs for particular examples.
+
+Do not implement only the easiest subset of the requirements.
+
+The final implementation should be a complete, maintainable, and executable solution to the task described above.

@@ -1,0 +1,416 @@
+# Software Engineering Task
+
+## 1. Task
+
+**Project:** Plugin registry with validation, activation and hooks
+
+**Task ID:** P004  
+**Specification version:** 2.3
+
+Implement this project from scratch as a complete, executable Python project, following all requirements below.
+
+---
+
+## 2. Scenario
+
+You are building the plugin registry for a local desktop application that loads third-party plugins from manifest files. Plugins declare metadata, required and provided interfaces (with version ranges), and lifecycle hooks. The registry must validate manifests, resolve a safe activation order, simulate lifecycle hook execution deterministically, and isolate failures so one broken plugin cannot take down its neighbors. Everything runs locally with no network and no arbitrary code execution — plugins are data.
+
+---
+
+## 3. Objective
+
+Implement a plugin registry that validates plugin manifests against a schema, registers plugins, resolves deterministic activation order honoring interface dependencies and version ranges, detects cycles and conflicts, simulates lifecycle hooks, and reports activation failures with isolation semantics.
+
+---
+
+## 4. Functional Requirements
+
+1. Validate every manifest's required name, version, entry_point, and hooks, optional provides/requires/hook_args, supported hook names, and interface versions/ranges. Aggregate structural violations into a ValueError identifying each offending plugin and field.
+2. Register uniquely named plugins; duplicate names raise ValueError. Plugins are inert data and entry_point strings are never imported or executed.
+3. Provided interfaces have name and exact version; required interfaces use name and version containing a supported PEP 440 range. For each consumer/interface name, a single provider version must satisfy the intersection of all its requirements for that interface.
+4. Select one eligible provider per consumer/interface, choosing the lexicographically smallest provider plugin name. Activate a consumer only after every selected provider has successfully activated; unrelated providers do not block it.
+5. Report cycle groups in the selected-provider graph. Each group is a maximal mutually reachable set with at least two members or a self-loop. Skip cyclic plugins and plugins dependent on them; independent plugins remain eligible.
+6. Simulate only declared hooks. Lifecycle hooks run in pre_activate, activate, post_activate order with declared arguments, followed after all activation processing by declared on_event hooks receiving input events in their input order.
+7. Inject configured hook failures as report data. A lifecycle failure marks the plugin failed, records that failed call, prevents its remaining lifecycle hooks, and skips its selected-provider dependents without alternate-provider fallback.
+8. Isolate failures from unrelated plugins. An on_event failure marks that plugin failed and stops its later event calls, but does not undo completed activations or retroactively deactivate other plugins.
+9. Report missing/common-provider conflicts as diagnostics and skip the affected consumer and its dependents. Explain the unsatisfied interface/ranges and candidate provider names; no common version is satisfied by combining different provider versions.
+10. Return activation_order, final per-plugin status, complete ordered per-plugin hook_log, cycle groups, and diagnostics. activation_order contains every successfully completed lifecycle activation, even if a later on_event fails.
+
+---
+
+## 5. Non-Functional Requirements
+
+1. Fully deterministic activation order and hook logs for identical input.
+2. No code execution: plugins are inert data and hooks are simulated records.
+3. No network, no filesystem, no external services.
+4. Public functions are type-annotated and documented.
+5. Must handle registries with hundreds of plugins.
+
+---
+
+## 6. Constraints
+
+The following constraints are mandatory:
+
+- Python >= 3.11; only the listed third-party library may be used.
+- Input/output are JSON-compatible; no plugin code is executed and entry points are inert strings.
+- Call-level structural failures raise ValueError; resolution failures and simulated hook failures are returned as status/diagnostic data.
+
+---
+
+## 7. Python Version and Dependencies
+
+### Python Version
+
+>=3.11
+
+### Allowed Libraries
+
+Standard library:
+
+- json
+- typing
+- dataclasses
+- functools
+- re
+
+Third-party libraries:
+
+- importlib_metadata
+
+### Forbidden Libraries
+
+- pandas
+- numpy
+- scipy
+- networkx
+- flask
+- fastapi
+- django
+- pluggy
+- setuptools
+
+Use only the explicitly permitted implementation dependencies; test tooling is not an implementation dependency.
+
+---
+
+## 8. Public API Contract
+
+### Public API
+
+Package name: `plugreg`  
+Entry point: `plugreg.solve`
+
+The package exposes `solve(input_data: dict) -> dict`.
+
+The entry point accepts and returns JSON-compatible values. It must not read stdin, require a CLI, call sys.exit, or use an external service.
+
+### Input Contract
+
+The following is a contract illustration. Type markers describe fields; it is not an executable example unless explicitly labelled as one.
+
+```json
+{
+  "events": [
+    "JSON object"
+  ],
+  "failures": {
+    "plugin name": {
+      "declared hook name": "failure message string"
+    }
+  },
+  "plugins": [
+    {
+      "entry_point": "non-empty inert string",
+      "hook_args": {
+        "hook name": "JSON object (optional)"
+      },
+      "hooks": [
+        "known unique hook name"
+      ],
+      "name": "non-empty string",
+      "provides": [
+        {
+          "name": "interface name",
+          "version": "exact version"
+        }
+      ],
+      "requires": [
+        {
+          "name": "interface name",
+          "version": "range string"
+        }
+      ],
+      "version": "PEP 440 version string"
+    }
+  ]
+}
+```
+
+### Output Contract
+
+The following describes the result structure. Only the explicitly labelled examples below are paired input/output examples.
+
+```json
+{
+  "activation_order": [
+    "plugin name"
+  ],
+  "cycles": [
+    [
+      "plugin name"
+    ]
+  ],
+  "diagnostics": [
+    {
+      "level": "error|warning",
+      "message": "explanatory string",
+      "plugin": "plugin name"
+    }
+  ],
+  "hook_log": {
+    "plugin name": [
+      {
+        "args": "JSON object",
+        "hook": "hook name",
+        "result": "ok|failed"
+      }
+    ]
+  },
+  "status": {
+    "plugin name": "activated|skipped|failed"
+  }
+}
+```
+
+### Contract Details
+
+1. input_schema and output_schema are structural descriptors, not literal inputs or paired execution results. Only examples contain executable input/output pairs.
+2. solve accepts one JSON-compatible dict and returns a JSON-compatible dict. Validate structural inputs before producing a result; reject non-finite numbers and reject booleans where a numeric or integer value is required.
+3. Required output fields are always present. Human-readable diagnostic messages need to explain the cause; their exact wording is not part of the contract unless explicitly specified.
+4. plugins is required; failures and events default to empty objects/list. provides, requires, and hook_args default to empty values. Names are case-sensitive non-empty strings; hooks contain no duplicates. Duplicate provided interface names within one plugin are invalid.
+5. Exact versions and ranges use PEP 440 comparison semantics, including comma intersections, ==, !=, <, <=, >, >=, ~=, and wildcard equality/inequality. A consumer's repeated requirements for one interface are intersected before choosing a provider.
+6. Selected providers are fixed before activation. The smallest provider plugin name whose interface version satisfies every relevant range is selected, regardless of other providers' availability later. Self-provision creates a self-loop, not an implicitly satisfied requirement.
+7. Among currently eligible plugins, activate the lexicographically smallest name. Members of blocked/cyclic groups and their transitive selected-provider dependents are skipped; no unresolved registered state remains in the final report.
+8. hook_args keys must name hooks declared by that plugin and values are JSON objects. Lifecycle log args equal that hook's declared object, default {}. on_event log args are {event: the input event object, declared: the declared on_event argument object}; event calls follow event-list order then successful activation order.
+9. A declared lifecycle hook contributes one log entry, including an injected failed call with result=failed. An empty lifecycle hook set is a successful activation. on_event-only plugins activate successfully before events are broadcast.
+10. failures must reference known plugins and declared hooks; failure values are strings. Unknown references are structural errors. The same configured on_event failure fires on that plugin's first event call only, after which further calls stop.
+11. status and hook_log cover all plugins in sorted-name order, including empty logs. Cycle members and groups are lexicographically sorted; diagnostics are sorted by plugin, level, message. Human-readable diagnostic wording is not an exact oracle.
+12. Empty plugins return empty activation_order/status/hook_log/cycles/diagnostics; non-empty events with no plugins are harmless.
+
+### Additional API Definitions
+
+```json
+{
+  "common_rules": [
+    "JSON-compatible values are null, booleans, finite numbers, strings, arrays, and objects with string keys. Runtime callables and non-finite numbers are not JSON values. Task-specific typed fields impose the additional restrictions described in this contract.",
+    "The contract illustrations use textual type markers. They are field descriptions, not paired runnable examples. Explicit examples and contract details define defaults, branches, and boundaries; implementation-specific choices are accepted only where this specification explicitly permits them.",
+    "Determinism compares ordered arrays and JSON values for equivalent task inputs and equivalent initial external state. If byte equality is required, compare UTF-8 JSON with sorted object keys, compact separators, unescaped Unicode, and finite numbers. Task-specific exceptions for secure random ciphertext and bundles remain in force.",
+    "Report objects require all documented fields. Additional report fields are allowed unless this task explicitly restricts an object to a fixed set of keys. This permission does not extend to objects or arrays required to retain, reconstruct, or return user data: those complete JSON values must match after only the transformations explicitly specified by the task, with array order preserved and booleans distinct from numbers. Keys of a semantic map are data governed by that map's task-specific definition, not optional report-wrapper fields."
+  ]
+}
+```
+
+### Error Behavior
+
+Malformed call-level input raises ValueError as listed below. Domain or item-level failures use the task-specific result/error policy; an edge case may be correctly handled by a specified rejection.
+
+- ValueError: missing/malformed manifest field, duplicate plugin/interface name, or invalid version/range
+- ValueError: unknown/duplicate hook, invalid hook_args, or invalid failure reference
+- ValueError: invalid top-level or event structure
+
+### Paired Examples
+
+Each entry below supplies a complete input and its expected result, or the expected exception type.
+
+```json
+[
+  {
+    "input": {
+      "plugins": [
+        {
+          "entry_point": "p:Plugin",
+          "hooks": [],
+          "name": "p",
+          "version": "1.0"
+        }
+      ]
+    },
+    "name": "inert plugin with no hooks",
+    "output": {
+      "activation_order": [
+        "p"
+      ],
+      "cycles": [],
+      "diagnostics": [],
+      "hook_log": {
+        "p": []
+      },
+      "status": {
+        "p": "activated"
+      }
+    }
+  }
+]
+```
+
+---
+
+## 9. Edge Cases
+
+Correctly handle each case according to its specified success, result-error, or exception policy:
+
+- Empty registry, no requirements, no hooks, and on_event-only plugins.
+- Self-provision, multi-plugin cycles, and transitive dependents of a cycle.
+- Missing providers, disjoint repeated ranges, several eligible providers, and wildcard/open bounds.
+- Lifecycle failure before/after earlier successful hooks and selected-provider cascades.
+- on_event failure after successful activation without retroactive dependent deactivation.
+- Duplicate provided names, manifest violations in multiple fields, and unknown failure references.
+
+---
+
+## 10. Performance Requirements
+
+- Target validation/order/simulation of the frozen 500-plugin, 2,000-interface-edge workload in under 3 seconds under the common performance protocol.
+- Hook-log work and storage scale with actual simulated calls and supplied argument/event sizes; no calls are logged for skipped lifecycle hooks.
+- Distinguish registry/graph state from supplied events and returned logs.
+
+### Measurement Protocol
+
+1. Reference environment: Intel Core Ultra 9 185H, 32 GB RAM as reported, Python 3.13.6. Run one benchmark process at a time; record power mode, OS, dependency versions, and background CPU load. Numeric timing limits apply to this environment, not an unspecified faster or slower machine.
+2. For an explicitly defined workload, prepare identical fresh inputs and filesystem fixtures outside timing, perform one warm-up and five measured runs, and compare the median wall-clock time of the specified operation with its limit. Module import, dependency installation, fixture generation, and JSON serialization outside solve are excluded from solve timing; processing and construction of the returned value are included. A separately stated serialization or other operation target measures that named operation instead. Mutating workloads use fresh equivalent fixtures for every run.
+3. A quantitative pass/fail workload must fix record sizes, candidate counts, graph shape, seeds, and queried operations in addition to the headline count. If these are not specified, the headline is a scale target and complexity check, not a quantitative rejection criterion. Do not substitute an undisclosed adversarial workload for a stated benign workload.
+4. Where the text says 'few seconds' without a number, the scale target is 5 seconds under this protocol. Phrases such as 'reasonable memory', 'few minutes', or an unspecified 'documented budget' are qualitative targets until a concrete workload and numeric limit are specified; they cannot alone cause a quantitative pass/fail decision.
+5. Auxiliary working memory excludes the caller's already-materialized input and final result-only storage, but includes indexes, deduplication/aggregation state, caches, and temporary buffers created by the implementation. Working state remains counted even if later returned in a checkpoint or result. Report total process peak separately. A chunk limit bounds transient record buffers; required persistent indexes and group/dedup state must be accounted for separately. An explicitly scoped task-specific numeric limit applies to its stated component.
+6. Timing variation does not affect functional correctness. A cold/warm speed comparison uses equivalent fixtures and medians under this protocol, not a demand that every individual repeated call be faster. Performance targets in this revision are specification targets and do not assert that this revision has empirically calibrated an implementation.
+
+---
+
+## 11. Architecture Requirements
+
+- Manifest validation must be a separate stage from dependency resolution.
+- Interface requirement resolution must be independent of hook simulation.
+- The report builder must be a distinct component consuming structured results.
+
+---
+
+## 12. Repository Structure
+
+```text
+project/
+├── pyproject.toml
+├── README.md
+├── src/
+│   └── plugreg/
+│       └── __init__.py
+└── tests/
+```
+
+Mandatory files:
+
+- pyproject.toml
+- README.md
+- src/<package>/__init__.py
+- tests/
+
+Mandatory directories:
+
+- src/<package>
+- tests
+
+---
+
+## 13. Acceptance Criteria
+
+1. All ten functional requirements implement the declared selected-provider semantics and deterministic activation order.
+2. Structural errors identify plugin/field and raise ValueError; resolution and injected failures return report data.
+3. Cyclic/missing/failed selected providers block their dependents while independent plugins activate.
+4. Every simulated hook, including failed calls, is logged in the specified phase and order with its declared arguments.
+5. Successful activations remain in activation_order after an event failure; final status reflects that failure.
+6. Version-conflict diagnostics identify the interface, ranges, and candidates.
+7. No plugin code, filesystem, network, external service, or real clock is used.
+8. The frozen workload meets its target; APIs are type-annotated and documented.
+
+---
+
+## 14. Testing Requirements
+
+### Functional
+
+- Manifest validation, common-provider selection, lifecycle/event hooks, and both failure phases.
+- Cycle/dependent skipping and unrelated activation.
+
+### Boundary
+
+- Empty/no-hook plugins, self-provision, repeated ranges, multiple providers, and empty events.
+
+### Error Handling
+
+- Aggregate structural manifest errors, duplicate names/hooks, and invalid failure/hook-argument references.
+
+### Properties and Invariants
+
+- Manifest-list permutation does not change selection/order.
+- Every activated consumer had successful selected providers at activation; logs reconcile with simulated calls.
+
+### Public Test Targets
+
+- One inert plugin, interface dependencies, lifecycle failures, and cycle groups.
+
+---
+
+## 15. Implementation Notes
+
+- Internal validation and ordering strategy is unrestricted; selected-provider and observable ordering rules are fixed by the contract.
+- No solution, algorithm, or design is prescribed.
+- The evaluator tests observable behavior rather than internal implementation.
+- Isolation and determinism are the primary acceptance criteria.
+
+---
+
+## Implementation Instructions
+
+Implement the complete project from scratch.
+
+Do not provide a partial implementation.
+
+Do not leave TODOs, placeholders, stubs, or unimplemented functions.
+
+Follow the specified public API exactly.
+
+Follow all functional requirements.
+
+Follow all constraints.
+
+Use only the explicitly permitted dependencies.
+
+Handle the specified edge cases.
+
+Respect the specified performance requirements.
+
+Respect the specified architectural requirements.
+
+Create the required repository structure.
+
+The implementation must be executable in the target Python environment.
+
+Before considering the task complete:
+
+1. Inspect the repository structure.
+2. Implement all required components.
+3. Verify that the required public API can be imported.
+4. Verify that the implementation follows the specified input/output contract.
+5. Check important edge cases.
+6. Run appropriate local validation or tests if available.
+7. Fix any discovered implementation problems.
+8. Ensure that no required functionality remains incomplete.
+
+Do not modify the public API unless the task specification explicitly requires such a change.
+
+Do not introduce dependencies outside the allowed dependency list.
+
+Do not hard-code outputs for particular examples.
+
+Do not implement only the easiest subset of the requirements.
+
+The final implementation should be a complete, maintainable, and executable solution to the task described above.

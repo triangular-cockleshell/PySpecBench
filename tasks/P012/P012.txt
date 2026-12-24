@@ -1,0 +1,447 @@
+# Software Engineering Task
+
+## 1. Task
+
+**Project:** JSON log event correlator across related entries
+
+**Task ID:** P012  
+**Specification version:** 2.3
+
+Implement this project from scratch as a complete, executable Python project, following all requirements below.
+
+---
+
+## 2. Scenario
+
+You are building the correlation stage of a local observability tool. Services emit JSON log lines, each carrying a trace_id (correlation key), an optional parent_id pointing at the event that caused it, a timestamp, an event name, a severity, and the service that produced it. The tool groups the lines into logical traces, orders the events, detects anomalies (gaps, out-of-order timestamps, missing parents, dangling children), and computes per-trace and global statistics. Everything runs offline on exported logs, so the output must be deterministic and stable for identical input.
+
+---
+
+## 3. Objective
+
+Implement the correlator: group log entries by trace_id, order each trace's events by timestamp (ties by original log order), compute start/end times and duration, classify each trace as complete, incomplete or out_of_order with documented rules, emit warnings for gaps and orphaned references, and produce global statistics. Input order may be arbitrary; output ordering must be stable and documented.
+
+---
+
+## 4. Functional Requirements
+
+1. Accept logs with globally unique non-empty log_id, non-empty trace_id/event/service, optional parent_id, ISO-8601 timestamp, one of DEBUG/INFO/WARNING/ERROR/CRITICAL, and arbitrary JSON-compatible attributes.
+2. Group every input entry into exactly one trace by trace_id, including orphaned entries. trace_id and log_id are independent namespaces and may contain the same string.
+3. Sort each trace's events by UTC timestamp, using original input index for exact-time ties. Preserve each event's parent_id, attributes, trace_id, and required content fields while normalizing its timestamp.
+4. Return normalized start/end UTC timestamps and duration_ms between earliest/latest events, rounded to two decimals with half-up rounding.
+5. Use exhaustive status precedence: out_of_order if that trace's original input timestamps descend or an in-trace parent timestamp is later than its child's; otherwise incomplete if its root count is not exactly one or any parent is absent from that trace; otherwise complete. A root has omitted/null parent_id.
+6. Emit one gap warning for every adjacent pair of ordered events whose gap is strictly greater than max_gap_seconds, default 60, and one orphan warning for every orphaned entry. Exact gap equality has no warning; warnings do not override classification.
+7. Return one orphan summary for each event whose non-null parent_id is absent from its own trace, including references to a log in another trace. Such an entry stays in its trace as well as appearing in the orphan summary.
+8. Return traces sorted by trace_id and global counts of logs/traces/statuses, maximum trace size, orphan summaries, and emitted gap/orphan warnings. Status totals reconcile with total_traces.
+9. Reject duplicate log_id, self-parent references, malformed required fields/timestamps/options before producing results; empty logs return empty traces/orphans and zero statistics.
+
+---
+
+## 5. Non-Functional Requirements
+
+1. Identical input sequence yields identical output. Reordering that changes a trace's timestamp descent or equal-time event order may change its classification/order; arbitrary input-order invariance is not required.
+2. Timestamp parsing accepts common ISO-8601 date-time forms with optional fractional seconds and timezone offsets; naive timestamps are UTC. All emitted event/start/end timestamps use normalized UTC with exactly six fractional digits and Z suffix.
+3. Public APIs are type-annotated; no mutable cross-call state, filesystem/network, external service, or real clock.
+4. Preserve attributes without dropping null/boolean/container values.
+
+---
+
+## 6. Constraints
+
+The following constraints are mandatory:
+
+- Python >= 3.11; python-dateutil is the only allowed third-party dependency.
+- log_id and trace_id are independent non-empty string namespaces; equal strings across them are permitted.
+- parent_id is omitted/null or a non-empty log_id string; self-reference is malformed, while missing/cross-trace references are reportable orphan data.
+- Attributes may be any finite JSON-compatible value and are passed through unmodified; absent attributes defaults {}.
+- Structural call/log/options failures raise ValueError; correlation anomalies are returned classification/orphan/warning data.
+
+---
+
+## 7. Python Version and Dependencies
+
+### Python Version
+
+>=3.11
+
+### Allowed Libraries
+
+Standard library:
+
+- dataclasses
+- json
+- datetime
+- typing
+
+Third-party libraries:
+
+- python-dateutil
+
+### Forbidden Libraries
+
+- pandas
+- numpy
+- scipy
+- networkx
+- opentelemetry-api
+- jaeger-client
+- flask
+- fastapi
+- requests
+
+Use only the explicitly permitted implementation dependencies; test tooling is not an implementation dependency.
+
+---
+
+## 8. Public API Contract
+
+### Public API
+
+Package name: `logcorrelator`  
+Entry point: `logcorrelator.solve`
+
+The package exposes `solve(input_data: dict) -> dict`.
+
+The entry point accepts and returns JSON-compatible values. It must not read stdin, require a CLI, call sys.exit, or use an external service.
+
+### Input Contract
+
+The following is a contract illustration. Type markers describe fields; it is not an executable example unless explicitly labelled as one.
+
+```json
+{
+  "logs": [
+    {
+      "attributes": "JSON value (optional {})",
+      "event": "non-empty string",
+      "log_id": "unique non-empty string",
+      "parent_id": "non-empty string|null (optional)",
+      "service": "non-empty string",
+      "severity": "DEBUG|INFO|WARNING|ERROR|CRITICAL",
+      "timestamp": "ISO-8601 datetime string",
+      "trace_id": "non-empty string"
+    }
+  ],
+  "options": {
+    "max_gap_seconds": "positive finite number (optional 60)"
+  }
+}
+```
+
+### Output Contract
+
+The following describes the result structure. Only the explicitly labelled examples below are paired input/output examples.
+
+```json
+{
+  "orphans": [
+    {
+      "log_id": "orphan log id",
+      "parent_id": "referenced id"
+    }
+  ],
+  "stats": {
+    "complete": "integer",
+    "incomplete": "integer",
+    "max_trace_events": "integer",
+    "orphan_count": "integer",
+    "out_of_order": "integer",
+    "total_logs": "integer",
+    "total_traces": "integer",
+    "warning_count": "integer"
+  },
+  "traces": [
+    {
+      "duration_ms": "non-negative number rounded to 2 decimals",
+      "end_time": "normalized UTC string",
+      "event_count": "positive integer",
+      "events": [
+        {
+          "attributes": "original JSON value",
+          "event": "event string",
+          "log_id": "log id",
+          "parent_id": "string|null",
+          "service": "service string",
+          "severity": "severity string",
+          "timestamp": "normalized UTC string",
+          "trace_id": "trace id"
+        }
+      ],
+      "start_time": "normalized UTC string",
+      "status": "complete|incomplete|out_of_order",
+      "trace_id": "trace id",
+      "warnings": [
+        "gap or orphan warning string"
+      ]
+    }
+  ]
+}
+```
+
+### Contract Details
+
+1. input_schema and output_schema are structural descriptors, not literal inputs or paired execution results. Only examples contain executable input/output pairs.
+2. solve accepts one JSON-compatible dict and returns a JSON-compatible dict. Validate structural inputs before producing a result; reject non-finite numbers and reject booleans where a numeric or integer value is required.
+3. Required output fields are always present. Human-readable diagnostic messages need to explain the cause; their exact wording is not part of the contract unless explicitly specified.
+4. logs is required and may be empty; options defaults {} and max_gap_seconds defaults 60. parent_id omitted/null denotes a root; an empty parent string is invalid. Validate all input before returning correlation results.
+5. Timestamps denote UTC instants after offset conversion. Naive values mean UTC; invalid dates, non-string timestamps, and precision beyond six fractional digits are rejected rather than silently truncating sub-microsecond chronology. Emit YYYY-MM-DDTHH:MM:SS.ffffffZ for events/start/end, including trailing fractional zeros.
+6. Within each trace, original-order descent compares consecutive entries of that trace as supplied, ignoring interleaved other traces. Causal out_of_order also holds for a known same-trace parent later than the child, regardless of supplied ordering. out_of_order takes precedence even when root/orphan anomalies also exist.
+7. With no ordering anomaly, incomplete covers zero roots, multiple roots, and any absent/foreign-trace parent; complete requires exactly one root and every non-null parent present in that trace. This classification checks these declared criteria, not a separate graph-connectivity/cycle criterion; multi-entry parent cycles are not structural self-reference errors.
+8. Orphan membership is relative to the child's trace, not global id existence. Each orphan appears once in its own ordered trace and once as an auxiliary orphan summary; this overlap does not double-count total_logs. Sort orphan summaries by log_id then parent_id.
+9. events retain log_id, trace_id, parent_id (null when omitted), event, severity, service, and attributes ({} when omitted), with only timestamp normalized. Extra input fields are outside the event-output contract and need not be copied. Attributes themselves are never coerced or filtered.
+10. Each gap warning names the preceding/following log ids and explains the gap; each orphan warning names its child/parent ids and explains the missing same-trace parent. Exact prose is not an oracle. Within a trace, warnings contain gap entries in adjacent-pair chronological order followed by orphan entries sorted by child log_id. Root/status anomalies do not add separate warnings; warning_count includes every required gap and orphan warning.
+11. duration_ms is the exact non-negative UTC time difference in milliseconds rounded to two decimals using round-half-up, not binary bankers rounding. Single-event traces have identical start/end and duration 0.0. No empty trace object is produced.
+12. total_logs=len(logs); total_traces=len(traces); complete+incomplete+out_of_order=total_traces; max_trace_events is the maximum event_count or 0; orphan_count=len(orphans); warning_count is the sum of trace warning lengths. Empty input has every statistic 0.
+
+### Additional API Definitions
+
+```json
+{
+  "common_rules": [
+    "JSON-compatible values are null, booleans, finite numbers, strings, arrays, and objects with string keys. Runtime callables and non-finite numbers are not JSON values. Task-specific typed fields impose the additional restrictions described in this contract.",
+    "The contract illustrations use textual type markers. They are field descriptions, not paired runnable examples. Explicit examples and contract details define defaults, branches, and boundaries; implementation-specific choices are accepted only where this specification explicitly permits them.",
+    "Determinism compares ordered arrays and JSON values for equivalent task inputs and equivalent initial external state. If byte equality is required, compare UTF-8 JSON with sorted object keys, compact separators, unescaped Unicode, and finite numbers. Task-specific exceptions for secure random ciphertext and bundles remain in force.",
+    "Report objects require all documented fields. Additional report fields are allowed unless this task explicitly restricts an object to a fixed set of keys. This permission does not extend to objects or arrays required to retain, reconstruct, or return user data: those complete JSON values must match after only the transformations explicitly specified by the task, with array order preserved and booleans distinct from numbers. Keys of a semantic map are data governed by that map's task-specific definition, not optional report-wrapper fields."
+  ]
+}
+```
+
+### Error Behavior
+
+Malformed call-level input raises ValueError as listed below. Domain or item-level failures use the task-specific result/error policy; an edge case may be correctly handled by a specified rejection.
+
+- ValueError: invalid input/logs/options structure or missing/duplicate/empty required identifiers/fields
+- ValueError: invalid/self-referencing parent_id, timestamp/date/precision, or severity
+- ValueError: max_gap_seconds not a positive finite number
+
+### Paired Examples
+
+Each entry below supplies a complete input and its expected result, or the expected exception type.
+
+```json
+[
+  {
+    "input": {
+      "logs": [
+        {
+          "attributes": {
+            "note": null,
+            "ok": true
+          },
+          "event": "start",
+          "log_id": "l",
+          "service": "s",
+          "severity": "INFO",
+          "timestamp": "2024-01-01T00:00:00Z",
+          "trace_id": "t"
+        }
+      ]
+    },
+    "name": "one root with preserved attributes",
+    "output": {
+      "orphans": [],
+      "stats": {
+        "complete": 1,
+        "incomplete": 0,
+        "max_trace_events": 1,
+        "orphan_count": 0,
+        "out_of_order": 0,
+        "total_logs": 1,
+        "total_traces": 1,
+        "warning_count": 0
+      },
+      "traces": [
+        {
+          "duration_ms": 0.0,
+          "end_time": "2024-01-01T00:00:00.000000Z",
+          "event_count": 1,
+          "events": [
+            {
+              "attributes": {
+                "note": null,
+                "ok": true
+              },
+              "event": "start",
+              "log_id": "l",
+              "parent_id": null,
+              "service": "s",
+              "severity": "INFO",
+              "timestamp": "2024-01-01T00:00:00.000000Z",
+              "trace_id": "t"
+            }
+          ],
+          "start_time": "2024-01-01T00:00:00.000000Z",
+          "status": "complete",
+          "trace_id": "t",
+          "warnings": []
+        }
+      ]
+    }
+  }
+]
+```
+
+---
+
+## 9. Edge Cases
+
+Correctly handle each case according to its specified success, result-error, or exception policy:
+
+- Empty logs, one root, equal-time input ties, and interleaved traces.
+- Zero/multiple roots, missing/foreign-trace parents, and overlapping ordering/incompleteness anomalies.
+- Child earlier than parent despite sorted input; original trace-input descent despite valid causality.
+- Gap equality/just-above threshold, UTC offsets/naive dates, and half-up millisecond rounding.
+- Equal log/trace namespace strings, null/boolean/container attributes, and multi-entry parent cycles under the declared classification.
+
+---
+
+## 10. Performance Requirements
+
+- Target the frozen 200,000-entry workload in a few seconds under the common performance protocol.
+- Grouping/validation work is near-linear; event sorting may require O(N log N), and per-trace gaps/parent checks must not rescan unrelated traces.
+- Auxiliary id/trace/order state grows with entry/trace counts and is measured separately from supplied logs and returned event/orphan reports.
+
+### Measurement Protocol
+
+1. Reference environment: Intel Core Ultra 9 185H, 32 GB RAM as reported, Python 3.13.6. Run one benchmark process at a time; record power mode, OS, dependency versions, and background CPU load. Numeric timing limits apply to this environment, not an unspecified faster or slower machine.
+2. For an explicitly defined workload, prepare identical fresh inputs and filesystem fixtures outside timing, perform one warm-up and five measured runs, and compare the median wall-clock time of the specified operation with its limit. Module import, dependency installation, fixture generation, and JSON serialization outside solve are excluded from solve timing; processing and construction of the returned value are included. A separately stated serialization or other operation target measures that named operation instead. Mutating workloads use fresh equivalent fixtures for every run.
+3. A quantitative pass/fail workload must fix record sizes, candidate counts, graph shape, seeds, and queried operations in addition to the headline count. If these are not specified, the headline is a scale target and complexity check, not a quantitative rejection criterion. Do not substitute an undisclosed adversarial workload for a stated benign workload.
+4. Where the text says 'few seconds' without a number, the scale target is 5 seconds under this protocol. Phrases such as 'reasonable memory', 'few minutes', or an unspecified 'documented budget' are qualitative targets until a concrete workload and numeric limit are specified; they cannot alone cause a quantitative pass/fail decision.
+5. Auxiliary working memory excludes the caller's already-materialized input and final result-only storage, but includes indexes, deduplication/aggregation state, caches, and temporary buffers created by the implementation. Working state remains counted even if later returned in a checkpoint or result. Report total process peak separately. A chunk limit bounds transient record buffers; required persistent indexes and group/dedup state must be accounted for separately. An explicitly scoped task-specific numeric limit applies to its stated component.
+6. Timing variation does not affect functional correctness. A cold/warm speed comparison uses equivalent fixtures and medians under this protocol, not a demand that every individual repeated call be faster. Performance targets in this revision are specification targets and do not assert that this revision has empirically calibrated an implementation.
+
+---
+
+## 11. Architecture Requirements
+
+- Parsing/validation of a single log entry must be separable from grouping and trace classification.
+- The status classification rules must be a documented, self-contained module.
+
+---
+
+## 12. Repository Structure
+
+```text
+project/
+├── pyproject.toml
+├── README.md
+├── src/
+│   └── logcorrelator/
+│       └── __init__.py
+└── tests/
+```
+
+Mandatory files:
+
+- pyproject.toml
+- README.md
+- src/logcorrelator/__init__.py
+- src/logcorrelator/entry.py
+- src/logcorrelator/group.py
+- src/logcorrelator/classify.py
+- src/logcorrelator/stats.py
+- src/logcorrelator/errors.py
+- tests/test_grouping.py
+- tests/test_classify.py
+- tests/test_gaps.py
+- tests/test_errors.py
+
+Mandatory directories:
+
+- src/logcorrelator
+- tests
+
+---
+
+## 13. Acceptance Criteria
+
+1. All nine functional requirements implement complete event coverage, stable ordering, exhaustive classification, and exact precedence.
+2. Every input event appears once in its trace; orphan summaries are additional references and include cross-trace parents.
+3. Original-order and causal ordering anomalies produce out_of_order even when incompleteness also applies.
+4. Event attributes/parent/trace fields survive and all timestamps use the fixed UTC format.
+5. Gap warnings use strict threshold comparison and every orphan has one additional warning; duration uses half-up rounding and all counts reconcile.
+6. Duplicate/self-parent/malformed input errors raise ValueError; valid anomalies are returned data.
+7. Identical sequences reproduce results without claiming arbitrary event-permutation invariance or sorted-output reclassification invariance.
+8. The frozen workload meets its target; no network/filesystem/clock/global state and APIs are documented/type-annotated.
+
+---
+
+## 14. Testing Requirements
+
+### Functional
+
+- Trace grouping, original tie order, causal/original ordering classification, root/orphan precedence, preserved fields, warnings and stats.
+
+### Boundary
+
+- Empty/single/multiple roots, cross-trace parents, equal times, exact gap threshold, timezone offsets, and rounding ties.
+
+### Error Handling
+
+- Duplicate/empty ids, self-parent, malformed timestamp/precision/severity/event/service/options.
+
+### Properties and Invariants
+
+- Every event appears exactly once in traces; orphan summaries overlap without double-counting.
+- Status/count reconciliation and identical-sequence determinism; no sorted-output classification invariance.
+
+### Public Test Targets
+
+- Grouping, complete/incomplete/out_of_order, gap threshold, orphan overlap, preserved attributes, and duplicate-id failure.
+
+---
+
+## 15. Implementation Notes
+
+- No algorithm, data structure, or internal design is prescribed; only observable behavior is specified.
+- How grouping and classification are implemented is intentionally left unspecified.
+- The evaluator should test observable behavior rather than internal implementation details.
+
+---
+
+## Implementation Instructions
+
+Implement the complete project from scratch.
+
+Do not provide a partial implementation.
+
+Do not leave TODOs, placeholders, stubs, or unimplemented functions.
+
+Follow the specified public API exactly.
+
+Follow all functional requirements.
+
+Follow all constraints.
+
+Use only the explicitly permitted dependencies.
+
+Handle the specified edge cases.
+
+Respect the specified performance requirements.
+
+Respect the specified architectural requirements.
+
+Create the required repository structure.
+
+The implementation must be executable in the target Python environment.
+
+Before considering the task complete:
+
+1. Inspect the repository structure.
+2. Implement all required components.
+3. Verify that the required public API can be imported.
+4. Verify that the implementation follows the specified input/output contract.
+5. Check important edge cases.
+6. Run appropriate local validation or tests if available.
+7. Fix any discovered implementation problems.
+8. Ensure that no required functionality remains incomplete.
+
+Do not modify the public API unless the task specification explicitly requires such a change.
+
+Do not introduce dependencies outside the allowed dependency list.
+
+Do not hard-code outputs for particular examples.
+
+Do not implement only the easiest subset of the requirements.
+
+The final implementation should be a complete, maintainable, and executable solution to the task described above.

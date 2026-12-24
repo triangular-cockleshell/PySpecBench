@@ -1,0 +1,1734 @@
+{
+  "FR-01": [
+    {
+      "name": "yaml_definitions_equivalent",
+      "input": {
+        "definitions": "dark_mode:\n  enabled: true\n  default: false\n  rules:\n    - id: r1\n      conditions:\n        - attr: user_id\n          op: gt\n          value: 1000\n      value: true\n",
+        "contexts": [
+          {
+            "user_id": 2000,
+            "env": "prod"
+          }
+        ],
+        "fallback": false
+      },
+      "note": "Check output order and the semantics of the returned fields."
+    },
+    {
+      "name": "nested_yaml_duplicate_fields",
+      "input": {
+        "definitions": "f:\n  enabled: true\n  enabled: false\n  default: false\n",
+        "contexts": []
+      },
+      "expect_error": true
+    }
+  ],
+  "FR-02": [
+    {
+      "name": "disabled_rule_schema_still_validated",
+      "input": {
+        "definitions": {
+          "f": {
+            "enabled": false,
+            "default": false,
+            "rules": [
+              {
+                "id": "r",
+                "value": true,
+                "conditions": {
+                  "attr": "x",
+                  "op": "unknown",
+                  "value": 1
+                }
+              }
+            ]
+          }
+        },
+        "contexts": []
+      },
+      "expect_error": true,
+      "error_contains": [
+        "f"
+      ]
+    },
+    {
+      "name": "unknown_definition_field",
+      "input": {
+        "definitions": {
+          "f": {
+            "enabled": true,
+            "default": false,
+            "extra": 1
+          }
+        },
+        "contexts": []
+      },
+      "expect_error": true,
+      "error_contains": [
+        "f"
+      ]
+    },
+    {
+      "name": "numeric_rule_value_boolean",
+      "input": {
+        "definitions": {
+          "f": {
+            "enabled": false,
+            "default": false,
+            "rules": [
+              {
+                "id": "r",
+                "value": true,
+                "conditions": {
+                  "attr": "x",
+                  "op": "lt",
+                  "value": true
+                }
+              }
+            ]
+          }
+        },
+        "contexts": []
+      },
+      "expect_error": true,
+      "note": "Check condition validation and lazy evaluation with an otherwise complete configuration."
+    },
+    {
+      "name": "contains_rule_value_array",
+      "input": {
+        "definitions": {
+          "f": {
+            "enabled": false,
+            "default": false,
+            "rules": [
+              {
+                "id": "r",
+                "value": true,
+                "conditions": {
+                  "attr": "x",
+                  "op": "contains",
+                  "value": [
+                    "a"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "contexts": []
+      },
+      "expect_error": true,
+      "note": "Check condition validation and lazy evaluation with an otherwise complete configuration."
+    },
+    {
+      "name": "date_rule_basic_not_iso",
+      "input": {
+        "definitions": {
+          "f": {
+            "enabled": false,
+            "default": false,
+            "rules": [
+              {
+                "id": "r",
+                "value": true,
+                "conditions": {
+                  "attr": "x",
+                  "op": "in_date_range",
+                  "value": [
+                    "20260101",
+                    "2026-12-31"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "contexts": []
+      },
+      "expect_error": true,
+      "note": "Check condition validation and lazy evaluation with an otherwise complete configuration."
+    },
+    {
+      "name": "date_rule_invalid_calendar",
+      "input": {
+        "definitions": {
+          "f": {
+            "enabled": false,
+            "default": false,
+            "rules": [
+              {
+                "id": "r",
+                "value": true,
+                "conditions": {
+                  "attr": "x",
+                  "op": "in_date_range",
+                  "value": [
+                    "2026-02-30",
+                    "2026-12-31"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "contexts": []
+      },
+      "expect_error": true,
+      "note": "Check condition validation and lazy evaluation with an otherwise complete configuration."
+    }
+  ],
+  "FR-03": [
+    {
+      "name": "flags_0",
+      "input": {
+        "definitions": {
+          "a": {
+            "enabled": true,
+            "default": false
+          },
+          "b": {
+            "enabled": false,
+            "default": true
+          },
+          "c": {
+            "enabled": false,
+            "default": false,
+            "rules": [
+              {
+                "id": "r",
+                "value": true,
+                "conditions": []
+              }
+            ]
+          }
+        },
+        "contexts": [
+          {}
+        ]
+      }
+    }
+  ],
+  "FR-04": [
+    {
+      "name": "flags_0",
+      "input": {
+        "definitions": {
+          "f": {
+            "enabled": true,
+            "default": false,
+            "rules": [
+              {
+                "id": "first",
+                "value": false,
+                "conditions": []
+              },
+              {
+                "id": "later",
+                "value": true,
+                "conditions": {
+                  "attr": "x",
+                  "op": "gt",
+                  "value": 1
+                }
+              }
+            ]
+          }
+        },
+        "contexts": [
+          {
+            "x": "wrong-type"
+          }
+        ]
+      }
+    }
+  ],
+  "FR-05": [
+    {
+      "name": "flags_0",
+      "input": {
+        "definitions": {
+          "f": {
+            "enabled": true,
+            "default": false,
+            "rules": [
+              {
+                "id": "r",
+                "value": true,
+                "conditions": {
+                  "attr": "x",
+                  "op": "eq",
+                  "value": 1
+                }
+              }
+            ]
+          }
+        },
+        "contexts": [
+          {
+            "x": true
+          },
+          {
+            "x": 1.0
+          },
+          {
+            "x": null
+          },
+          {}
+        ]
+      }
+    },
+    {
+      "name": "date_range_inclusion",
+      "input": {
+        "definitions": {
+          "seasonal": {
+            "enabled": true,
+            "default": false,
+            "rules": [
+              {
+                "id": "r1",
+                "conditions": [
+                  {
+                    "attr": "joined",
+                    "op": "in_date_range",
+                    "value": [
+                      "2026-01-01",
+                      "2026-12-31"
+                    ]
+                  }
+                ],
+                "value": true
+              }
+            ]
+          }
+        },
+        "contexts": [
+          {
+            "joined": "2026-06-15"
+          },
+          {
+            "joined": "2025-12-31"
+          }
+        ],
+        "fallback": false
+      },
+      "note": "Check output order and the semantics of the returned fields."
+    },
+    {
+      "name": "contains_operator",
+      "input": {
+        "definitions": {
+          "corp": {
+            "enabled": true,
+            "default": false,
+            "rules": [
+              {
+                "id": "r1",
+                "conditions": [
+                  {
+                    "attr": "email",
+                    "op": "contains",
+                    "value": "@corp.com"
+                  }
+                ],
+                "value": true
+              }
+            ]
+          }
+        },
+        "contexts": [
+          {
+            "email": "alice@corp.com"
+          },
+          {
+            "email": "bob@other.org"
+          }
+        ],
+        "fallback": false
+      },
+      "note": "Check output order and the semantics of the returned fields."
+    },
+    {
+      "name": "evaluated_lt_boolean",
+      "input": {
+        "definitions": {
+          "f": {
+            "enabled": true,
+            "default": false,
+            "rules": [
+              {
+                "id": "r",
+                "value": true,
+                "conditions": {
+                  "attr": "x",
+                  "op": "lt",
+                  "value": 0
+                }
+              }
+            ]
+          }
+        },
+        "contexts": [
+          {
+            "x": true
+          }
+        ]
+      },
+      "expect_error": true
+    },
+    {
+      "name": "evaluated_lt_null",
+      "input": {
+        "definitions": {
+          "f": {
+            "enabled": true,
+            "default": false,
+            "rules": [
+              {
+                "id": "r",
+                "value": true,
+                "conditions": {
+                  "attr": "x",
+                  "op": "lt",
+                  "value": 0
+                }
+              }
+            ]
+          }
+        },
+        "contexts": [
+          {
+            "x": null
+          }
+        ]
+      },
+      "expect_error": true
+    },
+    {
+      "name": "evaluated_lt_string",
+      "input": {
+        "definitions": {
+          "f": {
+            "enabled": true,
+            "default": false,
+            "rules": [
+              {
+                "id": "r",
+                "value": true,
+                "conditions": {
+                  "attr": "x",
+                  "op": "lt",
+                  "value": 0
+                }
+              }
+            ]
+          }
+        },
+        "contexts": [
+          {
+            "x": "1"
+          }
+        ]
+      },
+      "expect_error": true
+    },
+    {
+      "name": "evaluated_lt_array",
+      "input": {
+        "definitions": {
+          "f": {
+            "enabled": true,
+            "default": false,
+            "rules": [
+              {
+                "id": "r",
+                "value": true,
+                "conditions": {
+                  "attr": "x",
+                  "op": "lt",
+                  "value": 0
+                }
+              }
+            ]
+          }
+        },
+        "contexts": [
+          {
+            "x": [
+              1
+            ]
+          }
+        ]
+      },
+      "expect_error": true
+    },
+    {
+      "name": "evaluated_lt_object",
+      "input": {
+        "definitions": {
+          "f": {
+            "enabled": true,
+            "default": false,
+            "rules": [
+              {
+                "id": "r",
+                "value": true,
+                "conditions": {
+                  "attr": "x",
+                  "op": "lt",
+                  "value": 0
+                }
+              }
+            ]
+          }
+        },
+        "contexts": [
+          {
+            "x": {
+              "x": 1
+            }
+          }
+        ]
+      },
+      "expect_error": true
+    },
+    {
+      "name": "evaluated_le_boolean",
+      "input": {
+        "definitions": {
+          "f": {
+            "enabled": true,
+            "default": false,
+            "rules": [
+              {
+                "id": "r",
+                "value": true,
+                "conditions": {
+                  "attr": "x",
+                  "op": "le",
+                  "value": 0
+                }
+              }
+            ]
+          }
+        },
+        "contexts": [
+          {
+            "x": true
+          }
+        ]
+      },
+      "expect_error": true
+    },
+    {
+      "name": "evaluated_le_null",
+      "input": {
+        "definitions": {
+          "f": {
+            "enabled": true,
+            "default": false,
+            "rules": [
+              {
+                "id": "r",
+                "value": true,
+                "conditions": {
+                  "attr": "x",
+                  "op": "le",
+                  "value": 0
+                }
+              }
+            ]
+          }
+        },
+        "contexts": [
+          {
+            "x": null
+          }
+        ]
+      },
+      "expect_error": true
+    },
+    {
+      "name": "evaluated_le_string",
+      "input": {
+        "definitions": {
+          "f": {
+            "enabled": true,
+            "default": false,
+            "rules": [
+              {
+                "id": "r",
+                "value": true,
+                "conditions": {
+                  "attr": "x",
+                  "op": "le",
+                  "value": 0
+                }
+              }
+            ]
+          }
+        },
+        "contexts": [
+          {
+            "x": "1"
+          }
+        ]
+      },
+      "expect_error": true
+    },
+    {
+      "name": "evaluated_le_array",
+      "input": {
+        "definitions": {
+          "f": {
+            "enabled": true,
+            "default": false,
+            "rules": [
+              {
+                "id": "r",
+                "value": true,
+                "conditions": {
+                  "attr": "x",
+                  "op": "le",
+                  "value": 0
+                }
+              }
+            ]
+          }
+        },
+        "contexts": [
+          {
+            "x": [
+              1
+            ]
+          }
+        ]
+      },
+      "expect_error": true
+    },
+    {
+      "name": "evaluated_le_object",
+      "input": {
+        "definitions": {
+          "f": {
+            "enabled": true,
+            "default": false,
+            "rules": [
+              {
+                "id": "r",
+                "value": true,
+                "conditions": {
+                  "attr": "x",
+                  "op": "le",
+                  "value": 0
+                }
+              }
+            ]
+          }
+        },
+        "contexts": [
+          {
+            "x": {
+              "x": 1
+            }
+          }
+        ]
+      },
+      "expect_error": true
+    },
+    {
+      "name": "evaluated_gt_boolean",
+      "input": {
+        "definitions": {
+          "f": {
+            "enabled": true,
+            "default": false,
+            "rules": [
+              {
+                "id": "r",
+                "value": true,
+                "conditions": {
+                  "attr": "x",
+                  "op": "gt",
+                  "value": 0
+                }
+              }
+            ]
+          }
+        },
+        "contexts": [
+          {
+            "x": true
+          }
+        ]
+      },
+      "expect_error": true
+    },
+    {
+      "name": "evaluated_gt_null",
+      "input": {
+        "definitions": {
+          "f": {
+            "enabled": true,
+            "default": false,
+            "rules": [
+              {
+                "id": "r",
+                "value": true,
+                "conditions": {
+                  "attr": "x",
+                  "op": "gt",
+                  "value": 0
+                }
+              }
+            ]
+          }
+        },
+        "contexts": [
+          {
+            "x": null
+          }
+        ]
+      },
+      "expect_error": true
+    },
+    {
+      "name": "evaluated_gt_string",
+      "input": {
+        "definitions": {
+          "f": {
+            "enabled": true,
+            "default": false,
+            "rules": [
+              {
+                "id": "r",
+                "value": true,
+                "conditions": {
+                  "attr": "x",
+                  "op": "gt",
+                  "value": 0
+                }
+              }
+            ]
+          }
+        },
+        "contexts": [
+          {
+            "x": "1"
+          }
+        ]
+      },
+      "expect_error": true
+    },
+    {
+      "name": "evaluated_gt_array",
+      "input": {
+        "definitions": {
+          "f": {
+            "enabled": true,
+            "default": false,
+            "rules": [
+              {
+                "id": "r",
+                "value": true,
+                "conditions": {
+                  "attr": "x",
+                  "op": "gt",
+                  "value": 0
+                }
+              }
+            ]
+          }
+        },
+        "contexts": [
+          {
+            "x": [
+              1
+            ]
+          }
+        ]
+      },
+      "expect_error": true
+    },
+    {
+      "name": "evaluated_gt_object",
+      "input": {
+        "definitions": {
+          "f": {
+            "enabled": true,
+            "default": false,
+            "rules": [
+              {
+                "id": "r",
+                "value": true,
+                "conditions": {
+                  "attr": "x",
+                  "op": "gt",
+                  "value": 0
+                }
+              }
+            ]
+          }
+        },
+        "contexts": [
+          {
+            "x": {
+              "x": 1
+            }
+          }
+        ]
+      },
+      "expect_error": true
+    },
+    {
+      "name": "evaluated_ge_boolean",
+      "input": {
+        "definitions": {
+          "f": {
+            "enabled": true,
+            "default": false,
+            "rules": [
+              {
+                "id": "r",
+                "value": true,
+                "conditions": {
+                  "attr": "x",
+                  "op": "ge",
+                  "value": 0
+                }
+              }
+            ]
+          }
+        },
+        "contexts": [
+          {
+            "x": true
+          }
+        ]
+      },
+      "expect_error": true
+    },
+    {
+      "name": "evaluated_ge_null",
+      "input": {
+        "definitions": {
+          "f": {
+            "enabled": true,
+            "default": false,
+            "rules": [
+              {
+                "id": "r",
+                "value": true,
+                "conditions": {
+                  "attr": "x",
+                  "op": "ge",
+                  "value": 0
+                }
+              }
+            ]
+          }
+        },
+        "contexts": [
+          {
+            "x": null
+          }
+        ]
+      },
+      "expect_error": true
+    },
+    {
+      "name": "evaluated_ge_string",
+      "input": {
+        "definitions": {
+          "f": {
+            "enabled": true,
+            "default": false,
+            "rules": [
+              {
+                "id": "r",
+                "value": true,
+                "conditions": {
+                  "attr": "x",
+                  "op": "ge",
+                  "value": 0
+                }
+              }
+            ]
+          }
+        },
+        "contexts": [
+          {
+            "x": "1"
+          }
+        ]
+      },
+      "expect_error": true
+    },
+    {
+      "name": "evaluated_ge_array",
+      "input": {
+        "definitions": {
+          "f": {
+            "enabled": true,
+            "default": false,
+            "rules": [
+              {
+                "id": "r",
+                "value": true,
+                "conditions": {
+                  "attr": "x",
+                  "op": "ge",
+                  "value": 0
+                }
+              }
+            ]
+          }
+        },
+        "contexts": [
+          {
+            "x": [
+              1
+            ]
+          }
+        ]
+      },
+      "expect_error": true
+    },
+    {
+      "name": "evaluated_ge_object",
+      "input": {
+        "definitions": {
+          "f": {
+            "enabled": true,
+            "default": false,
+            "rules": [
+              {
+                "id": "r",
+                "value": true,
+                "conditions": {
+                  "attr": "x",
+                  "op": "ge",
+                  "value": 0
+                }
+              }
+            ]
+          }
+        },
+        "contexts": [
+          {
+            "x": {
+              "x": 1
+            }
+          }
+        ]
+      },
+      "expect_error": true
+    },
+    {
+      "name": "evaluated_contains_array",
+      "input": {
+        "definitions": {
+          "f": {
+            "enabled": true,
+            "default": false,
+            "rules": [
+              {
+                "id": "r",
+                "value": true,
+                "conditions": {
+                  "attr": "x",
+                  "op": "contains",
+                  "value": "@corp.com"
+                }
+              }
+            ]
+          }
+        },
+        "contexts": [
+          {
+            "x": [
+              "@corp.com"
+            ]
+          }
+        ]
+      },
+      "expect_error": true
+    },
+    {
+      "name": "evaluated_contains_boolean",
+      "input": {
+        "definitions": {
+          "f": {
+            "enabled": true,
+            "default": false,
+            "rules": [
+              {
+                "id": "r",
+                "value": true,
+                "conditions": {
+                  "attr": "x",
+                  "op": "contains",
+                  "value": "@corp.com"
+                }
+              }
+            ]
+          }
+        },
+        "contexts": [
+          {
+            "x": true
+          }
+        ]
+      },
+      "expect_error": true
+    },
+    {
+      "name": "evaluated_contains_number",
+      "input": {
+        "definitions": {
+          "f": {
+            "enabled": true,
+            "default": false,
+            "rules": [
+              {
+                "id": "r",
+                "value": true,
+                "conditions": {
+                  "attr": "x",
+                  "op": "contains",
+                  "value": "@corp.com"
+                }
+              }
+            ]
+          }
+        },
+        "contexts": [
+          {
+            "x": 1
+          }
+        ]
+      },
+      "expect_error": true
+    },
+    {
+      "name": "evaluated_contains_null",
+      "input": {
+        "definitions": {
+          "f": {
+            "enabled": true,
+            "default": false,
+            "rules": [
+              {
+                "id": "r",
+                "value": true,
+                "conditions": {
+                  "attr": "x",
+                  "op": "contains",
+                  "value": "@corp.com"
+                }
+              }
+            ]
+          }
+        },
+        "contexts": [
+          {
+            "x": null
+          }
+        ]
+      },
+      "expect_error": true
+    },
+    {
+      "name": "evaluated_contains_object",
+      "input": {
+        "definitions": {
+          "f": {
+            "enabled": true,
+            "default": false,
+            "rules": [
+              {
+                "id": "r",
+                "value": true,
+                "conditions": {
+                  "attr": "x",
+                  "op": "contains",
+                  "value": "@corp.com"
+                }
+              }
+            ]
+          }
+        },
+        "contexts": [
+          {
+            "x": {
+              "x": "@corp.com"
+            }
+          }
+        ]
+      },
+      "expect_error": true
+    },
+    {
+      "name": "evaluated_date_basic",
+      "input": {
+        "definitions": {
+          "f": {
+            "enabled": true,
+            "default": false,
+            "rules": [
+              {
+                "id": "r",
+                "value": true,
+                "conditions": {
+                  "attr": "x",
+                  "op": "in_date_range",
+                  "value": [
+                    "2026-01-01",
+                    "2026-12-31"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "contexts": [
+          {
+            "x": "20260101"
+          }
+        ]
+      },
+      "expect_error": true
+    },
+    {
+      "name": "evaluated_date_week",
+      "input": {
+        "definitions": {
+          "f": {
+            "enabled": true,
+            "default": false,
+            "rules": [
+              {
+                "id": "r",
+                "value": true,
+                "conditions": {
+                  "attr": "x",
+                  "op": "in_date_range",
+                  "value": [
+                    "2026-01-01",
+                    "2026-12-31"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "contexts": [
+          {
+            "x": "2026-W01-1"
+          }
+        ]
+      },
+      "expect_error": true
+    },
+    {
+      "name": "evaluated_date_invalid_calendar",
+      "input": {
+        "definitions": {
+          "f": {
+            "enabled": true,
+            "default": false,
+            "rules": [
+              {
+                "id": "r",
+                "value": true,
+                "conditions": {
+                  "attr": "x",
+                  "op": "in_date_range",
+                  "value": [
+                    "2026-01-01",
+                    "2026-12-31"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "contexts": [
+          {
+            "x": "2026-02-30"
+          }
+        ]
+      },
+      "expect_error": true
+    },
+    {
+      "name": "evaluated_date_unpad",
+      "input": {
+        "definitions": {
+          "f": {
+            "enabled": true,
+            "default": false,
+            "rules": [
+              {
+                "id": "r",
+                "value": true,
+                "conditions": {
+                  "attr": "x",
+                  "op": "in_date_range",
+                  "value": [
+                    "2026-01-01",
+                    "2026-12-31"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "contexts": [
+          {
+            "x": "2026-1-1"
+          }
+        ]
+      },
+      "expect_error": true
+    },
+    {
+      "name": "evaluated_date_whitespace",
+      "input": {
+        "definitions": {
+          "f": {
+            "enabled": true,
+            "default": false,
+            "rules": [
+              {
+                "id": "r",
+                "value": true,
+                "conditions": {
+                  "attr": "x",
+                  "op": "in_date_range",
+                  "value": [
+                    "2026-01-01",
+                    "2026-12-31"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "contexts": [
+          {
+            "x": " 2026-01-01"
+          }
+        ]
+      },
+      "expect_error": true
+    },
+    {
+      "name": "evaluated_date_null",
+      "input": {
+        "definitions": {
+          "f": {
+            "enabled": true,
+            "default": false,
+            "rules": [
+              {
+                "id": "r",
+                "value": true,
+                "conditions": {
+                  "attr": "x",
+                  "op": "in_date_range",
+                  "value": [
+                    "2026-01-01",
+                    "2026-12-31"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "contexts": [
+          {
+            "x": null
+          }
+        ]
+      },
+      "expect_error": true
+    },
+    {
+      "name": "evaluated_date_integer",
+      "input": {
+        "definitions": {
+          "f": {
+            "enabled": true,
+            "default": false,
+            "rules": [
+              {
+                "id": "r",
+                "value": true,
+                "conditions": {
+                  "attr": "x",
+                  "op": "in_date_range",
+                  "value": [
+                    "2026-01-01",
+                    "2026-12-31"
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "contexts": [
+          {
+            "x": 20260101
+          }
+        ]
+      },
+      "expect_error": true
+    },
+    {
+      "name": "arbitrary_precision_numeric_condition",
+      "input": {
+        "definitions": {
+          "f": {
+            "enabled": true,
+            "default": false,
+            "rules": [
+              {
+                "id": "r",
+                "value": true,
+                "conditions": {
+                  "attr": "n",
+                  "op": "gt",
+                  "value": 10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+                }
+              }
+            ]
+          }
+        },
+        "contexts": [
+          {
+            "n": 10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001
+          },
+          {
+            "n": 10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+          },
+          {
+            "n": 9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999
+          }
+        ]
+      }
+    }
+  ],
+  "FR-06": [
+    {
+      "name": "flags_0",
+      "input": {
+        "definitions": {
+          "f": {
+            "enabled": true,
+            "default": false,
+            "rules": [
+              {
+                "id": "r",
+                "value": true,
+                "conditions": {
+                  "or": [
+                    {
+                      "and": []
+                    },
+                    {
+                      "attr": "x",
+                      "op": "gt",
+                      "value": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "contexts": [
+          {
+            "x": "wrong-type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "flags_1",
+      "input": {
+        "definitions": {
+          "f": {
+            "enabled": true,
+            "default": true,
+            "rules": [
+              {
+                "id": "r",
+                "value": true,
+                "conditions": {
+                  "and": [
+                    {
+                      "or": []
+                    },
+                    {
+                      "attr": "x",
+                      "op": "gt",
+                      "value": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "contexts": [
+          {
+            "x": "wrong-type"
+          }
+        ]
+      }
+    },
+    {
+      "name": "date_type_short_circuit_not_evaluated",
+      "input": {
+        "definitions": {
+          "f": {
+            "enabled": true,
+            "default": false,
+            "rules": [
+              {
+                "id": "r",
+                "value": true,
+                "conditions": {
+                  "or": [
+                    {
+                      "and": []
+                    },
+                    {
+                      "attr": "x",
+                      "op": "in_date_range",
+                      "value": [
+                        "2026-01-01",
+                        "2026-12-31"
+                      ]
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "contexts": [
+          {
+            "x": "20260101"
+          }
+        ]
+      },
+      "note": "Check condition validation and lazy evaluation with an otherwise complete configuration."
+    }
+  ],
+  "FR-07": [
+    {
+      "name": "flags_0",
+      "input": {
+        "definitions": {
+          "界": {
+            "enabled": true,
+            "default": false,
+            "rules": [
+              {
+                "id": "r",
+                "value": true,
+                "conditions": [],
+                "rollout_percentage": 50,
+                "key_attribute": "key"
+              }
+            ]
+          }
+        },
+        "contexts": [
+          {
+            "key": null
+          },
+          {
+            "key": 1
+          },
+          {
+            "key": 1.0
+          },
+          {
+            "key": {
+              "界": [
+                "二",
+                true
+              ]
+            }
+          },
+          {}
+        ]
+      }
+    },
+    {
+      "name": "flags_1",
+      "input": {
+        "definitions": {
+          "f": {
+            "enabled": true,
+            "default": false,
+            "rules": [
+              {
+                "id": "r",
+                "value": true,
+                "conditions": [],
+                "rollout_percentage": 100
+              }
+            ]
+          }
+        },
+        "contexts": [
+          {},
+          {
+            "user_id": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "rollout_percentage_zero",
+      "input": {
+        "definitions": {
+          "f": {
+            "enabled": true,
+            "default": false,
+            "rules": [
+              {
+                "id": "r1",
+                "conditions": [],
+                "value": true,
+                "rollout_percentage": 0
+              }
+            ]
+          }
+        },
+        "contexts": [
+          {
+            "user_id": 1
+          },
+          {
+            "user_id": 2
+          }
+        ],
+        "fallback": false
+      },
+      "note": "Check output order and the semantics of the returned fields."
+    },
+    {
+      "name": "exact_decimal_gate_boundary_below",
+      "input": {
+        "definitions": {
+          "boundary": {
+            "enabled": true,
+            "default": false,
+            "rules": [
+              {
+                "id": "r",
+                "value": true,
+                "conditions": [],
+                "rollout_percentage": 54.51235277247912,
+                "key_attribute": "key"
+              }
+            ]
+          }
+        },
+        "contexts": [
+          {
+            "key": {
+              "界": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "exact_decimal_gate_boundary_rounded",
+      "input": {
+        "definitions": {
+          "boundary": {
+            "enabled": true,
+            "default": false,
+            "rules": [
+              {
+                "id": "r",
+                "value": true,
+                "conditions": [],
+                "rollout_percentage": 54.512352772479126,
+                "key_attribute": "key"
+              }
+            ]
+          }
+        },
+        "contexts": [
+          {
+            "key": {
+              "界": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "exact_decimal_gate_boundary_above",
+      "input": {
+        "definitions": {
+          "boundary": {
+            "enabled": true,
+            "default": false,
+            "rules": [
+              {
+                "id": "r",
+                "value": true,
+                "conditions": [],
+                "rollout_percentage": 54.51235277247913,
+                "key_attribute": "key"
+              }
+            ]
+          }
+        },
+        "contexts": [
+          {
+            "key": {
+              "界": 1
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "FR-08": [
+    {
+      "name": "flags_0",
+      "input": {
+        "definitions": {
+          "f": {
+            "enabled": true,
+            "default": true,
+            "rules": [
+              {
+                "id": "r",
+                "value": true,
+                "conditions": {
+                  "attr": "absent",
+                  "op": "ne",
+                  "value": 3
+                }
+              }
+            ]
+          }
+        },
+        "contexts": [
+          {}
+        ],
+        "requested_flags": [
+          "missing",
+          "f",
+          "missing"
+        ],
+        "fallback": true
+      }
+    }
+  ],
+  "FR-09": [
+    {
+      "name": "flags_0",
+      "input": {
+        "definitions": {
+          "a": {
+            "enabled": true,
+            "default": false
+          },
+          "z": {
+            "enabled": false,
+            "default": false
+          }
+        },
+        "contexts": [
+          {
+            "界": "✓",
+            "n": 1.0
+          },
+          {}
+        ],
+        "requested_flags": [
+          "z",
+          "missing",
+          "a",
+          "z"
+        ]
+      }
+    },
+    {
+      "name": "flags_1",
+      "input": {
+        "definitions": {
+          "f": {
+            "enabled": true,
+            "default": false
+          }
+        },
+        "contexts": [
+          {}
+        ],
+        "emit_audit": false
+      }
+    }
+  ],
+  "FR-10": [
+    {
+      "name": "duplicate_outer_yaml_keys",
+      "input": {
+        "definitions": "f: {enabled: true, default: false}\nf: {enabled: false, default: true}\n",
+        "contexts": []
+      },
+      "expect_error": true
+    },
+    {
+      "name": "inner_name_must_match",
+      "input": {
+        "definitions": {
+          "outer": {
+            "enabled": true,
+            "default": false,
+            "name": "inner"
+          }
+        },
+        "contexts": []
+      },
+      "expect_error": true
+    },
+    {
+      "name": "duplicate_rule_ids",
+      "input": {
+        "definitions": {
+          "f": {
+            "enabled": true,
+            "default": false,
+            "rules": [
+              {
+                "id": "dup",
+                "value": true,
+                "conditions": []
+              },
+              {
+                "id": "dup",
+                "value": true,
+                "conditions": []
+              }
+            ]
+          }
+        },
+        "contexts": []
+      },
+      "expect_error": true
+    }
+  ]
+}

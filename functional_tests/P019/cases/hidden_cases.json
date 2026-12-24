@@ -1,0 +1,2538 @@
+[
+  {
+    "name": "both_texts_empty",
+    "input": {
+      "old_text": "",
+      "new_text": "",
+      "options": {
+        "context_lines": 3,
+        "similarity_threshold": 0.6,
+        "diff_mode": "line",
+        "case_sensitive": true
+      }
+    },
+    "expected": {
+      "diff_blocks": [],
+      "similarity": {
+        "overall": 1.0,
+        "exact_line_match": 1.0,
+        "token_overlap": 1.0
+      },
+      "stats": {
+        "added": 0,
+        "removed": 0,
+        "changed": 0,
+        "unchanged": 0,
+        "blocks": 0
+      }
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      }
+    ]
+  },
+  {
+    "name": "middle_replacement_block",
+    "input": {
+      "old_text": "a\nb\nc\n",
+      "new_text": "a\nx\nc\n",
+      "options": {
+        "context_lines": 3,
+        "similarity_threshold": 0.6,
+        "diff_mode": "line",
+        "case_sensitive": true
+      }
+    },
+    "expected": {
+      "diff_blocks": [
+        {
+          "old_start": 0,
+          "old_end": 3,
+          "new_start": 0,
+          "new_end": 3,
+          "changes": [
+            {
+              "type": "equal",
+              "old_lines": [
+                "a"
+              ],
+              "new_lines": [
+                "a"
+              ],
+              "char_diffs": []
+            },
+            {
+              "type": "replace",
+              "old_lines": [
+                "b"
+              ],
+              "new_lines": [
+                "x"
+              ],
+              "char_diffs": []
+            },
+            {
+              "type": "equal",
+              "old_lines": [
+                "c"
+              ],
+              "new_lines": [
+                "c"
+              ],
+              "char_diffs": []
+            }
+          ]
+        }
+      ],
+      "similarity": {
+        "overall": 0.666667,
+        "exact_line_match": 0.666667,
+        "token_overlap": 0.5
+      },
+      "stats": {
+        "added": 0,
+        "removed": 0,
+        "changed": 1,
+        "unchanged": 2,
+        "blocks": 1
+      }
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      }
+    ]
+  },
+  {
+    "name": "repeated_lines_block_boundaries",
+    "input": {
+      "old_text": "x\na\nx\nb\nx\n",
+      "new_text": "x\na\nx\nc\nx\n",
+      "options": {
+        "context_lines": 3,
+        "similarity_threshold": 0.6,
+        "diff_mode": "line",
+        "case_sensitive": true
+      }
+    },
+    "expected": {
+      "diff_blocks": [
+        {
+          "old_start": 0,
+          "old_end": 5,
+          "new_start": 0,
+          "new_end": 5,
+          "changes": [
+            {
+              "type": "equal",
+              "old_lines": [
+                "x",
+                "a",
+                "x"
+              ],
+              "new_lines": [
+                "x",
+                "a",
+                "x"
+              ],
+              "char_diffs": []
+            },
+            {
+              "type": "replace",
+              "old_lines": [
+                "b"
+              ],
+              "new_lines": [
+                "c"
+              ],
+              "char_diffs": []
+            },
+            {
+              "type": "equal",
+              "old_lines": [
+                "x"
+              ],
+              "new_lines": [
+                "x"
+              ],
+              "char_diffs": []
+            }
+          ]
+        }
+      ],
+      "similarity": {
+        "overall": 0.8,
+        "exact_line_match": 0.8,
+        "token_overlap": 0.5
+      },
+      "stats": {
+        "added": 0,
+        "removed": 0,
+        "changed": 1,
+        "unchanged": 4,
+        "blocks": 1
+      }
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      }
+    ]
+  },
+  {
+    "name": "unicode_content",
+    "input": {
+      "old_text": "héllo 🚀\n",
+      "new_text": "hēllo 🚀\n",
+      "options": {
+        "context_lines": 3,
+        "similarity_threshold": 0.6,
+        "diff_mode": "line",
+        "case_sensitive": true
+      }
+    },
+    "expected": {
+      "diff_blocks": [
+        {
+          "old_start": 0,
+          "old_end": 1,
+          "new_start": 0,
+          "new_end": 1,
+          "changes": [
+            {
+              "type": "replace",
+              "old_lines": [
+                "héllo 🚀"
+              ],
+              "new_lines": [
+                "hēllo 🚀"
+              ],
+              "char_diffs": []
+            }
+          ]
+        }
+      ],
+      "similarity": {
+        "overall": 0.0,
+        "exact_line_match": 0.0,
+        "token_overlap": 0.0
+      },
+      "stats": {
+        "added": 0,
+        "removed": 0,
+        "changed": 1,
+        "unchanged": 0,
+        "blocks": 1
+      }
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      }
+    ]
+  },
+  {
+    "name": "completely_disjoint_texts",
+    "input": {
+      "old_text": "alpha\n",
+      "new_text": "beta\n",
+      "options": {
+        "context_lines": 3,
+        "similarity_threshold": 0.6,
+        "diff_mode": "line",
+        "case_sensitive": true
+      }
+    },
+    "expected": {
+      "diff_blocks": [
+        {
+          "old_start": 0,
+          "old_end": 1,
+          "new_start": 0,
+          "new_end": 1,
+          "changes": [
+            {
+              "type": "replace",
+              "old_lines": [
+                "alpha"
+              ],
+              "new_lines": [
+                "beta"
+              ],
+              "char_diffs": []
+            }
+          ]
+        }
+      ],
+      "similarity": {
+        "overall": 0.0,
+        "exact_line_match": 0.0,
+        "token_overlap": 0.0
+      },
+      "stats": {
+        "added": 0,
+        "removed": 0,
+        "changed": 1,
+        "unchanged": 0,
+        "blocks": 1
+      }
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      }
+    ]
+  },
+  {
+    "name": "case_only_difference_case_insensitive",
+    "input": {
+      "old_text": "Hello\n",
+      "new_text": "hello\n",
+      "options": {
+        "context_lines": 3,
+        "similarity_threshold": 0.6,
+        "diff_mode": "line",
+        "case_sensitive": false
+      }
+    },
+    "expected": {
+      "diff_blocks": [],
+      "similarity": {
+        "overall": 1.0,
+        "exact_line_match": 1.0,
+        "token_overlap": 1.0
+      },
+      "stats": {
+        "added": 0,
+        "removed": 0,
+        "changed": 0,
+        "unchanged": 1,
+        "blocks": 0
+      }
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      }
+    ]
+  },
+  {
+    "name": "context_lines_zero",
+    "input": {
+      "old_text": "a\nx\nb\n",
+      "new_text": "a\ny\nb\n",
+      "options": {
+        "context_lines": 0,
+        "similarity_threshold": 0.6,
+        "diff_mode": "line",
+        "case_sensitive": true
+      }
+    },
+    "expected": {
+      "diff_blocks": [
+        {
+          "old_start": 1,
+          "old_end": 2,
+          "new_start": 1,
+          "new_end": 2,
+          "changes": [
+            {
+              "type": "replace",
+              "old_lines": [
+                "x"
+              ],
+              "new_lines": [
+                "y"
+              ],
+              "char_diffs": []
+            }
+          ]
+        }
+      ],
+      "similarity": {
+        "overall": 0.666667,
+        "exact_line_match": 0.666667,
+        "token_overlap": 0.5
+      },
+      "stats": {
+        "added": 0,
+        "removed": 0,
+        "changed": 1,
+        "unchanged": 2,
+        "blocks": 1
+      }
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      }
+    ]
+  },
+  {
+    "name": "single_long_line",
+    "input": {
+      "old_text": "onelongline",
+      "new_text": "onelongline!",
+      "options": {
+        "context_lines": 3,
+        "similarity_threshold": 0.6,
+        "diff_mode": "line",
+        "case_sensitive": true
+      }
+    },
+    "expected": {
+      "diff_blocks": [
+        {
+          "old_start": 0,
+          "old_end": 1,
+          "new_start": 0,
+          "new_end": 1,
+          "changes": [
+            {
+              "type": "replace",
+              "old_lines": [
+                "onelongline"
+              ],
+              "new_lines": [
+                "onelongline!"
+              ],
+              "char_diffs": []
+            }
+          ]
+        }
+      ],
+      "similarity": {
+        "overall": 0.0,
+        "exact_line_match": 0.0,
+        "token_overlap": 1.0
+      },
+      "stats": {
+        "added": 0,
+        "removed": 0,
+        "changed": 1,
+        "unchanged": 0,
+        "blocks": 1
+      }
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      }
+    ]
+  },
+  {
+    "name": "trailing_newline_asymmetry",
+    "input": {
+      "old_text": "a\nb\n",
+      "new_text": "a\nb",
+      "options": {
+        "context_lines": 3,
+        "similarity_threshold": 0.6,
+        "diff_mode": "line",
+        "case_sensitive": true
+      }
+    },
+    "expected": {
+      "diff_blocks": [],
+      "similarity": {
+        "overall": 1.0,
+        "exact_line_match": 1.0,
+        "token_overlap": 1.0
+      },
+      "stats": {
+        "added": 0,
+        "removed": 0,
+        "changed": 0,
+        "unchanged": 2,
+        "blocks": 0
+      }
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      }
+    ]
+  },
+  {
+    "name": "err_options_null",
+    "input": {
+      "old_text": "a\n",
+      "new_text": "b\n",
+      "options": null
+    },
+    "expect_error": true,
+    "note": "Reject invalid input with ValueError.",
+    "requirements": [
+      "FR-09"
+    ]
+  },
+  {
+    "name": "err_negative_threshold",
+    "input": {
+      "old_text": "a\n",
+      "new_text": "b\n",
+      "options": {
+        "similarity_threshold": -0.5
+      }
+    },
+    "expect_error": true,
+    "note": "Reject invalid input with ValueError.",
+    "requirements": [
+      "FR-09"
+    ]
+  },
+  {
+    "name": "err_negative_context_lines",
+    "input": {
+      "old_text": "a\n",
+      "new_text": "b\n",
+      "options": {
+        "context_lines": -1
+      }
+    },
+    "expect_error": true,
+    "note": "Reject invalid input with ValueError.",
+    "requirements": [
+      "FR-09"
+    ]
+  },
+  {
+    "name": "err_new_text_not_string",
+    "input": {
+      "old_text": "a\n",
+      "new_text": null,
+      "options": {}
+    },
+    "expect_error": true,
+    "note": "Reject invalid input with ValueError.",
+    "requirements": [
+      "FR-09"
+    ]
+  },
+  {
+    "name": "v2_canonical_tie",
+    "input": {
+      "old_text": "a\nb",
+      "new_text": "b\na\na",
+      "options": {}
+    },
+    "expected": {
+      "diff_blocks": [
+        {
+          "old_start": 0,
+          "old_end": 2,
+          "new_start": 0,
+          "new_end": 3,
+          "changes": [
+            {
+              "type": "insert",
+              "old_lines": [],
+              "new_lines": [
+                "b"
+              ],
+              "char_diffs": []
+            },
+            {
+              "type": "equal",
+              "old_lines": [
+                "a"
+              ],
+              "new_lines": [
+                "a"
+              ],
+              "char_diffs": []
+            },
+            {
+              "type": "replace",
+              "old_lines": [
+                "b"
+              ],
+              "new_lines": [
+                "a"
+              ],
+              "char_diffs": []
+            }
+          ]
+        }
+      ],
+      "similarity": {
+        "overall": 0.4,
+        "exact_line_match": 0.333333,
+        "token_overlap": 1.0
+      },
+      "stats": {
+        "added": 1,
+        "removed": 0,
+        "changed": 1,
+        "unchanged": 1,
+        "blocks": 1
+      }
+    },
+    "checks": [
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_canonical_tie_reverse",
+    "input": {
+      "old_text": "b\na\na",
+      "new_text": "a\nb",
+      "options": {}
+    },
+    "expected": {
+      "diff_blocks": [
+        {
+          "old_start": 0,
+          "old_end": 3,
+          "new_start": 0,
+          "new_end": 2,
+          "changes": [
+            {
+              "type": "insert",
+              "old_lines": [],
+              "new_lines": [
+                "a"
+              ],
+              "char_diffs": []
+            },
+            {
+              "type": "equal",
+              "old_lines": [
+                "b"
+              ],
+              "new_lines": [
+                "b"
+              ],
+              "char_diffs": []
+            },
+            {
+              "type": "delete",
+              "old_lines": [
+                "a",
+                "a"
+              ],
+              "new_lines": [],
+              "char_diffs": []
+            }
+          ]
+        }
+      ],
+      "similarity": {
+        "overall": 0.4,
+        "exact_line_match": 0.25,
+        "token_overlap": 1.0
+      },
+      "stats": {
+        "added": 1,
+        "removed": 2,
+        "changed": 0,
+        "unchanged": 1,
+        "blocks": 1
+      }
+    },
+    "checks": [
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_replace_excess",
+    "input": {
+      "old_text": "old1\nold2\nold3",
+      "new_text": "new1",
+      "options": {
+        "context_lines": 0
+      }
+    },
+    "expected": {
+      "diff_blocks": [
+        {
+          "old_start": 0,
+          "old_end": 3,
+          "new_start": 0,
+          "new_end": 1,
+          "changes": [
+            {
+              "type": "replace",
+              "old_lines": [
+                "old1",
+                "old2",
+                "old3"
+              ],
+              "new_lines": [
+                "new1"
+              ],
+              "char_diffs": []
+            }
+          ]
+        }
+      ],
+      "similarity": {
+        "overall": 0.0,
+        "exact_line_match": 0.0,
+        "token_overlap": 0.0
+      },
+      "stats": {
+        "added": 0,
+        "removed": 2,
+        "changed": 1,
+        "unchanged": 0,
+        "blocks": 1
+      }
+    },
+    "checks": [
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_touching_context",
+    "input": {
+      "old_text": "a\nx\nb\ny\nc",
+      "new_text": "A\nx\nb\ny\nC",
+      "options": {
+        "context_lines": 2
+      }
+    },
+    "expected": {
+      "diff_blocks": [
+        {
+          "old_start": 0,
+          "old_end": 5,
+          "new_start": 0,
+          "new_end": 5,
+          "changes": [
+            {
+              "type": "replace",
+              "old_lines": [
+                "a"
+              ],
+              "new_lines": [
+                "A"
+              ],
+              "char_diffs": []
+            },
+            {
+              "type": "equal",
+              "old_lines": [
+                "x",
+                "b",
+                "y"
+              ],
+              "new_lines": [
+                "x",
+                "b",
+                "y"
+              ],
+              "char_diffs": []
+            },
+            {
+              "type": "replace",
+              "old_lines": [
+                "c"
+              ],
+              "new_lines": [
+                "C"
+              ],
+              "char_diffs": []
+            }
+          ]
+        }
+      ],
+      "similarity": {
+        "overall": 0.6,
+        "exact_line_match": 0.6,
+        "token_overlap": 0.428571
+      },
+      "stats": {
+        "added": 0,
+        "removed": 0,
+        "changed": 2,
+        "unchanged": 3,
+        "blocks": 1
+      }
+    },
+    "checks": [
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_disjoint_context",
+    "input": {
+      "old_text": "a\nx\nb\ny\nc",
+      "new_text": "A\nx\nb\ny\nC",
+      "options": {
+        "context_lines": 1
+      }
+    },
+    "expected": {
+      "diff_blocks": [
+        {
+          "old_start": 0,
+          "old_end": 2,
+          "new_start": 0,
+          "new_end": 2,
+          "changes": [
+            {
+              "type": "replace",
+              "old_lines": [
+                "a"
+              ],
+              "new_lines": [
+                "A"
+              ],
+              "char_diffs": []
+            },
+            {
+              "type": "equal",
+              "old_lines": [
+                "x"
+              ],
+              "new_lines": [
+                "x"
+              ],
+              "char_diffs": []
+            }
+          ]
+        },
+        {
+          "old_start": 3,
+          "old_end": 5,
+          "new_start": 3,
+          "new_end": 5,
+          "changes": [
+            {
+              "type": "equal",
+              "old_lines": [
+                "y"
+              ],
+              "new_lines": [
+                "y"
+              ],
+              "char_diffs": []
+            },
+            {
+              "type": "replace",
+              "old_lines": [
+                "c"
+              ],
+              "new_lines": [
+                "C"
+              ],
+              "char_diffs": []
+            }
+          ]
+        }
+      ],
+      "similarity": {
+        "overall": 0.6,
+        "exact_line_match": 0.6,
+        "token_overlap": 0.428571
+      },
+      "stats": {
+        "added": 0,
+        "removed": 0,
+        "changed": 2,
+        "unchanged": 3,
+        "blocks": 2
+      }
+    },
+    "checks": [
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_unicode_original_char_units",
+    "input": {
+      "old_text": "ßx",
+      "new_text": "ssx",
+      "options": {
+        "case_sensitive": false,
+        "diff_mode": "line_plus_char",
+        "similarity_threshold": 0
+      }
+    },
+    "expected": {
+      "diff_blocks": [],
+      "similarity": {
+        "overall": 1.0,
+        "exact_line_match": 1.0,
+        "token_overlap": 1.0
+      },
+      "stats": {
+        "added": 0,
+        "removed": 0,
+        "changed": 0,
+        "unchanged": 1,
+        "blocks": 0
+      }
+    },
+    "checks": [
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_threshold_equality",
+    "input": {
+      "old_text": "abc",
+      "new_text": "axc",
+      "options": {
+        "diff_mode": "line_plus_char",
+        "similarity_threshold": 0.6666666666666666
+      }
+    },
+    "expected": {
+      "diff_blocks": [
+        {
+          "old_start": 0,
+          "old_end": 1,
+          "new_start": 0,
+          "new_end": 1,
+          "changes": [
+            {
+              "type": "replace",
+              "old_lines": [
+                "abc"
+              ],
+              "new_lines": [
+                "axc"
+              ],
+              "char_diffs": [
+                {
+                  "old_line": 0,
+                  "new_line": 0,
+                  "changes": [
+                    {
+                      "type": "equal",
+                      "old_start": 0,
+                      "old_end": 1,
+                      "new_start": 0,
+                      "new_end": 1,
+                      "old_text": "a",
+                      "new_text": "a"
+                    },
+                    {
+                      "type": "replace",
+                      "old_start": 1,
+                      "old_end": 2,
+                      "new_start": 1,
+                      "new_end": 2,
+                      "old_text": "b",
+                      "new_text": "x"
+                    },
+                    {
+                      "type": "equal",
+                      "old_start": 2,
+                      "old_end": 3,
+                      "new_start": 2,
+                      "new_end": 3,
+                      "old_text": "c",
+                      "new_text": "c"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "similarity": {
+        "overall": 0.0,
+        "exact_line_match": 0.0,
+        "token_overlap": 0.0
+      },
+      "stats": {
+        "added": 0,
+        "removed": 0,
+        "changed": 1,
+        "unchanged": 0,
+        "blocks": 1
+      }
+    },
+    "checks": [
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_empty_vs_punctuation",
+    "input": {
+      "old_text": "",
+      "new_text": "!!!",
+      "options": {}
+    },
+    "expected": {
+      "diff_blocks": [
+        {
+          "old_start": 0,
+          "old_end": 0,
+          "new_start": 0,
+          "new_end": 1,
+          "changes": [
+            {
+              "type": "insert",
+              "old_lines": [],
+              "new_lines": [
+                "!!!"
+              ],
+              "char_diffs": []
+            }
+          ]
+        }
+      ],
+      "similarity": {
+        "overall": 0.0,
+        "exact_line_match": 0.0,
+        "token_overlap": 0.0
+      },
+      "stats": {
+        "added": 1,
+        "removed": 0,
+        "changed": 0,
+        "unchanged": 0,
+        "blocks": 1
+      }
+    },
+    "checks": [
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_one_terminal_blank",
+    "input": {
+      "old_text": "a\n\n",
+      "new_text": "a\n",
+      "options": {}
+    },
+    "expected": {
+      "diff_blocks": [
+        {
+          "old_start": 0,
+          "old_end": 2,
+          "new_start": 0,
+          "new_end": 1,
+          "changes": [
+            {
+              "type": "equal",
+              "old_lines": [
+                "a"
+              ],
+              "new_lines": [
+                "a"
+              ],
+              "char_diffs": []
+            },
+            {
+              "type": "delete",
+              "old_lines": [
+                ""
+              ],
+              "new_lines": [],
+              "char_diffs": []
+            }
+          ]
+        }
+      ],
+      "similarity": {
+        "overall": 0.666667,
+        "exact_line_match": 0.5,
+        "token_overlap": 1.0
+      },
+      "stats": {
+        "added": 0,
+        "removed": 1,
+        "changed": 0,
+        "unchanged": 1,
+        "blocks": 1
+      }
+    },
+    "checks": [
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_diff",
+        "id": "check_diff[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_bool_context",
+    "input": {
+      "old_text": "a",
+      "new_text": "b",
+      "options": {
+        "context_lines": true
+      }
+    },
+    "expect_error": true,
+    "requirements": [
+      "FR-09"
+    ],
+    "note": "Reject invalid input with ValueError."
+  },
+  {
+    "name": "v2_unknown_option",
+    "input": {
+      "old_text": "a",
+      "new_text": "b",
+      "options": {
+        "unknown": 1
+      }
+    },
+    "expect_error": true,
+    "requirements": [
+      "FR-09"
+    ],
+    "note": "Reject invalid input with ValueError."
+  },
+  {
+    "name": "v2_bool_threshold",
+    "input": {
+      "old_text": "a",
+      "new_text": "b",
+      "options": {
+        "similarity_threshold": false
+      }
+    },
+    "expect_error": true,
+    "requirements": [
+      "FR-09"
+    ],
+    "note": "Reject invalid input with ValueError."
+  }
+]

@@ -1,0 +1,436 @@
+[
+  {
+    "name": "simple_transition_and_unhandled",
+    "input": {
+      "machine": {
+        "name": "m",
+        "initial": "idle",
+        "states": [
+          "idle",
+          "busy"
+        ],
+        "transitions": [
+          {
+            "from": "idle",
+            "event": "start",
+            "to": "busy",
+            "log": "work started"
+          },
+          {
+            "from": "busy",
+            "event": "stop",
+            "to": "idle"
+          }
+        ]
+      },
+      "script": [
+        {
+          "event": "start"
+        },
+        {
+          "event": "stop"
+        },
+        {
+          "event": "stop"
+        }
+      ]
+    },
+    "expected": {
+      "final_state": "idle",
+      "history": [
+        {
+          "event": "start",
+          "state_before": "idle",
+          "state_after": "busy",
+          "transitioned": true,
+          "guard_evaluated": false,
+          "guard_result": null,
+          "reason": "ok",
+          "log": "work started"
+        },
+        {
+          "event": "stop",
+          "state_before": "busy",
+          "state_after": "idle",
+          "transitioned": true,
+          "guard_evaluated": false,
+          "guard_result": null,
+          "reason": "ok",
+          "log": null
+        },
+        {
+          "event": "stop",
+          "state_before": "idle",
+          "state_after": "idle",
+          "transitioned": false,
+          "guard_evaluated": false,
+          "guard_result": null,
+          "reason": "unhandled_event",
+          "log": null
+        }
+      ],
+      "visited_states": [
+        "idle",
+        "busy"
+      ],
+      "validation": {
+        "errors": [],
+        "warnings": []
+      },
+      "warnings": [
+        "unhandled_event:2:\"stop\""
+      ]
+    },
+    "note": "FR-06/FR-07: transitions without guards are always taken; a transition's log string is emitted only when taken. The third 'stop' has no transition from idle, producing an unhandled_event entry with the state unchanged. visited_states lists first visits starting with the initial state. Runtime warnings are empty here.",
+    "checks": [
+      {
+        "name": "runtime_warnings",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {}
+      },
+      {
+        "name": "static_warnings",
+        "requirements": [
+          "FR-03"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "guard_false_reason",
+    "input": {
+      "machine": {
+        "name": "m",
+        "initial": "a",
+        "states": [
+          "a",
+          "b"
+        ],
+        "transitions": [
+          {
+            "from": "a",
+            "event": "go",
+            "to": "b",
+            "guard": {
+              "op": "gte",
+              "left": "context.level",
+              "right": 10
+            }
+          }
+        ]
+      },
+      "script": [
+        {
+          "event": "go",
+          "context_delta": {
+            "level": 5
+          }
+        },
+        {
+          "event": "go",
+          "context_delta": {
+            "level": 12
+          }
+        }
+      ]
+    },
+    "expected": {
+      "final_state": "b",
+      "history": [
+        {
+          "event": "go",
+          "state_before": "a",
+          "state_after": "a",
+          "transitioned": false,
+          "guard_evaluated": true,
+          "guard_result": false,
+          "reason": "guard_false",
+          "log": null
+        },
+        {
+          "event": "go",
+          "state_before": "a",
+          "state_after": "b",
+          "transitioned": true,
+          "guard_evaluated": true,
+          "guard_result": true,
+          "reason": "ok",
+          "log": null
+        }
+      ],
+      "visited_states": [
+        "a",
+        "b"
+      ],
+      "validation": {
+        "errors": [],
+        "warnings": []
+      },
+      "warnings": []
+    },
+    "note": "FR-04/FR-05/FR-08: each script entry merges its context_delta before guard evaluation; level 5 fails gte 10 (guard_false, no state change) and level 12 passes, taking the transition.",
+    "checks": [
+      {
+        "name": "static_warnings",
+        "requirements": [
+          "FR-03"
+        ]
+      },
+      {
+        "name": "runtime_warnings",
+        "requirements": [
+          "FR-07"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "context_delta_override",
+    "input": {
+      "machine": {
+        "name": "m",
+        "initial": "s",
+        "states": [
+          "s"
+        ],
+        "transitions": [
+          {
+            "from": "s",
+            "event": "tick",
+            "to": "s",
+            "guard": {
+              "op": "eq",
+              "left": "context.mode",
+              "right": "on"
+            }
+          }
+        ]
+      },
+      "script": [
+        {
+          "event": "tick",
+          "context_delta": {
+            "mode": "off"
+          }
+        },
+        {
+          "event": "tick",
+          "context_delta": {
+            "mode": "on"
+          }
+        }
+      ]
+    },
+    "expected": {
+      "final_state": "s",
+      "history": [
+        {
+          "event": "tick",
+          "state_before": "s",
+          "state_after": "s",
+          "transitioned": false,
+          "guard_evaluated": true,
+          "guard_result": false,
+          "reason": "guard_false",
+          "log": null
+        },
+        {
+          "event": "tick",
+          "state_before": "s",
+          "state_after": "s",
+          "transitioned": true,
+          "guard_evaluated": true,
+          "guard_result": true,
+          "reason": "ok",
+          "log": null
+        }
+      ],
+      "visited_states": [
+        "s"
+      ],
+      "validation": {
+        "errors": [],
+        "warnings": []
+      },
+      "warnings": []
+    },
+    "note": "FR-04 edge case 'context key overwritten by a later context_delta': the second delta overrides mode from 'off' to 'on', flipping the self-transition guard to true.",
+    "checks": [
+      {
+        "name": "static_warnings",
+        "requirements": [
+          "FR-03"
+        ]
+      },
+      {
+        "name": "runtime_warnings",
+        "requirements": [
+          "FR-07"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "unreachable_state_warning",
+    "input": {
+      "machine": {
+        "name": "m",
+        "initial": "a",
+        "states": [
+          "a",
+          "b",
+          "orphan"
+        ],
+        "transitions": [
+          {
+            "from": "a",
+            "event": "go",
+            "to": "b"
+          }
+        ]
+      },
+      "script": []
+    },
+    "expected": {
+      "final_state": "a",
+      "history": [],
+      "visited_states": [
+        "a"
+      ],
+      "validation": {
+        "errors": [],
+        "warnings": [
+          "unreachable_state:\"orphan\""
+        ]
+      },
+      "warnings": []
+    },
+    "note": "FR-03/FR-09: orphan is unreachable and produces exactly unreachable_state:\"orphan\"; static warning content/order are checked semantically. An empty script keeps the initial state.",
+    "checks": [
+      {
+        "name": "static_warnings",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {}
+      },
+      {
+        "name": "runtime_warnings",
+        "requirements": [
+          "FR-07"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "err_duplicate_transition",
+    "input": {
+      "machine": {
+        "name": "m",
+        "initial": "a",
+        "states": [
+          "a",
+          "b"
+        ],
+        "transitions": [
+          {
+            "from": "a",
+            "event": "go",
+            "to": "b"
+          },
+          {
+            "from": "a",
+            "event": "go",
+            "to": "a"
+          }
+        ]
+      },
+      "script": []
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'duplicate (from, event) transition' - FR-02 rejects two transitions sharing the same (from, event) pair."
+  },
+  {
+    "name": "err_unknown_state_reference",
+    "input": {
+      "machine": {
+        "name": "m",
+        "initial": "a",
+        "states": [
+          "a"
+        ],
+        "transitions": [
+          {
+            "from": "a",
+            "event": "go",
+            "to": "ghost"
+          }
+        ]
+      },
+      "script": []
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'transition references unknown state' - the transition's target is not declared."
+  },
+  {
+    "name": "err_initial_not_in_states",
+    "input": {
+      "machine": {
+        "name": "m",
+        "initial": "nowhere",
+        "states": [
+          "a",
+          "b"
+        ],
+        "transitions": []
+      },
+      "script": []
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'initial state not in states' - the initial state must be declared."
+  },
+  {
+    "name": "err_empty_states_list",
+    "input": {
+      "machine": {
+        "name": "m",
+        "initial": "a",
+        "states": [],
+        "transitions": []
+      },
+      "script": []
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'states must be a non-empty list of strings' - an empty state list is invalid."
+  },
+  {
+    "name": "err_invalid_guard_operator",
+    "input": {
+      "machine": {
+        "name": "m",
+        "initial": "a",
+        "states": [
+          "a",
+          "b"
+        ],
+        "transitions": [
+          {
+            "from": "a",
+            "event": "go",
+            "to": "b",
+            "guard": {
+              "op": "regex",
+              "left": "context.x",
+              "right": "y"
+            }
+          }
+        ]
+      },
+      "script": []
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'invalid guard structure or unknown operator' - 'regex' is not among eq/neq/gt/gte/lt/lte/contains/and/or/not."
+  }
+]

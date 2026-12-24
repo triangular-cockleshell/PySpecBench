@@ -1,0 +1,950 @@
+[
+  {
+    "name": "supervision_restart_and_terminate",
+    "input": {
+      "actors": [
+        {
+          "id": "a",
+          "initial_state": {
+            "counter": 10
+          },
+          "capacity": 10,
+          "max_restarts": 2,
+          "handlers": [
+            {
+              "on": "boom",
+              "ops": [
+                {
+                  "op": "error"
+                }
+              ]
+            },
+            {
+              "on": "bump",
+              "ops": [
+                {
+                  "op": "increment",
+                  "field": "counter",
+                  "amount": 1
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "messages": [
+        {
+          "id": "m1",
+          "tick": 0,
+          "to": "a",
+          "type": "boom",
+          "payload": {}
+        },
+        {
+          "id": "m2",
+          "tick": 0,
+          "to": "a",
+          "type": "boom",
+          "payload": {}
+        },
+        {
+          "id": "m3",
+          "tick": 0,
+          "to": "a",
+          "type": "boom",
+          "payload": {}
+        },
+        {
+          "id": "m4",
+          "tick": 0,
+          "to": "a",
+          "type": "bump",
+          "payload": {}
+        }
+      ],
+      "ticks": 5
+    },
+    "expected": {
+      "actors": [
+        {
+          "id": "a",
+          "state": {
+            "counter": 10
+          },
+          "terminated": true,
+          "restarts": 2,
+          "processed": 3
+        }
+      ],
+      "processed": [
+        {
+          "tick": 0,
+          "actor": "a",
+          "message_id": "m1"
+        },
+        {
+          "tick": 1,
+          "actor": "a",
+          "message_id": "m2"
+        },
+        {
+          "tick": 2,
+          "actor": "a",
+          "message_id": "m3"
+        }
+      ],
+      "rejected": [],
+      "dead_letters": [
+        {
+          "tick": 2,
+          "message_id": "m4"
+        }
+      ],
+      "summary": {
+        "messages": 4,
+        "processed": 3,
+        "rejected": 0,
+        "dead": 1,
+        "terminated_actors": 1,
+        "unhandled": 0,
+        "pending": 0
+      }
+    },
+    "note": "FR-07 hidden target 'supervision restart and termination boundaries': each error restarts the actor (state reset to initial, restarts increments); the third error exceeds max_restarts 2 so the actor terminates, its state stays at the initial state, and the remaining message m4 becomes a dead letter at the termination tick.",
+    "checks": [
+      {
+        "name": "lifecycle_accounting",
+        "requirements": [
+          "FR-10"
+        ]
+      },
+      {
+        "name": "snapshot_clock",
+        "requirements": [
+          "FR-10"
+        ]
+      },
+      {
+        "name": "actor_states_exact",
+        "args": {
+          "states": {
+            "a": {
+              "counter": 10
+            }
+          }
+        },
+        "requirements": [
+          "FR-07"
+        ]
+      },
+      {
+        "name": "snapshot_actor_states_match",
+        "requirements": [
+          "FR-10"
+        ]
+      }
+    ],
+    "exact_paths": [
+      "/actors/*/state"
+    ]
+  },
+  {
+    "name": "max_restarts_zero_terminates_immediately",
+    "input": {
+      "actors": [
+        {
+          "id": "a",
+          "initial_state": {
+            "v": 1
+          },
+          "capacity": 5,
+          "max_restarts": 0,
+          "handlers": [
+            {
+              "on": "boom",
+              "ops": [
+                {
+                  "op": "error"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "messages": [
+        {
+          "id": "m1",
+          "tick": 0,
+          "to": "a",
+          "type": "boom",
+          "payload": {}
+        }
+      ],
+      "ticks": 2
+    },
+    "expected": {
+      "actors": [
+        {
+          "id": "a",
+          "state": {
+            "v": 1
+          },
+          "terminated": true,
+          "restarts": 0,
+          "processed": 1
+        }
+      ],
+      "processed": [
+        {
+          "tick": 0,
+          "actor": "a",
+          "message_id": "m1"
+        }
+      ],
+      "rejected": [],
+      "dead_letters": [],
+      "summary": {
+        "messages": 1,
+        "processed": 1,
+        "rejected": 0,
+        "dead": 0,
+        "terminated_actors": 1,
+        "unhandled": 0,
+        "pending": 0
+      }
+    },
+    "note": "FR-07 boundary 'max_restarts = 0': the very first failure terminates the actor with zero restarts performed.",
+    "checks": [
+      {
+        "name": "lifecycle_accounting",
+        "requirements": [
+          "FR-10"
+        ]
+      },
+      {
+        "name": "snapshot_clock",
+        "requirements": [
+          "FR-10"
+        ]
+      },
+      {
+        "name": "actor_states_exact",
+        "args": {
+          "states": {
+            "a": {
+              "v": 1
+            }
+          }
+        },
+        "requirements": [
+          "FR-07"
+        ]
+      },
+      {
+        "name": "snapshot_actor_states_match",
+        "requirements": [
+          "FR-10"
+        ]
+      }
+    ],
+    "exact_paths": [
+      "/actors/*/state"
+    ]
+  },
+  {
+    "name": "unhandled_type_dead_letter",
+    "input": {
+      "actors": [
+        {
+          "id": "a",
+          "initial_state": {},
+          "capacity": 5,
+          "max_restarts": 1,
+          "handlers": [
+            {
+              "on": "known",
+              "ops": [
+                {
+                  "op": "set",
+                  "field": "k",
+                  "value": 1
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "messages": [
+        {
+          "id": "m1",
+          "tick": 0,
+          "to": "a",
+          "type": "unknown_type",
+          "payload": {}
+        }
+      ],
+      "ticks": 2
+    },
+    "expected": {
+      "actors": [
+        {
+          "id": "a",
+          "state": {},
+          "terminated": false,
+          "restarts": 0,
+          "processed": 1
+        }
+      ],
+      "processed": [
+        {
+          "tick": 0,
+          "actor": "a",
+          "message_id": "m1"
+        }
+      ],
+      "rejected": [],
+      "dead_letters": [
+        {
+          "tick": 0,
+          "message_id": "m1"
+        }
+      ],
+      "summary": {
+        "messages": 1,
+        "processed": 1,
+        "rejected": 0,
+        "dead": 1,
+        "terminated_actors": 0,
+        "unhandled": 1,
+        "pending": 0
+      }
+    },
+    "note": "Edge case 'handler without matching message type': the message counts as processed but is also recorded in dead letters with reason unhandled (documented as a dead-letter case, not an error).",
+    "checks": [
+      {
+        "name": "lifecycle_accounting",
+        "requirements": [
+          "FR-10"
+        ]
+      },
+      {
+        "name": "snapshot_clock",
+        "requirements": [
+          "FR-10"
+        ]
+      },
+      {
+        "name": "actor_states_exact",
+        "args": {
+          "states": {
+            "a": {}
+          }
+        },
+        "requirements": [
+          "FR-04"
+        ]
+      },
+      {
+        "name": "snapshot_actor_states_match",
+        "requirements": [
+          "FR-10"
+        ]
+      }
+    ],
+    "exact_paths": [
+      "/actors/*/state"
+    ]
+  },
+  {
+    "name": "self_send",
+    "input": {
+      "actors": [
+        {
+          "id": "self",
+          "initial_state": {
+            "pings": 0
+          },
+          "capacity": 10,
+          "max_restarts": 1,
+          "handlers": [
+            {
+              "on": "ping",
+              "ops": [
+                {
+                  "op": "increment",
+                  "field": "pings",
+                  "amount": 1
+                },
+                {
+                  "op": "send",
+                  "to": "self",
+                  "type": "pong",
+                  "payload": {}
+                }
+              ]
+            },
+            {
+              "on": "pong",
+              "ops": [
+                {
+                  "op": "increment",
+                  "field": "pings",
+                  "amount": 10
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "messages": [
+        {
+          "id": "m1",
+          "tick": 0,
+          "to": "self",
+          "type": "ping",
+          "payload": {}
+        }
+      ],
+      "ticks": 2
+    },
+    "expected": {
+      "actors": [
+        {
+          "id": "self",
+          "state": {
+            "pings": 11
+          },
+          "terminated": false,
+          "restarts": 0,
+          "processed": 2
+        }
+      ],
+      "processed": [
+        {
+          "tick": 0,
+          "actor": "self",
+          "message_id": "m1"
+        },
+        {
+          "tick": 1,
+          "actor": "self",
+          "message_id": "generated:0"
+        }
+      ],
+      "rejected": [],
+      "dead_letters": [],
+      "summary": {
+        "messages": 2,
+        "processed": 2,
+        "rejected": 0,
+        "dead": 0,
+        "terminated_actors": 0,
+        "unhandled": 0,
+        "pending": 0
+      }
+    },
+    "note": "FR-04/FR-05: self-send is emitted as generated:0 and delivered at the next tick; exact tick, actor, identity and lifecycle counts are checked.",
+    "checks": [
+      {
+        "name": "lifecycle_accounting",
+        "requirements": [
+          "FR-10"
+        ]
+      },
+      {
+        "name": "snapshot_clock",
+        "requirements": [
+          "FR-10"
+        ]
+      },
+      {
+        "name": "actor_states_exact",
+        "args": {
+          "states": {
+            "self": {
+              "pings": 11
+            }
+          }
+        },
+        "requirements": [
+          "FR-04"
+        ]
+      },
+      {
+        "name": "snapshot_actor_states_match",
+        "requirements": [
+          "FR-10"
+        ]
+      }
+    ],
+    "exact_paths": [
+      "/actors/*/state"
+    ]
+  },
+  {
+    "name": "append_and_remove_ops",
+    "input": {
+      "actors": [
+        {
+          "id": "a",
+          "initial_state": {
+            "items": [
+              "keep"
+            ]
+          },
+          "capacity": 5,
+          "max_restarts": 1,
+          "handlers": [
+            {
+              "on": "add",
+              "ops": [
+                {
+                  "op": "append",
+                  "field": "items",
+                  "item": "new"
+                }
+              ]
+            },
+            {
+              "on": "drop",
+              "ops": [
+                {
+                  "op": "remove",
+                  "field": "items",
+                  "item": "keep"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "messages": [
+        {
+          "id": "m1",
+          "tick": 0,
+          "to": "a",
+          "type": "add",
+          "payload": {}
+        },
+        {
+          "id": "m2",
+          "tick": 0,
+          "to": "a",
+          "type": "drop",
+          "payload": {}
+        }
+      ],
+      "ticks": 2
+    },
+    "expected": {
+      "actors": [
+        {
+          "id": "a",
+          "state": {},
+          "terminated": false,
+          "restarts": 0,
+          "processed": 2
+        }
+      ],
+      "processed": [
+        {
+          "tick": 0,
+          "actor": "a",
+          "message_id": "m1"
+        },
+        {
+          "tick": 1,
+          "actor": "a",
+          "message_id": "m2"
+        }
+      ],
+      "rejected": [],
+      "dead_letters": [],
+      "summary": {
+        "messages": 2,
+        "processed": 2,
+        "rejected": 0,
+        "dead": 0,
+        "terminated_actors": 0,
+        "unhandled": 0,
+        "pending": 0
+      }
+    },
+    "note": "FR-04: append adds an item, then remove deletes the entire top-level field including a list-valued field.",
+    "checks": [
+      {
+        "name": "lifecycle_accounting",
+        "requirements": [
+          "FR-10"
+        ]
+      },
+      {
+        "name": "snapshot_clock",
+        "requirements": [
+          "FR-10"
+        ]
+      },
+      {
+        "name": "actor_states_exact",
+        "args": {
+          "states": {
+            "a": {}
+          }
+        },
+        "requirements": [
+          "FR-04"
+        ]
+      },
+      {
+        "name": "snapshot_actor_states_match",
+        "requirements": [
+          "FR-10"
+        ]
+      }
+    ],
+    "exact_paths": [
+      "/actors/*/state"
+    ]
+  },
+  {
+    "name": "zero_ticks_no_processing",
+    "input": {
+      "actors": [
+        {
+          "id": "a",
+          "initial_state": {
+            "n": 0
+          },
+          "capacity": 5,
+          "max_restarts": 1,
+          "handlers": [
+            {
+              "on": "x",
+              "ops": [
+                {
+                  "op": "increment",
+                  "field": "n",
+                  "amount": 1
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "messages": [
+        {
+          "id": "m1",
+          "tick": 0,
+          "to": "a",
+          "type": "x",
+          "payload": {}
+        }
+      ],
+      "ticks": 0
+    },
+    "expected": {
+      "actors": [
+        {
+          "id": "a",
+          "state": {
+            "n": 0
+          },
+          "terminated": false,
+          "restarts": 0,
+          "processed": 0
+        }
+      ],
+      "processed": [],
+      "rejected": [],
+      "dead_letters": [],
+      "summary": {
+        "messages": 1,
+        "processed": 0,
+        "rejected": 0,
+        "dead": 0,
+        "terminated_actors": 0,
+        "unhandled": 0,
+        "pending": 1
+      }
+    },
+    "note": "Edge case 'zero ticks with pending messages': with no ticks nothing is delivered or processed; the message remains undelivered (not dead, not rejected).",
+    "checks": [
+      {
+        "name": "lifecycle_accounting",
+        "requirements": [
+          "FR-10"
+        ]
+      },
+      {
+        "name": "snapshot_clock",
+        "requirements": [
+          "FR-10"
+        ]
+      },
+      {
+        "name": "actor_states_exact",
+        "args": {
+          "states": {
+            "a": {
+              "n": 0
+            }
+          }
+        },
+        "requirements": [
+          "FR-04"
+        ]
+      },
+      {
+        "name": "snapshot_actor_states_match",
+        "requirements": [
+          "FR-10"
+        ]
+      }
+    ],
+    "exact_paths": [
+      "/actors/*/state"
+    ]
+  },
+  {
+    "name": "delayed_beyond_final_tick",
+    "input": {
+      "actors": [
+        {
+          "id": "a",
+          "initial_state": {},
+          "capacity": 5,
+          "max_restarts": 1,
+          "handlers": [
+            {
+              "on": "x",
+              "ops": [
+                {
+                  "op": "set",
+                  "field": "k",
+                  "value": 1
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "messages": [
+        {
+          "id": "m1",
+          "tick": 0,
+          "to": "a",
+          "type": "x",
+          "payload": {},
+          "delay_ticks": 10
+        }
+      ],
+      "ticks": 3
+    },
+    "expected": {
+      "actors": [
+        {
+          "id": "a",
+          "state": {},
+          "terminated": false,
+          "restarts": 0,
+          "processed": 0
+        }
+      ],
+      "processed": [],
+      "rejected": [],
+      "dead_letters": [],
+      "summary": {
+        "messages": 1,
+        "processed": 0,
+        "rejected": 0,
+        "dead": 0,
+        "terminated_actors": 0,
+        "unhandled": 0,
+        "pending": 1
+      }
+    },
+    "note": "Edge case 'scheduled message with delay landing after the last tick': the message is never delivered and appears in no list.",
+    "checks": [
+      {
+        "name": "lifecycle_accounting",
+        "requirements": [
+          "FR-10"
+        ]
+      },
+      {
+        "name": "snapshot_clock",
+        "requirements": [
+          "FR-10"
+        ]
+      },
+      {
+        "name": "actor_states_exact",
+        "args": {
+          "states": {
+            "a": {}
+          }
+        },
+        "requirements": [
+          "FR-04"
+        ]
+      },
+      {
+        "name": "snapshot_actor_states_match",
+        "requirements": [
+          "FR-10"
+        ]
+      }
+    ],
+    "exact_paths": [
+      "/actors/*/state"
+    ]
+  },
+  {
+    "name": "increment_on_missing_field_creates",
+    "input": {
+      "actors": [
+        {
+          "id": "a",
+          "initial_state": {},
+          "capacity": 5,
+          "max_restarts": 1,
+          "handlers": [
+            {
+              "on": "x",
+              "ops": [
+                {
+                  "op": "increment",
+                  "field": "count",
+                  "amount": 3
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "messages": [
+        {
+          "id": "m1",
+          "tick": 0,
+          "to": "a",
+          "type": "x",
+          "payload": {}
+        }
+      ],
+      "ticks": 1
+    },
+    "expected": {
+      "actors": [
+        {
+          "id": "a",
+          "state": {
+            "count": 3
+          },
+          "terminated": false,
+          "restarts": 0,
+          "processed": 1
+        }
+      ],
+      "processed": [
+        {
+          "tick": 0,
+          "actor": "a",
+          "message_id": "m1"
+        }
+      ],
+      "rejected": [],
+      "dead_letters": [],
+      "summary": {
+        "messages": 1,
+        "processed": 1,
+        "rejected": 0,
+        "dead": 0,
+        "terminated_actors": 0,
+        "unhandled": 0,
+        "pending": 0
+      }
+    },
+    "note": "Edge case 'state op on a missing field': increment on an absent field starts from 0, yielding count 3.",
+    "checks": [
+      {
+        "name": "lifecycle_accounting",
+        "requirements": [
+          "FR-10"
+        ]
+      },
+      {
+        "name": "snapshot_clock",
+        "requirements": [
+          "FR-10"
+        ]
+      },
+      {
+        "name": "actor_states_exact",
+        "args": {
+          "states": {
+            "a": {
+              "count": 3
+            }
+          }
+        },
+        "requirements": [
+          "FR-04"
+        ]
+      },
+      {
+        "name": "snapshot_actor_states_match",
+        "requirements": [
+          "FR-10"
+        ]
+      }
+    ],
+    "exact_paths": [
+      "/actors/*/state"
+    ]
+  },
+  {
+    "name": "err_malformed_handler_declaration",
+    "input": {
+      "actors": [
+        {
+          "id": "a",
+          "initial_state": {},
+          "capacity": 5,
+          "max_restarts": 1,
+          "handlers": "not-a-list"
+        }
+      ],
+      "messages": [],
+      "ticks": 1
+    },
+    "expect_error": true,
+    "note": "Error handling 'malformed handler declaration': handlers must be a list."
+  },
+  {
+    "name": "err_negative_delay",
+    "input": {
+      "actors": [
+        {
+          "id": "a",
+          "initial_state": {},
+          "capacity": 5,
+          "max_restarts": 1,
+          "handlers": []
+        }
+      ],
+      "messages": [
+        {
+          "id": "m1",
+          "tick": 0,
+          "to": "a",
+          "type": "x",
+          "payload": {},
+          "delay_ticks": -1
+        }
+      ],
+      "ticks": 1
+    },
+    "expect_error": true,
+    "note": "Constraints: delay_ticks must be non-negative."
+  }
+]

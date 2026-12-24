@@ -1,0 +1,186 @@
+{
+  "FR-01": [
+    {
+      "name": "err_invalid_toml_syntax",
+      "input": {
+        "toml": "[project\nname = \"demo\"\n",
+        "mode": "required",
+        "emit_normalized": false
+      },
+      "note": "public_api.errors. Exact contract values and the named independent semantic checker determine acceptance."
+    },
+    {
+      "name": "duplicate_keys_reported",
+      "input": {
+        "toml": "[project]\nname = \"demo\"\nname = \"other\"\nversion = \"1.0.0\"\n",
+        "mode": "required",
+        "emit_normalized": false
+      },
+      "note": "FR-01 mandates the standard library TOML parser. Exact contract values and the named independent semantic checker determine acceptance."
+    }
+  ],
+  "FR-02": [
+    {
+      "name": "missing_required_fields",
+      "input": {
+        "toml": "[project]\nversion = \"1.0.0\"\n",
+        "mode": "required",
+        "emit_normalized": false
+      },
+      "note": "FR-02 required-fields mode. Exact contract values and the named independent semantic checker determine acceptance."
+    },
+    {
+      "name": "minimal_mode_boundary",
+      "input": {
+        "toml": "[project]\nname = \"demo\"\nversion = \"1.0.0\"\n",
+        "mode": "minimal",
+        "emit_normalized": false
+      },
+      "note": "FR-07 hidden target 'both modes' required-set boundaries'. Exact contract values and the named independent semantic checker determine acceptance."
+    }
+  ],
+  "FR-03": [
+    {
+      "name": "types_at_indexed_paths",
+      "input": {
+        "toml": "[project]\nname=3\nversion=false\nrequires-python=7\ndependencies=[3,\"valid\"]\n"
+      }
+    }
+  ],
+  "FR-04": [
+    {
+      "name": "all_version_components",
+      "input": {
+        "toml": "[project]\nname=\"app\"\nversion=\"1!2.0rc1.post2.dev3+build.4\"\n",
+        "mode": "minimal"
+      }
+    },
+    {
+      "name": "invalid_pep440_version",
+      "input": {
+        "toml": "[project]\nname = \"demo\"\nversion = \"not.a.version\"\nrequires-python = \">=3.11\"\ndependencies = []\n",
+        "mode": "required",
+        "emit_normalized": false
+      },
+      "note": "FR-04. Exact contract values and the named independent semantic checker determine acceptance."
+    }
+  ],
+  "FR-05": [
+    {
+      "name": "pep508_direct_refs_markers_arbitrary_equality",
+      "input": {
+        "toml": "[project]\nname=\"app\"\nversion=\"1\"\ndependencies=[\"pkg[extra] @ https://example.invalid/a.whl ; python_version >= '3.11'\", \"requests===2.0\"]\n",
+        "mode": "minimal"
+      }
+    },
+    {
+      "name": "invalid_dependencies_individual",
+      "input": {
+        "toml": "[project]\nname=\"app\"\nversion=\"1\"\ndependencies=[\"bad @\", \"ok>=1\", \"bad ; invalid_marker == 'a'\"]\n",
+        "mode": "minimal"
+      }
+    }
+  ],
+  "FR-06": [
+    {
+      "name": "build_requires_both_fields",
+      "input": {
+        "toml": "[project]\nname=\"app\"\nversion=\"1\"\n[build-system]\nrequires=[]\n",
+        "mode": "minimal"
+      }
+    },
+    {
+      "name": "entry_point_missing_separator",
+      "input": {
+        "toml": "[project]\nname = \"demo\"\nversion = \"1.0.0\"\nrequires-python = \">=3.11\"\ndependencies = []\n[project.scripts]\nrun = \"wrongformat\"\n",
+        "mode": "required",
+        "emit_normalized": false
+      },
+      "note": "FR-06. Exact contract values and the named independent semantic checker determine acceptance."
+    },
+    {
+      "name": "unicode_entry_point",
+      "input": {
+        "toml": "[project]\nname=\"app\"\nversion=\"1\"\n[project.scripts]\nrun=\"模块:函数\"\n",
+        "mode": "minimal"
+      }
+    },
+    {
+      "name": "superscript_not_python_identifier",
+      "input": {
+        "toml": "[project]\nname=\"app\"\nversion=\"1\"\n[project.scripts]\nrun=\"m:attr²\"\n",
+        "mode": "minimal"
+      }
+    },
+    {
+      "name": "module_keyword_identifier",
+      "input": {
+        "toml": "[project]\nname=\"app\"\nversion=\"1\"\n[project.scripts]\nrun=\"class:run\"\n",
+        "mode": "minimal"
+      }
+    },
+    {
+      "name": "attribute_keyword_identifier",
+      "input": {
+        "toml": "[project]\nname=\"app\"\nversion=\"1\"\n[project.scripts]\nrun=\"m:for\"\n",
+        "mode": "minimal"
+      }
+    },
+    {
+      "name": "soft_keyword_identifier",
+      "input": {
+        "toml": "[project]\nname=\"app\"\nversion=\"1\"\n[project.scripts]\nrun=\"match:case\"\n",
+        "mode": "minimal"
+      }
+    }
+  ],
+  "FR-07": [
+    {
+      "name": "minimal_mode_missing_name",
+      "input": {
+        "toml": "[project]\nversion = \"1.0.0\"\n",
+        "mode": "minimal",
+        "emit_normalized": false
+      },
+      "note": "FR-07. Exact contract values and the named independent semantic checker determine acceptance."
+    },
+    {
+      "name": "err_unknown_mode",
+      "input": {
+        "toml": "[project]\nname = \"demo\"\nversion = \"1.0.0\"\n",
+        "mode": "strict",
+        "emit_normalized": false
+      },
+      "expect_error": true,
+      "note": "public_api.errors. Exact contract values and the named independent semantic checker determine acceptance."
+    }
+  ],
+  "FR-08": [
+    {
+      "name": "wrong_parent_suppresses_children_independent_errors",
+      "input": {
+        "toml": "project=4\n[build-system]\nrequires=[4,\"bad @\"]\nbuild-backend=2\n"
+      }
+    }
+  ],
+  "FR-09": [
+    {
+      "name": "normalize_semantically_invalid_document",
+      "input": {
+        "toml": "[project]\nversion=\"bad\"\nname=\"app\"\n[tool.z]\nb=2\na=[3,1]\n",
+        "mode": "minimal",
+        "emit_normalized": true
+      }
+    }
+  ],
+  "FR-10": [
+    {
+      "name": "unknown_tool_dates_arrays_preserved",
+      "input": {
+        "toml": "[project]\nname=\"app\"\nversion=\"1\"\n[tool.z]\nwhen=2026-01-01T02:03:04Z\nlist=[\"二\",\"一\"]\nflag=true\n",
+        "mode": "minimal",
+        "emit_normalized": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,451 @@
+# Software Engineering Task
+
+## 1. Task
+
+**Project:** Time-series interval query engine
+
+**Task ID:** P028  
+**Specification version:** 2.3
+
+Implement this project from scratch as a complete, executable Python project, following all requirements below.
+
+---
+
+## 2. Scenario
+
+Your team builds a local analytics service for device telemetry. Telemetry arrives as time intervals: each record states that a sensor reported a value during a half-open time span [start, end). Analysts issue ad-hoc questions: which intervals were active at 09:30, what was the average value between 09:00 and 10:00, how much of the day is covered by a sensor, and where are the gaps in coverage. Queries must be answered without an external database, in a single deterministic offline run.
+
+---
+
+## 3. Objective
+
+Build a library that ingests interval records, validates them, indexes them in memory, and answers point, window, aggregate, coverage and gap queries. All results must be deterministic: interval results are ordered by normalized start then id. Invalid dataset or top-level input raises ValueError; invalid individual queries produce isolated error results.
+
+---
+
+## 4. Functional Requirements
+
+1. Ingest interval records with id, series, start, end and a finite numeric value. Timestamps accept the ISO-8601/epoch-millisecond forms in FR-10. Reject interval start >= end as a dataset ValueError.
+2. Reject duplicate interval ids within the dataset with a clear error naming the duplicate.
+3. Answer point queries: given a series and a timestamp t, return all intervals of that series covering t (half-open semantics: [start, end) covers t iff start <= t < end), sorted by start then id.
+4. Answer window queries: given series, start and end, return intervals overlapping [start, end) (overlap iff interval.start < window.end and interval.end > window.start), sorted by start then id.
+5. Answer aggregate queries over a window: avg, min, max, sum, count of values of intervals overlapping the window. Only intervals with a numeric value participate; counts are of participating intervals.
+6. Answer coverage queries: for a series and window, return total covered duration (union length of overlapping intervals) and the ratio covered / window duration.
+7. Answer gap queries: for a series and window, return maximal gaps where no interval covers, each with start, end and duration, sorted by start.
+8. When merge_overlaps=true, merge overlapping or touching intervals independently within each series before queries. Each merged component uses the union start/end and the id/value of its earliest member under (normalized start, id). All query types, including aggregates, operate on these merged records.
+9. Answer each query exactly once in input order and preserve its valid string id. An invalid query produces an error result without aborting or changing any other query's answer.
+10. Accept ISO-8601 timestamps and integer epoch milliseconds, including mixed formats. Interpret naive ISO values as UTC and normalize aware values to UTC; representations of the same instant yield identical answers.
+
+---
+
+## 5. Non-Functional Requirements
+
+1. Deterministic output for identical input, including stable ordering of results.
+2. No network access, no external services, no wall-clock dependence.
+3. Clear, type-hinted public API and no global mutable state.
+4. Top-level and dataset errors raise ValueError with descriptive messages. Individual query errors are returned in that query's error field; the engine continues with subsequent queries.
+
+---
+
+## 6. Constraints
+
+The following constraints are mandatory:
+
+- Intervals are half-open [start, end) everywhere in the public semantics.
+- Values are finite numbers; NaN or infinite values are rejected at ingest.
+- Series names and interval ids are non-empty strings; timestamps may mix ISO-8601 strings and integer epoch milliseconds in one dataset and request. Booleans are not epoch integers.
+- Each window, aggregate, coverage or gaps query requires start < end; a missing, invalid or zero-length window yields an isolated invalid_window result.
+- All output is JSON-compatible; durations and ratios are rounded to 6 decimal places.
+
+---
+
+## 7. Python Version and Dependencies
+
+### Python Version
+
+>=3.11
+
+### Allowed Libraries
+
+Standard library:
+
+- json
+- datetime
+- math
+- typing
+
+Third-party libraries:
+
+- sortedcontainers
+- python-dateutil
+- jsonschema
+
+### Forbidden Libraries
+
+- pandas
+- numpy
+- scipy
+- networkx
+- intervaltree
+- intervaltree-python
+- any web framework
+- any external service
+
+Use only the explicitly permitted implementation dependencies; test tooling is not an implementation dependency.
+
+---
+
+## 8. Public API Contract
+
+### Public API
+
+Package name: `interval_query_engine`  
+Entry point: `interval_query_engine.solve`
+
+The package exposes `solve(input_data: dict) -> dict`.
+
+The entry point accepts and returns JSON-compatible values. It must not read stdin, require a CLI, call sys.exit, or use an external service.
+
+### Input Contract
+
+The following is a contract illustration. Type markers describe fields; it is not an executable example unless explicitly labelled as one.
+
+```json
+{
+  "dataset": [
+    {
+      "end": "ISO8601 or epoch_ms int",
+      "id": "string",
+      "series": "string",
+      "start": "ISO8601 or epoch_ms int",
+      "value": "number"
+    }
+  ],
+  "options": {
+    "default_value": "number | null (null means not set: empty aggregates then return a null value)",
+    "merge_overlaps": "bool"
+  },
+  "queries": [
+    {
+      "at": "timestamp",
+      "end": "timestamp",
+      "id": "string",
+      "op": "avg|min|max|sum|count",
+      "series": "string",
+      "start": "timestamp",
+      "type": "point|window|aggregate|coverage|gaps"
+    }
+  ]
+}
+```
+
+### Output Contract
+
+The following describes the result structure. Only the explicitly labelled examples below are paired input/output examples.
+
+```json
+{
+  "results": [
+    {
+      "count": "non-negative int; aggregate only",
+      "coverage_ratio": "number",
+      "covered_duration": "number",
+      "data": [
+        {
+          "end": "string",
+          "id": "string",
+          "start": "string",
+          "value": "number"
+        }
+      ],
+      "error": "null for a valid query, or {code:string,message:string} for an invalid query",
+      "gaps": [
+        {
+          "duration": "number",
+          "end": "string",
+          "start": "string"
+        }
+      ],
+      "id": "string or null for a malformed query",
+      "series": "string or null for a malformed query",
+      "type": "string or null for a malformed query",
+      "value": "number|null; aggregate only"
+    }
+  ],
+  "summary": {
+    "intervals_ingested": "int",
+    "series_count": "int"
+  }
+}
+```
+
+### Contract Details
+
+1. options defaults: merge_overlaps=false and default_value=null. Output summary intervals_ingested is the original validated record count; series_count is the original distinct-series count.
+2. Each valid result contains id, type, series and error=null, plus only its type-specific fields: point/window data; aggregate value and count; coverage covered_duration and coverage_ratio; gaps gaps. Invalid results contain id/type/series (null when malformed), error and no answer fields.
+3. Query error codes are unknown_query_type, invalid_window, invalid_timestamp and invalid_query; their messages are descriptive and deterministic. Duplicate query ids are allowed and preserved; query series need not exist.
+4. All output timestamps are UTC strings with exactly six fractional digits and a Z suffix. Durations are seconds. Durations and ratios are rounded to six decimal places using half_even (nearest, exact ties choose the even last retained digit). A query window must have positive duration.
+5. Intervals and merged records are ordered by (normalized start, id); gaps by start; results by query input position. Merged components retain the earliest member's id/value and use the component's minimum start and maximum end.
+6. Aggregation is unweighted over overlapping records after optional merge. count returns the participating record count; empty count has value=0 and count=0. For empty avg/min/max/sum, value is default_value when non-null, otherwise null, and count=0.
+
+### Additional API Definitions
+
+```json
+{
+  "common_rules": [
+    "JSON-compatible values are null, booleans, finite numbers, strings, arrays, and objects with string keys. Runtime callables and non-finite numbers are not JSON values. Task-specific typed fields impose the additional restrictions described in this contract.",
+    "The contract illustrations use textual type markers. They are field descriptions, not paired runnable examples. Explicit examples and contract details define defaults, branches, and boundaries; implementation-specific choices are accepted only where this specification explicitly permits them.",
+    "Determinism compares ordered arrays and JSON values for equivalent task inputs and equivalent initial external state. If byte equality is required, compare UTF-8 JSON with sorted object keys, compact separators, unescaped Unicode, and finite numbers. Task-specific exceptions for secure random ciphertext and bundles remain in force.",
+    "Report objects require all documented fields. Additional report fields are allowed unless this task explicitly restricts an object to a fixed set of keys. This permission does not extend to objects or arrays required to retain, reconstruct, or return user data: those complete JSON values must match after only the transformations explicitly specified by the task, with array order preserved and booleans distinct from numbers. Keys of a semantic map are data governed by that map's task-specific definition, not optional report-wrapper fields."
+  ]
+}
+```
+
+### Error Behavior
+
+Malformed call-level input raises ValueError as listed below. Domain or item-level failures use the task-specific result/error policy; an edge case may be correctly handled by a specified rejection.
+
+- ValueError: interval end must be after start
+- ValueError: duplicate interval id 'x'
+- ValueError: NaN or infinite value
+- ValueError: malformed input: expected 'dataset' key
+
+### Paired Examples
+
+Each entry below supplies a complete input and its expected result, or the expected exception type.
+
+```json
+[
+  {
+    "input": {
+      "dataset": [],
+      "queries": [
+        {
+          "end": 1000,
+          "id": "q",
+          "op": "count",
+          "series": "s",
+          "start": 0,
+          "type": "aggregate"
+        }
+      ]
+    },
+    "name": "empty_count_query",
+    "output": {
+      "results": [
+        {
+          "count": 0,
+          "error": null,
+          "id": "q",
+          "series": "s",
+          "type": "aggregate",
+          "value": 0
+        }
+      ],
+      "summary": {
+        "intervals_ingested": 0,
+        "series_count": 0
+      }
+    }
+  }
+]
+```
+
+---
+
+## 9. Edge Cases
+
+Correctly handle each case according to its specified success, result-error, or exception policy:
+
+- Empty dataset with queries (queries still answered, empty results)
+- Empty queries list
+- Timestamp exactly at an interval boundary (half-open semantics)
+- Interval spanning a query window boundary on both sides
+- Multiple intervals of one series overlapping each other in the same window
+- Duplicate interval ids
+- Inverted query window (start > end)
+- Series name that exists in the dataset but has no intervals in the queried window
+- Query for a series that does not exist at all
+- Intervals whose end equals the query window start (no overlap expected)
+- Gap exactly at the window edges (gap bounded by window, not by data)
+- Merging flag set when intervals only touch (end == next start)
+- Dataset mixing ISO 8601 strings and epoch milliseconds
+- Value 0 or negative values (valid numbers)
+- Very large windows covering all data
+- Two queries in the same request with identical ids
+
+---
+
+## 10. Performance Requirements
+
+- Ingest 200,000 intervals in under 5 seconds.
+- Answer 10,000 point queries against 200,000 intervals in under 2 seconds.
+- Window and aggregate queries must not scan the whole dataset; repeated queries must not degrade in time.
+- Coverage and gap queries over a dense dataset of 100,000 intervals complete in under 2 seconds.
+- Merging 100,000 overlapping intervals completes in under 5 seconds.
+
+### Measurement Protocol
+
+1. Reference environment: Intel Core Ultra 9 185H, 32 GB RAM as reported, Python 3.13.6. Run one benchmark process at a time; record power mode, OS, dependency versions, and background CPU load. Numeric timing limits apply to this environment, not an unspecified faster or slower machine.
+2. For an explicitly defined workload, prepare identical fresh inputs and filesystem fixtures outside timing, perform one warm-up and five measured runs, and compare the median wall-clock time of the specified operation with its limit. Module import, dependency installation, fixture generation, and JSON serialization outside solve are excluded from solve timing; processing and construction of the returned value are included. A separately stated serialization or other operation target measures that named operation instead. Mutating workloads use fresh equivalent fixtures for every run.
+3. A quantitative pass/fail workload must fix record sizes, candidate counts, graph shape, seeds, and queried operations in addition to the headline count. If these are not specified, the headline is a scale target and complexity check, not a quantitative rejection criterion. Do not substitute an undisclosed adversarial workload for a stated benign workload.
+4. Where the text says 'few seconds' without a number, the scale target is 5 seconds under this protocol. Phrases such as 'reasonable memory', 'few minutes', or an unspecified 'documented budget' are qualitative targets until a concrete workload and numeric limit are specified; they cannot alone cause a quantitative pass/fail decision.
+5. Auxiliary working memory excludes the caller's already-materialized input and final result-only storage, but includes indexes, deduplication/aggregation state, caches, and temporary buffers created by the implementation. Working state remains counted even if later returned in a checkpoint or result. Report total process peak separately. A chunk limit bounds transient record buffers; required persistent indexes and group/dedup state must be accounted for separately. An explicitly scoped task-specific numeric limit applies to its stated component.
+6. Timing variation does not affect functional correctness. A cold/warm speed comparison uses equivalent fixtures and medians under this protocol, not a demand that every individual repeated call be faster. Performance targets in this revision are specification targets and do not assert that this revision has empirically calibrated an implementation.
+
+---
+
+## 11. Architecture Requirements
+
+- The index/query component must be separable from the dataset parsing and validation component.
+- The aggregation and coverage computations must not be coupled to the input format.
+- The storage backend for the interval index must be replaceable without changing the public API.
+
+---
+
+## 12. Repository Structure
+
+```text
+project/
+├── pyproject.toml
+├── README.md
+├── src/
+│   └── interval_query_engine/
+│       └── __init__.py
+└── tests/
+```
+
+Mandatory files:
+
+- pyproject.toml
+- README.md
+- src/interval_query_engine/__init__.py
+- tests/test_solve.py
+
+Mandatory directories:
+
+- src/interval_query_engine
+- tests
+
+---
+
+## 13. Acceptance Criteria
+
+1. solve() accepts the documented input dict and returns only JSON-compatible data
+2. Top-level/dataset errors raise ValueError; query errors use the documented isolated error codes
+3. Results are deterministic across repeated calls with the same input
+4. Every query in the input is answered exactly once with its id preserved
+5. Half-open interval semantics hold at every boundary
+6. Merge flag changes answers only by merging overlapping/touching intervals of the same series
+7. Coverage ratio is computed on union duration, not sum of durations
+8. Gaps are maximal and sorted
+9. Aggregate ops compute over overlapping intervals with the documented operator
+10. Naive UTC and timezone-aware representations of the same instant produce the same answers
+11. Epoch-millisecond integer timestamps are supported
+12. Empty datasets and empty query lists produce valid empty results without errors
+13. Output orderings are stable: intervals by start then id, gaps by start, queries by input order
+
+---
+
+## 14. Testing Requirements
+
+### Functional
+
+- Point queries return exactly the covering intervals, sorted by start then id
+- Window queries return exactly the overlapping intervals with half-open semantics
+- Aggregate ops avg/min/max/sum/count produce correct values including empty-window behavior
+- Coverage returns correct union duration and ratio
+- Gap detection returns correct maximal gaps sorted by start
+- Merge-overlaps option merges overlapping and touching intervals
+- Query id is preserved in the output
+- Mixed valid/invalid queries continue independently, with representative merged id/value and UTC-second duration checks.
+
+### Boundary
+
+- Timestamp exactly at window start and exactly at window end
+- Interval start == window end (no overlap)
+- Window equal to the whole dataset span
+- Single interval dataset and single query
+- Coverage ratio 0.0 and 1.0
+
+### Error Handling
+
+- Malformed dataset entries raise ValueError naming the record
+- Duplicate ids raise ValueError
+- Unknown query type returns an isolated unknown_query_type error and other queries continue
+- Inverted and zero-length query windows return isolated invalid_window errors
+- NaN/infinite values raise ValueError
+
+### Properties and Invariants
+
+- Point queries are idempotent: repeating the same query yields identical results
+- Coverage duration never exceeds window duration
+- Sum of gap durations plus covered duration equals window duration (when no intervals touch window edges)
+- An empty aggregate has count=0; op=count returns value=0. Other aggregate operators return the non-null configured default_value, or null if no default is set.
+
+### Public Test Targets
+
+- Valid dataset with point, window, aggregate, coverage and gap queries
+- Duplicate id and start >= end rejection
+- Empty dataset and empty queries
+- Half-open boundary behavior with exact-boundary timestamps
+- Deterministic ordering of results
+- Mixed valid/invalid queries continue independently, with representative merged id/value and UTC-second duration checks.
+
+---
+
+## 15. Implementation Notes
+
+- The implementation strategy is intentionally left unspecified.
+- No solution, algorithm, or design is prescribed.
+- The evaluator should test observable behavior rather than internal implementation.
+- Performance constraints must be met by observable runtimes, not by internal structure.
+
+---
+
+## Implementation Instructions
+
+Implement the complete project from scratch.
+
+Do not provide a partial implementation.
+
+Do not leave TODOs, placeholders, stubs, or unimplemented functions.
+
+Follow the specified public API exactly.
+
+Follow all functional requirements.
+
+Follow all constraints.
+
+Use only the explicitly permitted dependencies.
+
+Handle the specified edge cases.
+
+Respect the specified performance requirements.
+
+Respect the specified architectural requirements.
+
+Create the required repository structure.
+
+The implementation must be executable in the target Python environment.
+
+Before considering the task complete:
+
+1. Inspect the repository structure.
+2. Implement all required components.
+3. Verify that the required public API can be imported.
+4. Verify that the implementation follows the specified input/output contract.
+5. Check important edge cases.
+6. Run appropriate local validation or tests if available.
+7. Fix any discovered implementation problems.
+8. Ensure that no required functionality remains incomplete.
+
+Do not modify the public API unless the task specification explicitly requires such a change.
+
+Do not introduce dependencies outside the allowed dependency list.
+
+Do not hard-code outputs for particular examples.
+
+Do not implement only the easiest subset of the requirements.
+
+The final implementation should be a complete, maintainable, and executable solution to the task described above.

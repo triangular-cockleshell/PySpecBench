@@ -1,0 +1,796 @@
+[
+  {
+    "name": "single_station_fifo",
+    "input": {
+      "stations": [
+        {
+          "id": "s",
+          "server_count": 1,
+          "service_mode": "fixed",
+          "service_seconds": 2.0
+        }
+      ],
+      "jobs": [
+        {
+          "id": "j1",
+          "arrival_time": 0.0,
+          "route": [
+            "s"
+          ]
+        },
+        {
+          "id": "j2",
+          "arrival_time": 1.0,
+          "route": [
+            "s"
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "jobs": [
+        {
+          "id": "j1",
+          "milestones": [
+            {
+              "event": "arrival",
+              "station": null,
+              "time": 0.0
+            },
+            {
+              "event": "service_start",
+              "station": "s",
+              "time": 0.0
+            },
+            {
+              "event": "service_end",
+              "station": "s",
+              "time": 2.0
+            },
+            {
+              "event": "completion",
+              "station": null,
+              "time": 2.0
+            }
+          ],
+          "status": "completed",
+          "turnaround": 2.0
+        },
+        {
+          "id": "j2",
+          "milestones": [
+            {
+              "event": "arrival",
+              "station": null,
+              "time": 1.0
+            },
+            {
+              "event": "queue_enter",
+              "station": "s",
+              "time": 1.0
+            },
+            {
+              "event": "service_start",
+              "station": "s",
+              "time": 2.0
+            },
+            {
+              "event": "service_end",
+              "station": "s",
+              "time": 4.0
+            },
+            {
+              "event": "completion",
+              "station": null,
+              "time": 4.0
+            }
+          ],
+          "status": "completed",
+          "turnaround": 3.0
+        }
+      ],
+      "stations": [
+        {
+          "id": "s",
+          "utilization": 1.0,
+          "avg_queue": 0.25,
+          "max_queue": 1,
+          "avg_wait": 0.5,
+          "throughput": 2,
+          "rejected": 0
+        }
+      ],
+      "system": {
+        "makespan": 4.0,
+        "avg_turnaround": 2.5,
+        "avg_wait": 0.5,
+        "completed": 2,
+        "rejected": 0
+      }
+    },
+    "note": "FR-03 FIFO queue. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "simulation",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        },
+        "id": "simulation[FR-03]"
+      }
+    ],
+    "tolerances": {
+      "$.jobs[0].milestones[0].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[0].milestones[1].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[0].milestones[2].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[0].milestones[3].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[0].turnaround": {
+        "absolute": 1e-09
+      },
+      "$.jobs[1].milestones[0].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[1].milestones[1].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[1].milestones[2].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[1].milestones[3].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[1].milestones[4].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[1].turnaround": {
+        "absolute": 1e-09
+      },
+      "$.stations[0].utilization": {
+        "absolute": 1e-09
+      },
+      "$.stations[0].avg_queue": {
+        "absolute": 1e-09
+      },
+      "$.stations[0].avg_wait": {
+        "absolute": 1e-09
+      },
+      "$.system.makespan": {
+        "absolute": 1e-09
+      },
+      "$.system.avg_turnaround": {
+        "absolute": 1e-09
+      },
+      "$.system.avg_wait": {
+        "absolute": 1e-09
+      }
+    }
+  },
+  {
+    "name": "multi_server_parallel",
+    "input": {
+      "stations": [
+        {
+          "id": "m",
+          "server_count": 2,
+          "service_mode": "fixed",
+          "service_seconds": 5.0
+        }
+      ],
+      "jobs": [
+        {
+          "id": "j1",
+          "arrival_time": 0.0,
+          "route": [
+            "m"
+          ]
+        },
+        {
+          "id": "j2",
+          "arrival_time": 0.0,
+          "route": [
+            "m"
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "jobs": [
+        {
+          "id": "j1",
+          "milestones": [
+            {
+              "event": "arrival",
+              "station": null,
+              "time": 0.0
+            },
+            {
+              "event": "service_start",
+              "station": "m",
+              "time": 0.0
+            },
+            {
+              "event": "service_end",
+              "station": "m",
+              "time": 5.0
+            },
+            {
+              "event": "completion",
+              "station": null,
+              "time": 5.0
+            }
+          ],
+          "status": "completed",
+          "turnaround": 5.0
+        },
+        {
+          "id": "j2",
+          "milestones": [
+            {
+              "event": "arrival",
+              "station": null,
+              "time": 0.0
+            },
+            {
+              "event": "service_start",
+              "station": "m",
+              "time": 0.0
+            },
+            {
+              "event": "service_end",
+              "station": "m",
+              "time": 5.0
+            },
+            {
+              "event": "completion",
+              "station": null,
+              "time": 5.0
+            }
+          ],
+          "status": "completed",
+          "turnaround": 5.0
+        }
+      ],
+      "stations": [
+        {
+          "id": "m",
+          "utilization": 2.0,
+          "avg_queue": 0.0,
+          "max_queue": 0,
+          "avg_wait": 0.0,
+          "throughput": 2,
+          "rejected": 0
+        }
+      ],
+      "system": {
+        "makespan": 5.0,
+        "avg_turnaround": 5.0,
+        "avg_wait": 0.0,
+        "completed": 2,
+        "rejected": 0
+      }
+    },
+    "note": "FR-01/FR-03 multi-server. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "simulation",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        },
+        "id": "simulation[FR-01]"
+      },
+      {
+        "name": "simulation",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        },
+        "id": "simulation[FR-03]"
+      }
+    ],
+    "tolerances": {
+      "$.jobs[0].milestones[0].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[0].milestones[1].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[0].milestones[2].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[0].milestones[3].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[0].turnaround": {
+        "absolute": 1e-09
+      },
+      "$.jobs[1].milestones[0].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[1].milestones[1].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[1].milestones[2].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[1].milestones[3].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[1].turnaround": {
+        "absolute": 1e-09
+      },
+      "$.stations[0].utilization": {
+        "absolute": 1e-09
+      },
+      "$.stations[0].avg_queue": {
+        "absolute": 1e-09
+      },
+      "$.stations[0].avg_wait": {
+        "absolute": 1e-09
+      },
+      "$.system.makespan": {
+        "absolute": 1e-09
+      },
+      "$.system.avg_turnaround": {
+        "absolute": 1e-09
+      },
+      "$.system.avg_wait": {
+        "absolute": 1e-09
+      }
+    }
+  },
+  {
+    "name": "route_progression",
+    "input": {
+      "stations": [
+        {
+          "id": "a",
+          "server_count": 1,
+          "service_mode": "fixed",
+          "service_seconds": 2.0
+        },
+        {
+          "id": "b",
+          "server_count": 1,
+          "service_mode": "fixed",
+          "service_seconds": 1.0
+        }
+      ],
+      "jobs": [
+        {
+          "id": "j1",
+          "arrival_time": 0.0,
+          "route": [
+            "a",
+            "b"
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "jobs": [
+        {
+          "id": "j1",
+          "milestones": [
+            {
+              "event": "arrival",
+              "station": null,
+              "time": 0.0
+            },
+            {
+              "event": "service_start",
+              "station": "a",
+              "time": 0.0
+            },
+            {
+              "event": "service_end",
+              "station": "a",
+              "time": 2.0
+            },
+            {
+              "event": "service_start",
+              "station": "b",
+              "time": 2.0
+            },
+            {
+              "event": "service_end",
+              "station": "b",
+              "time": 3.0
+            },
+            {
+              "event": "completion",
+              "station": null,
+              "time": 3.0
+            }
+          ],
+          "status": "completed",
+          "turnaround": 3.0
+        }
+      ],
+      "stations": [
+        {
+          "id": "a",
+          "utilization": 0.666666667,
+          "avg_queue": 0.0,
+          "max_queue": 0,
+          "avg_wait": 0.0,
+          "throughput": 1,
+          "rejected": 0
+        },
+        {
+          "id": "b",
+          "utilization": 0.333333333,
+          "avg_queue": 0.0,
+          "max_queue": 0,
+          "avg_wait": 0.0,
+          "throughput": 1,
+          "rejected": 0
+        }
+      ],
+      "system": {
+        "makespan": 3.0,
+        "avg_turnaround": 3.0,
+        "avg_wait": 0.0,
+        "completed": 1,
+        "rejected": 0
+      }
+    },
+    "note": "FR-03 route progression. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "simulation",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        },
+        "id": "simulation[FR-03]"
+      }
+    ],
+    "tolerances": {
+      "$.jobs[0].milestones[0].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[0].milestones[1].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[0].milestones[2].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[0].milestones[3].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[0].milestones[4].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[0].milestones[5].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[0].turnaround": {
+        "absolute": 1e-09
+      },
+      "$.stations[0].utilization": {
+        "absolute": 1e-09
+      },
+      "$.stations[0].avg_queue": {
+        "absolute": 1e-09
+      },
+      "$.stations[0].avg_wait": {
+        "absolute": 1e-09
+      },
+      "$.stations[1].utilization": {
+        "absolute": 1e-09
+      },
+      "$.stations[1].avg_queue": {
+        "absolute": 1e-09
+      },
+      "$.stations[1].avg_wait": {
+        "absolute": 1e-09
+      },
+      "$.system.makespan": {
+        "absolute": 1e-09
+      },
+      "$.system.avg_turnaround": {
+        "absolute": 1e-09
+      },
+      "$.system.avg_wait": {
+        "absolute": 1e-09
+      }
+    }
+  },
+  {
+    "name": "seeded_uniform_service_times",
+    "input": {
+      "stations": [
+        {
+          "id": "u",
+          "server_count": 1,
+          "service_mode": "uniform",
+          "min_seconds": 2.0,
+          "max_seconds": 4.0,
+          "seed": 7
+        }
+      ],
+      "jobs": [
+        {
+          "id": "j1",
+          "arrival_time": 0.0,
+          "route": [
+            "u"
+          ]
+        },
+        {
+          "id": "j2",
+          "arrival_time": 0.1,
+          "route": [
+            "u"
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "jobs": [
+        {
+          "id": "j1",
+          "milestones": [
+            {
+              "event": "arrival",
+              "station": null,
+              "time": 0.0
+            },
+            {
+              "event": "service_start",
+              "station": "u",
+              "time": 0.0
+            },
+            {
+              "event": "service_end",
+              "station": "u",
+              "time": 2.64766553
+            },
+            {
+              "event": "completion",
+              "station": null,
+              "time": 2.64766553
+            }
+          ],
+          "status": "completed",
+          "turnaround": 2.64766553
+        },
+        {
+          "id": "j2",
+          "milestones": [
+            {
+              "event": "arrival",
+              "station": null,
+              "time": 0.1
+            },
+            {
+              "event": "queue_enter",
+              "station": "u",
+              "time": 0.1
+            },
+            {
+              "event": "service_start",
+              "station": "u",
+              "time": 2.64766553
+            },
+            {
+              "event": "service_end",
+              "station": "u",
+              "time": 4.949363878
+            },
+            {
+              "event": "completion",
+              "station": null,
+              "time": 4.949363878
+            }
+          ],
+          "status": "completed",
+          "turnaround": 4.849363878
+        }
+      ],
+      "stations": [
+        {
+          "id": "u",
+          "utilization": 1.0,
+          "avg_queue": 0.514746055,
+          "max_queue": 1,
+          "avg_wait": 1.273832765,
+          "throughput": 2,
+          "rejected": 0
+        }
+      ],
+      "system": {
+        "makespan": 4.949363878,
+        "avg_turnaround": 3.748514704,
+        "avg_wait": 1.273832765,
+        "completed": 2,
+        "rejected": 0
+      }
+    },
+    "note": "FR-04 seeded uniform service. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "simulation",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        },
+        "id": "simulation[FR-04]"
+      }
+    ],
+    "tolerances": {
+      "$.jobs[0].milestones[0].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[0].milestones[1].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[0].milestones[2].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[0].milestones[3].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[0].turnaround": {
+        "absolute": 1e-09
+      },
+      "$.jobs[1].milestones[0].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[1].milestones[1].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[1].milestones[2].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[1].milestones[3].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[1].milestones[4].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[1].turnaround": {
+        "absolute": 1e-09
+      },
+      "$.stations[0].utilization": {
+        "absolute": 1e-09
+      },
+      "$.stations[0].avg_queue": {
+        "absolute": 1e-09
+      },
+      "$.stations[0].avg_wait": {
+        "absolute": 1e-09
+      },
+      "$.system.makespan": {
+        "absolute": 1e-09
+      },
+      "$.system.avg_turnaround": {
+        "absolute": 1e-09
+      },
+      "$.system.avg_wait": {
+        "absolute": 1e-09
+      }
+    }
+  },
+  {
+    "name": "err_zero_servers",
+    "input": {
+      "stations": [
+        {
+          "id": "s",
+          "server_count": 0,
+          "service_mode": "fixed",
+          "service_seconds": 1.0
+        }
+      ],
+      "jobs": []
+    },
+    "expect_error": true,
+    "note": "public_api.errors. Exact contract values and the named independent semantic checker determine acceptance."
+  },
+  {
+    "name": "err_unknown_station_in_route",
+    "input": {
+      "stations": [
+        {
+          "id": "s",
+          "server_count": 1,
+          "service_mode": "fixed",
+          "service_seconds": 1.0
+        }
+      ],
+      "jobs": [
+        {
+          "id": "j1",
+          "arrival_time": 0.0,
+          "route": [
+            "ghost"
+          ]
+        }
+      ]
+    },
+    "expect_error": true,
+    "note": "public_api.errors. Exact contract values and the named independent semantic checker determine acceptance."
+  },
+  {
+    "name": "err_empty_route",
+    "input": {
+      "stations": [
+        {
+          "id": "s",
+          "server_count": 1,
+          "service_mode": "fixed",
+          "service_seconds": 1.0
+        }
+      ],
+      "jobs": [
+        {
+          "id": "j1",
+          "arrival_time": 0.0,
+          "route": []
+        }
+      ]
+    },
+    "expect_error": true,
+    "note": "public_api.errors. Exact contract values and the named independent semantic checker determine acceptance."
+  },
+  {
+    "name": "err_negative_arrival_time",
+    "input": {
+      "stations": [
+        {
+          "id": "s",
+          "server_count": 1,
+          "service_mode": "fixed",
+          "service_seconds": 1.0
+        }
+      ],
+      "jobs": [
+        {
+          "id": "j1",
+          "arrival_time": -1.0,
+          "route": [
+            "s"
+          ]
+        }
+      ]
+    },
+    "expect_error": true,
+    "note": "public_api.errors. Exact contract values and the named independent semantic checker determine acceptance."
+  },
+  {
+    "name": "err_invalid_service_mode",
+    "input": {
+      "stations": [
+        {
+          "id": "s",
+          "server_count": 1,
+          "service_mode": "gaussian",
+          "service_seconds": 1.0
+        }
+      ],
+      "jobs": []
+    },
+    "expect_error": true,
+    "note": "public_api.errors. Exact contract values and the named independent semantic checker determine acceptance."
+  }
+]

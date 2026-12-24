@@ -1,0 +1,594 @@
+{
+  "FR-01": [
+    {
+      "name": "queue_zero_free_server_still_accepts",
+      "input": {
+        "stations": [
+          {
+            "id": "s",
+            "server_count": 1,
+            "service_mode": "fixed",
+            "service_seconds": 2,
+            "queue_capacity": 0
+          }
+        ],
+        "jobs": [
+          {
+            "id": "a",
+            "arrival_time": 0,
+            "route": [
+              "s"
+            ]
+          },
+          {
+            "id": "b",
+            "arrival_time": 0,
+            "route": [
+              "s"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "err_zero_servers",
+      "input": {
+        "stations": [
+          {
+            "id": "s",
+            "server_count": 0,
+            "service_mode": "fixed",
+            "service_seconds": 1.0
+          }
+        ],
+        "jobs": []
+      },
+      "expect_error": true,
+      "note": "public_api.errors. Exact contract values and the named independent semantic checker determine acceptance."
+    }
+  ],
+  "FR-02": [
+    {
+      "name": "per_job_repeated_route_override",
+      "input": {
+        "stations": [
+          {
+            "id": "s",
+            "server_count": 1,
+            "service_mode": "per_job",
+            "service_seconds": 2
+          }
+        ],
+        "jobs": [
+          {
+            "id": "a",
+            "arrival_time": 0,
+            "route": [
+              "s",
+              "s"
+            ],
+            "service_times": {
+              "s": 0.25
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "err_unknown_station_in_route",
+      "input": {
+        "stations": [
+          {
+            "id": "s",
+            "server_count": 1,
+            "service_mode": "fixed",
+            "service_seconds": 1.0
+          }
+        ],
+        "jobs": [
+          {
+            "id": "j1",
+            "arrival_time": 0.0,
+            "route": [
+              "ghost"
+            ]
+          }
+        ]
+      },
+      "expect_error": true,
+      "note": "public_api.errors. Exact contract values and the named independent semantic checker determine acceptance."
+    }
+  ],
+  "FR-03": [
+    {
+      "name": "free_server_and_route_visits",
+      "input": {
+        "stations": [
+          {
+            "id": "a",
+            "server_count": 1,
+            "service_mode": "fixed",
+            "service_seconds": 1
+          },
+          {
+            "id": "s",
+            "server_count": 1,
+            "service_mode": "fixed",
+            "service_seconds": 2
+          }
+        ],
+        "jobs": [
+          {
+            "id": "x",
+            "arrival_time": 0,
+            "route": [
+              "a",
+              "s",
+              "a"
+            ]
+          },
+          {
+            "id": "y",
+            "arrival_time": 0.5,
+            "route": [
+              "s"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "FR-04": [
+    {
+      "name": "override_consumes_no_uniform_draw",
+      "input": {
+        "stations": [
+          {
+            "id": "s",
+            "server_count": 1,
+            "service_mode": "uniform",
+            "service_seconds": 2,
+            "min_seconds": 1,
+            "max_seconds": 2,
+            "seed": 7
+          }
+        ],
+        "jobs": [
+          {
+            "id": "a",
+            "arrival_time": 0,
+            "route": [
+              "s"
+            ],
+            "service_times": {
+              "s": 0
+            }
+          },
+          {
+            "id": "b",
+            "arrival_time": 0,
+            "route": [
+              "s"
+            ]
+          },
+          {
+            "id": "c",
+            "arrival_time": 0,
+            "route": [
+              "s"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "station_streams_default_seed_independent",
+      "input": {
+        "stations": [
+          {
+            "id": "z",
+            "server_count": 1,
+            "service_mode": "uniform",
+            "service_seconds": 2,
+            "min_seconds": 1,
+            "max_seconds": 2
+          },
+          {
+            "id": "a",
+            "server_count": 1,
+            "service_mode": "uniform",
+            "service_seconds": 2,
+            "min_seconds": 1,
+            "max_seconds": 2
+          }
+        ],
+        "jobs": [
+          {
+            "id": "x",
+            "arrival_time": 0,
+            "route": [
+              "a",
+              "z"
+            ]
+          },
+          {
+            "id": "y",
+            "arrival_time": 0,
+            "route": [
+              "z",
+              "a"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "FR-05": [
+    {
+      "name": "transfer_rejects_at_busy_zero_queue",
+      "input": {
+        "stations": [
+          {
+            "id": "a",
+            "server_count": 1,
+            "service_mode": "fixed",
+            "service_seconds": 1
+          },
+          {
+            "id": "s",
+            "server_count": 1,
+            "service_mode": "fixed",
+            "service_seconds": 5,
+            "queue_capacity": 0
+          }
+        ],
+        "jobs": [
+          {
+            "id": "hold",
+            "arrival_time": 0,
+            "route": [
+              "s"
+            ]
+          },
+          {
+            "id": "transfer",
+            "arrival_time": 0,
+            "route": [
+              "a",
+              "s"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "FR-06": [
+    {
+      "name": "numeric_priority_waiting_only_nonpreemptive",
+      "input": {
+        "stations": [
+          {
+            "id": "s",
+            "server_count": 1,
+            "service_mode": "fixed",
+            "service_seconds": 2
+          }
+        ],
+        "jobs": [
+          {
+            "id": "busy",
+            "arrival_time": 0,
+            "route": [
+              "s"
+            ],
+            "priority": 9
+          },
+          {
+            "id": "low",
+            "arrival_time": 0,
+            "route": [
+              "s"
+            ],
+            "priority": 2
+          },
+          {
+            "id": "high",
+            "arrival_time": 0,
+            "route": [
+              "s"
+            ],
+            "priority": -1
+          },
+          {
+            "id": "late",
+            "arrival_time": 1,
+            "route": [
+              "s"
+            ],
+            "priority": -3
+          }
+        ]
+      }
+    }
+  ],
+  "FR-07": [
+    {
+      "name": "completion_queue_transfer_external_order",
+      "input": {
+        "stations": [
+          {
+            "id": "a",
+            "server_count": 1,
+            "service_mode": "fixed",
+            "service_seconds": 1
+          },
+          {
+            "id": "s",
+            "server_count": 1,
+            "service_mode": "fixed",
+            "service_seconds": 1
+          }
+        ],
+        "jobs": [
+          {
+            "id": "x",
+            "arrival_time": 0,
+            "route": [
+              "s"
+            ]
+          },
+          {
+            "id": "wait",
+            "arrival_time": 0,
+            "route": [
+              "s"
+            ]
+          },
+          {
+            "id": "transfer",
+            "arrival_time": 0,
+            "route": [
+              "a",
+              "s"
+            ]
+          },
+          {
+            "id": "external",
+            "arrival_time": 1,
+            "route": [
+              "s"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "zero_time_completion_precedes_next_arrival",
+      "input": {
+        "stations": [
+          {
+            "id": "s",
+            "server_count": 1,
+            "service_mode": "fixed",
+            "service_seconds": 0,
+            "queue_capacity": 0
+          }
+        ],
+        "jobs": [
+          {
+            "id": "b",
+            "arrival_time": 0,
+            "route": [
+              "s"
+            ]
+          },
+          {
+            "id": "a",
+            "arrival_time": 0,
+            "route": [
+              "s"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "FR-08": [
+    {
+      "name": "route_progression",
+      "input": {
+        "stations": [
+          {
+            "id": "a",
+            "server_count": 1,
+            "service_mode": "fixed",
+            "service_seconds": 2.0
+          },
+          {
+            "id": "b",
+            "server_count": 1,
+            "service_mode": "fixed",
+            "service_seconds": 1.0
+          }
+        ],
+        "jobs": [
+          {
+            "id": "j1",
+            "arrival_time": 0.0,
+            "route": [
+              "a",
+              "b"
+            ]
+          }
+        ]
+      },
+      "note": "FR-03 route progression. Exact contract values and the named independent semantic checker determine acceptance."
+    },
+    {
+      "name": "queue_capacity_rejection",
+      "input": {
+        "stations": [
+          {
+            "id": "c",
+            "server_count": 1,
+            "service_mode": "fixed",
+            "service_seconds": 2.0,
+            "queue_capacity": 1
+          }
+        ],
+        "jobs": [
+          {
+            "id": "j1",
+            "arrival_time": 0.0,
+            "route": [
+              "c"
+            ]
+          },
+          {
+            "id": "j2",
+            "arrival_time": 0.5,
+            "route": [
+              "c"
+            ]
+          },
+          {
+            "id": "j3",
+            "arrival_time": 1.0,
+            "route": [
+              "c"
+            ]
+          }
+        ]
+      },
+      "note": "FR-05 finite queue capacity. Exact contract values and the named independent semantic checker determine acceptance."
+    }
+  ],
+  "FR-09": [
+    {
+      "name": "aggregate_parallel_utilization_above_one",
+      "input": {
+        "stations": [
+          {
+            "id": "s",
+            "server_count": 2,
+            "service_mode": "fixed",
+            "service_seconds": 2
+          }
+        ],
+        "jobs": [
+          {
+            "id": "a",
+            "arrival_time": 0,
+            "route": [
+              "s"
+            ]
+          },
+          {
+            "id": "b",
+            "arrival_time": 0,
+            "route": [
+              "s"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "completed_visit_of_rejected_job_counts",
+      "input": {
+        "stations": [
+          {
+            "id": "a",
+            "server_count": 1,
+            "service_mode": "fixed",
+            "service_seconds": 1
+          },
+          {
+            "id": "s",
+            "server_count": 1,
+            "service_mode": "fixed",
+            "service_seconds": 4,
+            "queue_capacity": 0
+          }
+        ],
+        "jobs": [
+          {
+            "id": "busy",
+            "arrival_time": 0,
+            "route": [
+              "s"
+            ]
+          },
+          {
+            "id": "reject",
+            "arrival_time": 0,
+            "route": [
+              "a",
+              "s"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "FR-10": [
+    {
+      "name": "empty_jobs_all_station_zero_stats",
+      "input": {
+        "stations": [
+          {
+            "id": "z",
+            "server_count": 1,
+            "service_mode": "fixed",
+            "service_seconds": 2
+          },
+          {
+            "id": "a",
+            "server_count": 1,
+            "service_mode": "fixed",
+            "service_seconds": 2
+          }
+        ],
+        "jobs": []
+      }
+    },
+    {
+      "name": "queue_capacity_rejection",
+      "input": {
+        "stations": [
+          {
+            "id": "c",
+            "server_count": 1,
+            "service_mode": "fixed",
+            "service_seconds": 2.0,
+            "queue_capacity": 1
+          }
+        ],
+        "jobs": [
+          {
+            "id": "j1",
+            "arrival_time": 0.0,
+            "route": [
+              "c"
+            ]
+          },
+          {
+            "id": "j2",
+            "arrival_time": 0.5,
+            "route": [
+              "c"
+            ]
+          },
+          {
+            "id": "j3",
+            "arrival_time": 1.0,
+            "route": [
+              "c"
+            ]
+          }
+        ]
+      },
+      "note": "FR-05 finite queue capacity. Exact contract values and the named independent semantic checker determine acceptance."
+    }
+  ]
+}

@@ -1,0 +1,420 @@
+# Software Engineering Task
+
+## 1. Task
+
+**Project:** Inverted index search engine with ranking
+
+**Task ID:** P021  
+**Specification version:** 2.5
+
+Implement this project from scratch as a complete, executable Python project, following all requirements below.
+
+---
+
+## 2. Scenario
+
+You are building the indexing and search core for a local documentation search tool used by developer teams on air-gapped machines. The tool must let users search a large corpus of markdown-style documents (titles, bodies, and optional tags) offline, with fast incremental updates and sensible relevance ranking. All search behavior must be fully deterministic so that identical corpora and queries always produce identical results, which the team relies on for regression testing and reproducible documentation builds.
+
+---
+
+## 3. Objective
+
+Build an inverted index engine that ingests a JSON corpus, tokenizes text fields, supports term, phrase, and boolean queries with per-field weighting, ranks matches deterministically, supports incremental add/delete of documents, and can serialize and reload its index state losslessly.
+
+---
+
+## 4. Functional Requirements
+
+1. For the corpus actually used by an operation, index documents with non-empty unique string id, string title/body and optional string-list tags defaulting to []. Reject duplicate ids/malformed documents in that used corpus and validate add_document.document; documents ignored because a snapshot supplies the corpus are not inspected or validated.
+2. Case-fold text, split into maximal Unicode letter-or-digit runs, then remove case-folded stopwords and tokens shorter than min_token_length. Underscores and other punctuation split tokens; no accent stripping or Unicode normalization is applied. Phrase positions use the resulting filtered token stream.
+3. Field weights default to title=3.0, body=1.0 and tags=2.0; each provided weight must be positive and finite. Weighted term frequency sums weight*occurrence_count over the eligible fields. Interpret numeric weights as exact decimal values using Decimal(str(value)); occurrence-count products and sums have no intermediate rounding. Integer weights have no artificial magnitude cap; an unused weight does not by itself overflow a search score.
+4. The query is an implicit AND of whitespace-separated term or double-quoted phrase clauses. A clause may have '-' before it and ':title', ':body' or ':tags' after it; unquoted non-stopword terms must normalize to exactly one token. Quotes cannot be nested or escaped. Reject unbalanced quotes, dangling '-' or ':', unknown fields and any trailing non-whitespace material outside this grammar. Phrases match contiguous filtered tokens within a single title/body or one individual tag.
+5. For each distinct positive (normalized term,field restriction) pair in the surviving clauses, add weighted_term_frequency*(1+ln((N+1)/(df+1))). N is document_count and df is the number of corpus documents containing that term in any field. Phrase terms contribute through the same pairs; negative clauses contribute no score. Round scores to six decimal places, half-even, then sort by descending returned score and ascending document id. The fixed log-to-decimal and exact final half-even arithmetic is specified in contract_details; binary float round(score,6) alone is not the score rule. If any matching document's final rounded score cannot be represented as a finite binary64 float, search raises ValueError before offset/limit slicing.
+6. Every call is self-contained. index builds from documents; load_snapshot requires snapshot; all other operations use snapshot when provided, otherwise build from documents (default []). add_document requires the separate document field and rejects an existing id; delete_document requires document_id and rejects a missing id. Updated snapshots are returned by index,load_snapshot,save_snapshot,add_document and delete_document.
+7. search requires query.text; offset defaults to 0 and limit to 10, both non-negative integers. total counts matching documents before slicing. A query with no surviving clauses matches nothing; a nonempty negative-only query starts from the entire corpus and excludes matching documents.
+8. Return a deterministic, versioned JSON-compatible snapshot containing corpus, token positions and configuration sufficient for lossless restoration. Snapshot representation is implementation-defined; snapshot round-trips must preserve matches, scores, statistics and subsequent updates within the same implementation.
+9. Every response reports integer document_count, unique_terms, total_postings and document_frequency, a lexicographically ordered term-to-integer-df map. A posting is one distinct (term,document_id,field) triple, regardless of its occurrence count; tags form one field for this count.
+
+---
+
+## 5. Non-Functional Requirements
+
+1. Fully deterministic: identical inputs produce identical outputs, including score values and ordering.
+2. Indexing and querying must scale efficiently on the frozen comparison families; report whole-call measurements separately from optional pressure, without an inherited old-scale threshold.
+3. Public API must be JSON-in/JSON-out with no global mutable state; repeated calls must not leak state between calls.
+4. Errors must be ValueError-based with descriptive messages.
+
+---
+
+## 6. Constraints
+
+The following constraints are mandatory:
+
+- No external services, no network access, no machine-learning libraries.
+- Query parsing, tokenization, indexing, and scoring must be implemented within this project.
+- Counts and document frequencies are integers; scores are finite floats rounded to six decimal places with half-even rounding. Returned score ties use document id.
+- The corpus may contain arbitrary unicode text; tokenization must handle unicode whitespace and punctuation.
+
+---
+
+## 7. Python Version and Dependencies
+
+### Python Version
+
+>=3.11
+
+### Allowed Libraries
+
+Standard library:
+
+- json
+- re
+- math
+- collections
+- functools
+
+Third-party libraries:
+
+- sortedcontainers
+
+### Forbidden Libraries
+
+- pandas
+- numpy
+- scipy
+- networkx
+- nltk
+- scikit-learn
+- whoosh
+
+Use only the explicitly permitted implementation dependencies; test tooling is not an implementation dependency.
+
+---
+
+## 8. Public API Contract
+
+### Public API
+
+Package name: `invindex`  
+Entry point: `invindex.solve`
+
+The package exposes `solve(input_data: dict) -> dict`.
+
+The entry point accepts and returns JSON-compatible values. It must not read stdin, require a CLI, call sys.exit, or use an external service.
+
+### Input Contract
+
+The following is a contract illustration. Type markers describe fields; it is not an executable example unless explicitly labelled as one.
+
+```json
+{
+  "config": {
+    "min_token_length": 1,
+    "stopwords": [
+      "string"
+    ],
+    "weights": {
+      "body": 1.0,
+      "tags": 2.0,
+      "title": 3.0
+    }
+  },
+  "document": {
+    "body": "string",
+    "id": "string (required for add_document)",
+    "tags": [
+      "string (optional)"
+    ],
+    "title": "string"
+  },
+  "document_id": "string (required for delete_document)",
+  "documents": [
+    {
+      "body": "string",
+      "id": "string",
+      "tags": [
+        "string"
+      ],
+      "title": "string"
+    }
+  ],
+  "operation": "index | search | add_document | delete_document | save_snapshot | load_snapshot | stats",
+  "query": {
+    "limit": "non-negative int (default 10)",
+    "offset": "non-negative int (default 0)",
+    "text": "string"
+  },
+  "snapshot": "versioned JSON-compatible snapshot produced by this implementation (optional except load_snapshot)"
+}
+```
+
+### Output Contract
+
+The following describes the result structure. Only the explicitly labelled examples below are paired input/output examples.
+
+```json
+{
+  "matches": [
+    {
+      "id": "string",
+      "score": "finite float"
+    }
+  ],
+  "message": "string",
+  "snapshot": "JSON-compatible snapshot|null",
+  "statistics": {
+    "document_count": "non-negative int",
+    "document_frequency": {
+      "term": "positive int"
+    },
+    "total_postings": "non-negative int",
+    "unique_terms": "non-negative int"
+  },
+  "total": "non-negative int"
+}
+```
+
+### Contract Details
+
+1. Required operation is one of the declared names. documents defaults to []; config defaults to stopwords=[],min_token_length=1 and the declared weights. min_token_length is a positive integer; bool is never numeric. Unknown config/weight keys raise ValueError.
+2. A snapshot stores its configuration. When config is also supplied, its effective defaults/values must equal the snapshot configuration, otherwise raise ValueError. Corpus documents are ignored when a snapshot supplies the starting state, except the separate add_document.document.
+3. Empty/stopword-only clauses are discarded, including empty normalized phrases; if none survive, return no matches. An unquoted atom yielding several tokens is malformed. Positive clauses all must match and every negative clause must fail.
+4. A phrase cannot cross fields or tag entries; term frequency in tags sums all tag entries. Duplicate clauses and repeated words do not multiply a score pair. An unqualified pair uses all three field weights; a restricted pair uses only that field.
+5. search returns snapshot=null; non-search operations return matches=[],total=0. stats also returns snapshot=null. message is the empty string in every successful response. All responses contain all declared output keys.
+6. Snapshot shape and internal storage are not a cross-implementation golden oracle; search sets, scoring formula, posting counts and update semantics are fixed. A malformed/unsupported snapshot raises ValueError before mutation.
+7. Score arithmetic has a fixed numeric domain. Interpret supplied field weights as exact decimal numbers through Decimal(str(value)); multiply occurrence counts and sum weighted term frequencies exactly. For each distinct positive score pair compute idf_binary64 = 1.0 + math.log((N + 1) / (df + 1)) using Python 3.13 binary64 arithmetic, then interpret Decimal(str(idf_binary64)) as its exact decimal score factor. Sum all tf * factor contributions exactly, with no intermediate decimal-context rounding. Round the final exact score once to six decimal places using half-even, then return a finite float and rank by that returned score. The frozen evaluator uses Python 3.13.6 for the log step. For N=df, idf is exactly 1.0: weights 0.0000025 and 0.0000035 therefore return scores 0.000002 and 0.000004 respectively. A numeric JSON integer weight is finite without a binary64 magnitude limit; do not coerce weights to float before exact term-frequency arithmetic. If conversion of any matching document's final six-place rounded exact score to binary64 overflows or yields a non-finite value, raise ValueError describing the score range, before applying offset/limit (including limit=0). A negative-only match has score 0.0, so unused large positive weights remain valid. Indexing/stats operations do not compute scores and do not reject weights solely for large integer magnitude.
+
+### Additional API Definitions
+
+```json
+{
+  "common_rules": [
+    "JSON-compatible values are null, booleans, finite numbers, strings, arrays, and objects with string keys. Runtime callables and non-finite numbers are not JSON values. Task-specific typed fields impose the additional restrictions described in this contract.",
+    "The contract illustrations use textual type markers. They are field descriptions, not paired runnable examples. Explicit examples and contract details define defaults, branches, and boundaries; implementation-specific choices are accepted only where this specification explicitly permits them.",
+    "Determinism compares ordered arrays and JSON values for equivalent task inputs and equivalent initial external state. If byte equality is required, compare UTF-8 JSON with sorted object keys, compact separators, unescaped Unicode, and finite numbers. Task-specific exceptions for secure random ciphertext and bundles remain in force.",
+    "Report objects require all documented fields. Additional report fields are allowed unless this task explicitly restricts an object to a fixed set of keys. This permission does not extend to objects or arrays required to retain, reconstruct, or return user data: those complete JSON values must match after only the transformations explicitly specified by the task, with array order preserved and booleans distinct from numbers. Keys of a semantic map are data governed by that map's task-specific definition, not optional report-wrapper fields."
+  ]
+}
+```
+
+### Error Behavior
+
+Malformed call-level input raises ValueError as listed below. Domain or item-level failures use the task-specific result/error policy; an edge case may be correctly handled by a specified rejection.
+
+- ValueError: duplicate document id
+- ValueError: malformed query
+- ValueError: unknown field in query
+- ValueError: unknown operation
+- ValueError: document not found
+- ValueError: missing document/document_id/query for its operation
+- ValueError: malformed document, snapshot or configuration
+- ValueError: supplied configuration conflicts with snapshot configuration
+- ValueError: offset/limit must be non-negative integers
+- ValueError: search score exceeds finite binary64 range
+
+### Paired Examples
+
+Each entry below supplies a complete input and its expected result, or the expected exception type.
+
+```json
+[
+  {
+    "input": {
+      "documents": [],
+      "operation": "search",
+      "query": {
+        "text": "alpha"
+      }
+    },
+    "name": "empty_search",
+    "output": {
+      "matches": [],
+      "message": "",
+      "snapshot": null,
+      "statistics": {
+        "document_count": 0,
+        "document_frequency": {},
+        "total_postings": 0,
+        "unique_terms": 0
+      },
+      "total": 0
+    }
+  }
+]
+```
+
+---
+
+## 9. Edge Cases
+
+Correctly handle each case according to its specified success, result-error, or exception policy:
+
+- Empty corpus indexed, then queried
+- Document whose fields contain only stopwords or punctuation, producing no tokens
+- Document missing an optional tags field
+- Query that matches only via field-restricted terms
+- Phrase query whose words exist but not contiguously or across field boundaries
+- Deleting a document id that was never added
+- Adding a document with an id that already exists
+- Negative-only queries exclude from the full corpus; empty/stopword-only queries match nothing.
+- Terms with case variations, diacritics, and unicode punctuation
+- Extremely long single document (e.g. 1MB of text)
+- offset beyond the number of matches
+- Multiple documents with identical text, requiring stable tie-breaking
+- Query term that appears in tags but not in title or body
+
+---
+
+## 10. Performance Requirements
+
+- Compare whole index calls for frozen 500 / 1,000 / 2,000-document corpora with exactly 1,000 tokens per document and fixed term-frequency/posting geometry. Index construction and returned snapshot construction are both timed. The optional 100,000-document pressure workload is disabled by default; no old large-corpus time threshold is applied to the smaller comparison scales.
+- Measure selective and broad queries on the same frozen corpus scales as separate whole solve calls, including required snapshot loading and return construction. The public API does not expose an already-loaded query-only phase; do not infer its latency by subtracting whole-call times.
+- Score contribution work is proportional to visited matching postings; required ranking and offset/limit selection may add ordering work.
+- Compare whole snapshot-load calls at 500 / 1,000 / 2,000 documents. Optional 100,000-document load pressure is separate and disabled by default. Loading, validation and the returned snapshot remain included; the new scales have no calibrated time rejection threshold.
+
+### Measurement Protocol
+
+1. Reference environment: Intel Core Ultra 9 185H, 32 GB RAM as reported, Python 3.13.6. Run one benchmark process at a time; record power mode, OS, dependency versions, and background CPU load. Numeric timing limits apply to this environment, not an unspecified faster or slower machine.
+2. For an explicitly defined workload, prepare identical fresh inputs and filesystem fixtures outside timing, perform one warm-up and five measured runs, and compare the median wall-clock time of the specified operation with its limit. Module import, dependency installation, fixture generation, and JSON serialization outside solve are excluded from solve timing; processing and construction of the returned value are included. A separately stated serialization or other operation target measures that named operation instead. Mutating workloads use fresh equivalent fixtures for every run.
+3. A quantitative pass/fail workload must fix record sizes, candidate counts, graph shape, seeds, and queried operations in addition to the headline count. If these are not specified, the headline is a scale target and complexity check, not a quantitative rejection criterion. Do not substitute an undisclosed adversarial workload for a stated benign workload.
+4. Where the text says 'few seconds' without a number, the scale target is 5 seconds under this protocol. Phrases such as 'reasonable memory', 'few minutes', or an unspecified 'documented budget' are qualitative targets until a concrete workload and numeric limit are specified; they cannot alone cause a quantitative pass/fail decision.
+5. Auxiliary working memory excludes the caller's already-materialized input and final result-only storage, but includes indexes, deduplication/aggregation state, caches, and temporary buffers created by the implementation. Working state remains counted even if later returned in a checkpoint or result. Report total process peak separately. A chunk limit bounds transient record buffers; required persistent indexes and group/dedup state must be accounted for separately. An explicitly scoped task-specific numeric limit applies to its stated component.
+6. Timing variation does not affect functional correctness. A cold/warm speed comparison uses equivalent fixtures and medians under this protocol, not a demand that every individual repeated call be faster. Performance targets in this revision are specification targets and do not assert that this revision has empirically calibrated an implementation.
+
+---
+
+## 11. Architecture Requirements
+
+- Separate tokenization/normalization, index storage, and query/ranking concerns into distinct modules.
+- The index storage layer must be replaceable so results do not depend on its internal representation.
+- Snapshot serialization must be a versioned, deterministic format.
+
+---
+
+## 12. Repository Structure
+
+```text
+project/
+├── pyproject.toml
+├── README.md
+├── src/
+│   └── invindex/
+│       └── __init__.py
+└── tests/
+```
+
+Mandatory files:
+
+- pyproject.toml
+- README.md
+- src/invindex/__init__.py
+- tests/
+
+Mandatory directories:
+
+- src/invindex
+- tests
+
+---
+
+## 13. Acceptance Criteria
+
+1. AC-01: A 100-document sample corpus indexes successfully with correct stats.
+2. AC-02: Duplicate ids in the actually used corpus or an added document colliding with the active corpus raise ValueError containing the id; ignored documents accompanying a snapshot are not validated.
+3. AC-03: Phrase queries match only contiguous token sequences within a single field.
+4. AC-04: NOT terms exclude documents that contain the excluded term.
+5. AC-05: Field-restricted queries only match the specified field.
+6. AC-06: Scores follow the fixed weighted-term-frequency/idf formula; equal-frequency title-only matches outrank body-only matches with default weights.
+7. AC-07: Tie-breaking by id is observable and stable across runs.
+8. AC-08: add_document then search reflects the new document immediately.
+9. AC-09: delete_document removes all postings of that document.
+10. AC-10: A snapshot saved from one solve call can be loaded in a later call.
+11. AC-11: offset/limit slicing never changes total.
+12. AC-12: Index, whole query and whole snapshot-load comparison workloads are separately measured at 500 / 1,000 / 2,000 documents. Optional pressure is explicit; no hidden phase timing or inherited old-scale quantitative verdict is used.
+
+---
+
+## 14. Testing Requirements
+
+### Functional
+
+- Tokenization, term/phrase/negative and field-restricted query sets.
+- Fixed scores, integer posting/df statistics, offset/limit and incremental operations.
+- Same-implementation snapshot round-trip and effective config preservation.
+
+### Boundary
+
+- Empty/negative-only/stopword-only queries, tag boundaries, Unicode punctuation.
+- Zero limit, offset past total, equal-score ties and repeated query terms.
+
+### Error Handling
+
+- Malformed query/config/corpus/snapshot, duplicate ids and missing deletion targets.
+
+### Properties and Invariants
+
+- No state leaks, canonical id ties, consistent counts and deterministic restored results.
+
+### Public Test Targets
+
+- Tokenization, term/phrase/negative and field-restricted query sets.
+- Fixed scores, integer posting/df statistics, offset/limit and incremental operations.
+- Same-implementation snapshot round-trip and effective config preservation.
+- Six-place decimal half-even midpoint weights with idf exactly 1, including returned-score ranking.
+
+---
+
+## 15. Implementation Notes
+
+- Index storage, query parsing and ranking implementation are unrestricted; the observable tokenization, scoring and query semantics are fixed.
+- The evaluator tests observable behavior (results, scores, errors, timing) rather than internal implementation details.
+- No specific data structure or algorithm is prescribed; performance budgets must be met by whatever approach is chosen.
+
+---
+
+## Implementation Instructions
+
+Implement the complete project from scratch.
+
+Do not provide a partial implementation.
+
+Do not leave TODOs, placeholders, stubs, or unimplemented functions.
+
+Follow the specified public API exactly.
+
+Follow all functional requirements.
+
+Follow all constraints.
+
+Use only the explicitly permitted dependencies.
+
+Handle the specified edge cases.
+
+Respect the specified performance requirements.
+
+Respect the specified architectural requirements.
+
+Create the required repository structure.
+
+The implementation must be executable in the target Python environment.
+
+Before considering the task complete:
+
+1. Inspect the repository structure.
+2. Implement all required components.
+3. Verify that the required public API can be imported.
+4. Verify that the implementation follows the specified input/output contract.
+5. Check important edge cases.
+6. Run appropriate local validation or tests if available.
+7. Fix any discovered implementation problems.
+8. Ensure that no required functionality remains incomplete.
+
+Do not modify the public API unless the task specification explicitly requires such a change.
+
+Do not introduce dependencies outside the allowed dependency list.
+
+Do not hard-code outputs for particular examples.
+
+Do not implement only the easiest subset of the requirements.
+
+The final implementation should be a complete, maintainable, and executable solution to the task described above.

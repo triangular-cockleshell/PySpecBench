@@ -1,0 +1,437 @@
+# Software Engineering Task
+
+## 1. Task
+
+**Project:** Idempotency key manager for local API logic
+
+**Task ID:** P037  
+**Specification version:** 2.3
+
+Implement this project from scratch as a complete, executable Python project, following all requirements below.
+
+---
+
+## 2. Scenario
+
+A local API service accepts client requests that may be retried by unreliable network code. Retries must not duplicate side effects: a client sends an idempotency key with a request hash, and any repeat of a non-expired key with the same hash must return the stored response instead of reprocessing. Keys expire after a TTL, and reusing a non-expired key with a different request hash is a conflict that must be surfaced. The team wants this logic as an embeddable, deterministic, stateful-over-calls manager with all timestamps supplied by the caller.
+
+---
+
+## 3. Objective
+
+Build a package that manages idempotency keys across a stream of operations: start (register a key with its request hash), complete (store the outcome), get (retrieve a stored outcome or the in-progress marker), delete, purge_expired, and stats. For a non-expired key, the same hash returns its stored outcome and a different hash raises a conflict error. Expired keys behave as absent and may restart with a new hash. All time handling uses caller-supplied timestamps and TTLs; the manager is deterministic and purely local.
+
+---
+
+## 4. Functional Requirements
+
+1. start registers a key with a request hash, effective timestamp and positive TTL. For an existing non-expired key with the same hash, return its record without restarting its lifetime; an expired key is replaced by a new in-progress record.
+2. complete stores the outcome for an existing non-expired key whose request hash matches; missing/expired keys or a mismatched live hash raise ValueError.
+3. get returns the stored outcome for a completed key with the same hash; for an in-progress key it returns the in-progress marker; for an expired key it returns not-found.
+4. Check expiry before hash conflict. start/get on an existing non-expired key with a different hash raises ValueError; an expired key is absent and does not trigger a hash conflict.
+5. Apply TTL expiry: a key is expired when its start timestamp plus TTL is before the operation timestamp; expired keys are treated as absent (can be restarted) but remain visible to stats until purged.
+6. Support default_ttl_seconds applied when a start op omits ttl_seconds; the default is validated as a positive integer.
+7. delete removes a key regardless of status and returns removed=1; deleting a missing key is a no-op with removed=0.
+8. Support purge_expired: removes all keys expired as of a given as_of timestamp and returns the count removed.
+9. Support stats: counts of in-progress, completed, expired-but-not-purged, and total keys, plus per-status breakdown.
+10. Accept the current state as input and return the updated state, so the manager is stateless between solve calls and fully deterministic.
+
+---
+
+## 5. Non-Functional Requirements
+
+1. Deterministic: identical state and operation streams produce identical results.
+2. No wall clock: timestamps and TTLs come from input. An omitted operation timestamp uses the latest existing started_at value; if no such value exists, start requires an explicit timestamp, while non-start operations use epoch zero. A successful start makes its timestamp available to later operations.
+3. Key lookup and reuse-conflict detection must be efficient for large key sets.
+4. The state round-trips: feeding the returned state back continues seamlessly.
+
+---
+
+## 6. Constraints
+
+The following constraints are mandatory:
+
+- Timestamps are ISO-8601 strings with a fixed documented format (Z-suffixed UTC only, e.g. 2026-08-01T10:00:00Z), or integer epoch seconds; both must be supported with documented normalization.
+- Request hashes are non-empty strings; the manager treats them as opaque (no hashing is performed by the manager).
+- Outcomes are JSON-compatible values.
+- The conflict policy applies only to a non-expired key: a different hash raises an error. Expiry is checked before hash conflict, and an expired key behaves as absent even when a new hash is supplied.
+- The manager never performs side effects; it only stores and returns outcomes.
+
+---
+
+## 7. Python Version and Dependencies
+
+### Python Version
+
+>=3.11
+
+### Allowed Libraries
+
+Standard library:
+
+- json
+- dataclasses
+- datetime
+
+Third-party libraries:
+
+- python-dateutil
+
+### Forbidden Libraries
+
+- redis
+- django-cacheops
+- any external cache or database
+- pandas
+- numpy
+
+Use only the explicitly permitted implementation dependencies; test tooling is not an implementation dependency.
+
+---
+
+## 8. Public API Contract
+
+### Public API
+
+Package name: `idemkey`  
+Entry point: `idemkey.solve`
+
+The package exposes `solve(input_data: dict) -> dict`.
+
+The entry point accepts and returns JSON-compatible values. It must not read stdin, require a CLI, call sys.exit, or use an external service.
+
+### Input Contract
+
+The following is a contract illustration. Type markers describe fields; it is not an executable example unless explicitly labelled as one.
+
+```json
+{
+  "default_ttl_seconds": "int > 0 | null",
+  "operations": [
+    {
+      "as_of": "timestamp | null (purge_expired)",
+      "key": "string",
+      "op": "'start' | 'complete' | 'get' | 'delete' | 'purge_expired' | 'stats'",
+      "outcome": "object | null (status, response)",
+      "request_hash": "string | null",
+      "timestamp": "timestamp | null",
+      "ttl_seconds": "int | null"
+    }
+  ],
+  "state": {
+    "keys": {
+      "key_name": {
+        "outcome": "object | null (status, response)",
+        "request_hash": "string",
+        "started_at": "timestamp",
+        "status": "'in_progress' | 'completed'",
+        "ttl_seconds": "int"
+      }
+    }
+  },
+  "timestamp_format": "'iso' | 'epoch' (default 'iso')"
+}
+```
+
+### Output Contract
+
+The following describes the result structure. Only the explicitly labelled examples below are paired input/output examples.
+
+```json
+{
+  "results": [
+    {
+      "found": "bool | null",
+      "key": "string",
+      "op": "string",
+      "outcome": "object | null (status, response)",
+      "removed": "int | null",
+      "stats": {
+        "completed": "int",
+        "expired": "int",
+        "in_progress": "int",
+        "total": "int"
+      },
+      "status": "'in_progress' | 'completed' | 'absent' | null; expired get uses absent"
+    }
+  ],
+  "state": {
+    "keys": {
+      "key_name": "key record"
+    }
+  }
+}
+```
+
+### Contract Details
+
+1. Expire only when operation_timestamp > started_at + ttl_seconds; equality is still live. Expiry is evaluated before hash matching. start replaces an expired record even with a different hash; get sees it as absent and complete treats it as unknown. The get not-found wire branch is exactly found=false,status=absent,outcome=null for both missing and expired keys; expired is not a result status.
+2. When timestamp is omitted, use the maximum started_at among current state records, including expired records. With no records, start must specify timestamp; non-start operations use epoch zero. purge_expired.as_of overrides its timestamp; if both are omitted, use the same default policy.
+3. A start requires either an explicit positive ttl_seconds or a positive default_ttl_seconds. delete on a missing key is a no-op with removed=0; an existing key gives removed=1. Empty operations is valid and returns unchanged state.
+4. stats categories are disjoint: in_progress/completed count only unexpired keys, expired counts expired-but-not-purged keys, total is their sum. stats uses its effective operation timestamp.
+5. timestamp_format chooses output normalization, not accepted input types: accept mixed Z-suffixed UTC ISO strings and integer epoch seconds. Epoch output is integer seconds; ISO output is canonical YYYY-MM-DDTHH:MM:SSZ. Fractional seconds and booleans are invalid in this fixed-seconds contract.
+
+### Additional API Definitions
+
+```json
+{
+  "common_rules": [
+    "JSON-compatible values are null, booleans, finite numbers, strings, arrays, and objects with string keys. Runtime callables and non-finite numbers are not JSON values. Task-specific typed fields impose the additional restrictions described in this contract.",
+    "The contract illustrations use textual type markers. They are field descriptions, not paired runnable examples. Explicit examples and contract details define defaults, branches, and boundaries; implementation-specific choices are accepted only where this specification explicitly permits them.",
+    "Determinism compares ordered arrays and JSON values for equivalent task inputs and equivalent initial external state. If byte equality is required, compare UTF-8 JSON with sorted object keys, compact separators, unescaped Unicode, and finite numbers. Task-specific exceptions for secure random ciphertext and bundles remain in force.",
+    "Report objects require all documented fields. Additional report fields are allowed unless this task explicitly restricts an object to a fixed set of keys. This permission does not extend to objects or arrays required to retain, reconstruct, or return user data: those complete JSON values must match after only the transformations explicitly specified by the task, with array order preserved and booleans distinct from numbers. Keys of a semantic map are data governed by that map's task-specific definition, not optional report-wrapper fields."
+  ]
+}
+```
+
+### Error Behavior
+
+Malformed call-level input raises ValueError as listed below. Domain or item-level failures use the task-specific result/error policy; an edge case may be correctly handled by a specified rejection.
+
+- ValueError: malformed input (operations missing or not a list)
+- ValueError: empty or whitespace-only key
+- ValueError: invalid timestamp string
+- ValueError: ttl_seconds must be a positive integer
+- ValueError: idempotency key reused with a different request hash
+- ValueError: complete on an unknown key
+- ValueError: unknown op string
+- ValueError: first start without any prior started_at must provide timestamp
+- ValueError: start without ttl_seconds when no positive default_ttl_seconds is supplied
+
+### Paired Examples
+
+Each entry below supplies a complete input and its expected result, or the expected exception type.
+
+```json
+[
+  {
+    "input": {
+      "default_ttl_seconds": 10,
+      "operations": [
+        {
+          "key": "k",
+          "op": "start",
+          "request_hash": "h"
+        }
+      ],
+      "state": {
+        "keys": {}
+      }
+    },
+    "name": "first_start_requires_time",
+    "raises": "ValueError"
+  }
+]
+```
+
+---
+
+## 9. Edge Cases
+
+Correctly handle each case according to its specified success, result-error, or exception policy:
+
+- start then complete then get returns the stored outcome
+- get on an in-progress key
+- get on a key never started
+- start with the same key and hash twice
+- start with the same key but a different hash
+- complete without a prior start
+- complete with a mismatched hash
+- Key expiring exactly at the operation timestamp (boundary rule documented)
+- purge_expired with no expired keys
+- delete on a missing key
+- TTL omitted with and without default_ttl_seconds
+- Timestamps in both ISO and epoch formats mixed in one call
+- Two keys with identical hash values
+- An outcome response that is null
+- Operations with no timestamp using the documented default
+- Keys differing only by case
+- purge_expired followed by start of the same key
+
+---
+
+## 10. Performance Requirements
+
+- Process 100,000 operations against 50,000 keys in a few seconds.
+- Key lookup must be constant-time-ish per operation; no full scans per op.
+- purge_expired and stats must be linear in key count.
+- State serialization must be linear in state size.
+
+### Measurement Protocol
+
+1. Reference environment: Intel Core Ultra 9 185H, 32 GB RAM as reported, Python 3.13.6. Run one benchmark process at a time; record power mode, OS, dependency versions, and background CPU load. Numeric timing limits apply to this environment, not an unspecified faster or slower machine.
+2. For an explicitly defined workload, prepare identical fresh inputs and filesystem fixtures outside timing, perform one warm-up and five measured runs, and compare the median wall-clock time of the specified operation with its limit. Module import, dependency installation, fixture generation, and JSON serialization outside solve are excluded from solve timing; processing and construction of the returned value are included. A separately stated serialization or other operation target measures that named operation instead. Mutating workloads use fresh equivalent fixtures for every run.
+3. A quantitative pass/fail workload must fix record sizes, candidate counts, graph shape, seeds, and queried operations in addition to the headline count. If these are not specified, the headline is a scale target and complexity check, not a quantitative rejection criterion. Do not substitute an undisclosed adversarial workload for a stated benign workload.
+4. Where the text says 'few seconds' without a number, the scale target is 5 seconds under this protocol. Phrases such as 'reasonable memory', 'few minutes', or an unspecified 'documented budget' are qualitative targets until a concrete workload and numeric limit are specified; they cannot alone cause a quantitative pass/fail decision.
+5. Auxiliary working memory excludes the caller's already-materialized input and final result-only storage, but includes indexes, deduplication/aggregation state, caches, and temporary buffers created by the implementation. Working state remains counted even if later returned in a checkpoint or result. Report total process peak separately. A chunk limit bounds transient record buffers; required persistent indexes and group/dedup state must be accounted for separately. An explicitly scoped task-specific numeric limit applies to its stated component.
+6. Timing variation does not affect functional correctness. A cold/warm speed comparison uses equivalent fixtures and medians under this protocol, not a demand that every individual repeated call be faster. Performance targets in this revision are specification targets and do not assert that this revision has empirically calibrated an implementation.
+
+---
+
+## 11. Architecture Requirements
+
+- Separate the key-record model from the operation handlers.
+- Timestamp normalization must be an isolated component used by all ops.
+- Expiry evaluation must be independent of storage so it is unit-testable.
+
+---
+
+## 12. Repository Structure
+
+```text
+project/
+├── pyproject.toml
+├── README.md
+├── src/
+│   └── idemkey/
+│       └── __init__.py
+└── tests/
+```
+
+Mandatory files:
+
+- pyproject.toml
+- README.md
+- src/idemkey/__init__.py
+- src/idemkey/solve.py
+- src/idemkey/records.py
+- src/idemkey/timeutil.py
+- src/idemkey/expiry.py
+- src/idemkey/ops.py
+- src/idemkey/stats.py
+- tests/test_lifecycle.py
+- tests/test_conflicts.py
+- tests/test_expiry.py
+- tests/test_stats.py
+- tests/test_timeutil.py
+- tests/test_errors.py
+
+Mandatory directories:
+
+- src/idemkey
+- tests
+
+---
+
+## 13. Acceptance Criteria
+
+1. AC-01: Full key lifecycle (start, complete, get) works as documented.
+2. AC-02: Repeated same-hash calls while the key remains unexpired are idempotent; expired-key restart creates a new lifetime.
+3. AC-03: Different-hash reuse of a non-expired key raises the conflict error; expired keys may restart with a new hash.
+4. AC-04: TTL expiry follows the documented boundary rule.
+5. AC-05: purge_expired and stats reflect the state exactly.
+6. AC-06: delete behavior is documented and consistent.
+7. AC-07: Both timestamp formats are supported and normalized.
+8. AC-08: The manager is stateless between calls (state round-trips).
+9. AC-09: 100k operations complete in a few seconds.
+10. AC-10: No external storage is used.
+11. AC-11: All invalid inputs raise ValueError.
+12. AC-12: The README documents expiry, defaults, and conflict semantics.
+
+---
+
+## 14. Testing Requirements
+
+### Functional
+
+- start/complete/get round-trip returns the exact stored outcome
+- In-progress keys return the in-progress marker on get
+- Reuse with the same hash while unexpired is idempotent; expired restart begins a new lifetime
+- Reuse of a non-expired key with a different hash raises the conflict error
+- TTL expiry makes expired keys appear absent and restartable
+- purge_expired removes only expired keys and reports the count
+- delete removes a key and get then reports absent
+- stats counts match the state
+- Expired-key restart with a different hash, inclusive expiry and first-start timestamp/default-TTL validation.
+
+### Boundary
+
+- Expiry exactly at the boundary timestamp
+- TTL of 1 second
+- Default TTL applied to a single key
+- Empty operations list
+- Single key full lifecycle
+
+### Error Handling
+
+- Empty key raises ValueError
+- Malformed timestamp raises ValueError
+- Complete on unknown key raises ValueError
+- Complete with mismatched hash raises ValueError
+- Unknown op raises ValueError
+
+### Properties and Invariants
+
+- Determinism: identical inputs produce identical results
+- Round-trip: state output fed back as input yields identical behavior
+- Idempotence: repeated start/get with the same hash while unexpired leaves the record unchanged; after expiry a start creates a new record and lifetime
+- Conservation: stats always equal state-derived counts
+
+### Public Test Targets
+
+- start/complete/get round-trip
+- In-progress marker on get
+- Same-hash idempotence
+- Non-expired different-hash conflict error and expired-key restart
+- TTL expiry behavior
+- purge_expired and stats
+- delete semantics
+- Expired-key restart with a different hash, inclusive expiry and first-start timestamp/default-TTL validation.
+
+---
+
+## 15. Implementation Notes
+
+- The implementation strategy is intentionally left unspecified.
+- The evaluator should test observable behavior rather than internal implementation.
+- No solution, algorithm, or design is prescribed.
+- The expiry boundary rule, timestamp defaults, and conflict semantics must be documented in the README; hidden tests assert only documented behavior.
+
+---
+
+## Implementation Instructions
+
+Implement the complete project from scratch.
+
+Do not provide a partial implementation.
+
+Do not leave TODOs, placeholders, stubs, or unimplemented functions.
+
+Follow the specified public API exactly.
+
+Follow all functional requirements.
+
+Follow all constraints.
+
+Use only the explicitly permitted dependencies.
+
+Handle the specified edge cases.
+
+Respect the specified performance requirements.
+
+Respect the specified architectural requirements.
+
+Create the required repository structure.
+
+The implementation must be executable in the target Python environment.
+
+Before considering the task complete:
+
+1. Inspect the repository structure.
+2. Implement all required components.
+3. Verify that the required public API can be imported.
+4. Verify that the implementation follows the specified input/output contract.
+5. Check important edge cases.
+6. Run appropriate local validation or tests if available.
+7. Fix any discovered implementation problems.
+8. Ensure that no required functionality remains incomplete.
+
+Do not modify the public API unless the task specification explicitly requires such a change.
+
+Do not introduce dependencies outside the allowed dependency list.
+
+Do not hard-code outputs for particular examples.
+
+Do not implement only the easiest subset of the requirements.
+
+The final implementation should be a complete, maintainable, and executable solution to the task described above.

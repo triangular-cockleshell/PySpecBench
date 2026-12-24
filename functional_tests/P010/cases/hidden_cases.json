@@ -1,0 +1,1915 @@
+[
+  {
+    "name": "priority_scheduling",
+    "input": {
+      "stations": [
+        {
+          "id": "s",
+          "server_count": 1,
+          "service_mode": "fixed",
+          "service_seconds": 2.0
+        }
+      ],
+      "jobs": [
+        {
+          "id": "j1",
+          "arrival_time": 0.0,
+          "route": [
+            "s"
+          ],
+          "priority": 3
+        },
+        {
+          "id": "j2",
+          "arrival_time": 0.5,
+          "route": [
+            "s"
+          ],
+          "priority": 2
+        },
+        {
+          "id": "j3",
+          "arrival_time": 1.0,
+          "route": [
+            "s"
+          ],
+          "priority": 1
+        }
+      ]
+    },
+    "expected": {
+      "jobs": [
+        {
+          "id": "j1",
+          "milestones": [
+            {
+              "event": "arrival",
+              "station": null,
+              "time": 0.0
+            },
+            {
+              "event": "service_start",
+              "station": "s",
+              "time": 0.0
+            },
+            {
+              "event": "service_end",
+              "station": "s",
+              "time": 2.0
+            },
+            {
+              "event": "completion",
+              "station": null,
+              "time": 2.0
+            }
+          ],
+          "status": "completed",
+          "turnaround": 2.0
+        },
+        {
+          "id": "j2",
+          "milestones": [
+            {
+              "event": "arrival",
+              "station": null,
+              "time": 0.5
+            },
+            {
+              "event": "queue_enter",
+              "station": "s",
+              "time": 0.5
+            },
+            {
+              "event": "service_start",
+              "station": "s",
+              "time": 4.0
+            },
+            {
+              "event": "service_end",
+              "station": "s",
+              "time": 6.0
+            },
+            {
+              "event": "completion",
+              "station": null,
+              "time": 6.0
+            }
+          ],
+          "status": "completed",
+          "turnaround": 5.5
+        },
+        {
+          "id": "j3",
+          "milestones": [
+            {
+              "event": "arrival",
+              "station": null,
+              "time": 1.0
+            },
+            {
+              "event": "queue_enter",
+              "station": "s",
+              "time": 1.0
+            },
+            {
+              "event": "service_start",
+              "station": "s",
+              "time": 2.0
+            },
+            {
+              "event": "service_end",
+              "station": "s",
+              "time": 4.0
+            },
+            {
+              "event": "completion",
+              "station": null,
+              "time": 4.0
+            }
+          ],
+          "status": "completed",
+          "turnaround": 3.0
+        }
+      ],
+      "stations": [
+        {
+          "id": "s",
+          "utilization": 1.0,
+          "avg_queue": 0.75,
+          "max_queue": 2,
+          "avg_wait": 1.5,
+          "throughput": 3,
+          "rejected": 0
+        }
+      ],
+      "system": {
+        "makespan": 6.0,
+        "avg_turnaround": 3.5,
+        "avg_wait": 1.5,
+        "completed": 3,
+        "rejected": 0
+      }
+    },
+    "note": "FR-06. The waiting priorities distinguish priority scheduling from FIFO while preserving total busy and queue integrals.",
+    "checks": [
+      {
+        "name": "simulation",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        },
+        "id": "simulation[FR-06]"
+      }
+    ],
+    "tolerances": {
+      "$.jobs[0].milestones[0].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[0].milestones[1].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[0].milestones[2].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[0].milestones[3].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[0].turnaround": {
+        "absolute": 1e-09
+      },
+      "$.jobs[1].milestones[0].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[1].milestones[1].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[1].milestones[2].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[1].milestones[3].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[1].milestones[4].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[1].turnaround": {
+        "absolute": 1e-09
+      },
+      "$.jobs[2].milestones[0].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[2].milestones[1].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[2].milestones[2].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[2].milestones[3].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[2].milestones[4].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[2].turnaround": {
+        "absolute": 1e-09
+      },
+      "$.stations[0].utilization": {
+        "absolute": 1e-09
+      },
+      "$.stations[0].avg_queue": {
+        "absolute": 1e-09
+      },
+      "$.stations[0].avg_wait": {
+        "absolute": 1e-09
+      },
+      "$.system.makespan": {
+        "absolute": 1e-09
+      },
+      "$.system.avg_turnaround": {
+        "absolute": 1e-09
+      },
+      "$.system.avg_wait": {
+        "absolute": 1e-09
+      }
+    }
+  },
+  {
+    "name": "queue_capacity_rejection",
+    "input": {
+      "stations": [
+        {
+          "id": "c",
+          "server_count": 1,
+          "service_mode": "fixed",
+          "service_seconds": 2.0,
+          "queue_capacity": 1
+        }
+      ],
+      "jobs": [
+        {
+          "id": "j1",
+          "arrival_time": 0.0,
+          "route": [
+            "c"
+          ]
+        },
+        {
+          "id": "j2",
+          "arrival_time": 0.5,
+          "route": [
+            "c"
+          ]
+        },
+        {
+          "id": "j3",
+          "arrival_time": 1.0,
+          "route": [
+            "c"
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "jobs": [
+        {
+          "id": "j1",
+          "milestones": [
+            {
+              "event": "arrival",
+              "station": null,
+              "time": 0.0
+            },
+            {
+              "event": "service_start",
+              "station": "c",
+              "time": 0.0
+            },
+            {
+              "event": "service_end",
+              "station": "c",
+              "time": 2.0
+            },
+            {
+              "event": "completion",
+              "station": null,
+              "time": 2.0
+            }
+          ],
+          "status": "completed",
+          "turnaround": 2.0
+        },
+        {
+          "id": "j2",
+          "milestones": [
+            {
+              "event": "arrival",
+              "station": null,
+              "time": 0.5
+            },
+            {
+              "event": "queue_enter",
+              "station": "c",
+              "time": 0.5
+            },
+            {
+              "event": "service_start",
+              "station": "c",
+              "time": 2.0
+            },
+            {
+              "event": "service_end",
+              "station": "c",
+              "time": 4.0
+            },
+            {
+              "event": "completion",
+              "station": null,
+              "time": 4.0
+            }
+          ],
+          "status": "completed",
+          "turnaround": 3.5
+        },
+        {
+          "id": "j3",
+          "milestones": [
+            {
+              "event": "arrival",
+              "station": null,
+              "time": 1.0
+            },
+            {
+              "event": "rejection",
+              "station": "c",
+              "time": 1.0
+            }
+          ],
+          "status": "rejected",
+          "turnaround": 0.0
+        }
+      ],
+      "stations": [
+        {
+          "id": "c",
+          "utilization": 1.0,
+          "avg_queue": 0.375,
+          "max_queue": 1,
+          "avg_wait": 0.75,
+          "throughput": 2,
+          "rejected": 1
+        }
+      ],
+      "system": {
+        "makespan": 4.0,
+        "avg_turnaround": 2.75,
+        "avg_wait": 0.75,
+        "completed": 2,
+        "rejected": 1
+      }
+    },
+    "note": "FR-05 finite queue capacity. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "simulation",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        },
+        "id": "simulation[FR-05]"
+      }
+    ],
+    "tolerances": {
+      "$.jobs[0].milestones[0].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[0].milestones[1].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[0].milestones[2].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[0].milestones[3].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[0].turnaround": {
+        "absolute": 1e-09
+      },
+      "$.jobs[1].milestones[0].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[1].milestones[1].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[1].milestones[2].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[1].milestones[3].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[1].milestones[4].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[1].turnaround": {
+        "absolute": 1e-09
+      },
+      "$.jobs[2].milestones[0].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[2].milestones[1].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[2].turnaround": {
+        "absolute": 1e-09
+      },
+      "$.stations[0].utilization": {
+        "absolute": 1e-09
+      },
+      "$.stations[0].avg_queue": {
+        "absolute": 1e-09
+      },
+      "$.stations[0].avg_wait": {
+        "absolute": 1e-09
+      },
+      "$.system.makespan": {
+        "absolute": 1e-09
+      },
+      "$.system.avg_turnaround": {
+        "absolute": 1e-09
+      },
+      "$.system.avg_wait": {
+        "absolute": 1e-09
+      }
+    }
+  },
+  {
+    "name": "zero_service_time",
+    "input": {
+      "stations": [
+        {
+          "id": "z",
+          "server_count": 1,
+          "service_mode": "fixed",
+          "service_seconds": 0.0
+        }
+      ],
+      "jobs": [
+        {
+          "id": "j1",
+          "arrival_time": 0.0,
+          "route": [
+            "z"
+          ]
+        },
+        {
+          "id": "j2",
+          "arrival_time": 0.5,
+          "route": [
+            "z"
+          ]
+        },
+        {
+          "id": "j3",
+          "arrival_time": 1.0,
+          "route": [
+            "z"
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "jobs": [
+        {
+          "id": "j1",
+          "milestones": [
+            {
+              "event": "arrival",
+              "station": null,
+              "time": 0.0
+            },
+            {
+              "event": "service_start",
+              "station": "z",
+              "time": 0.0
+            },
+            {
+              "event": "service_end",
+              "station": "z",
+              "time": 0.0
+            },
+            {
+              "event": "completion",
+              "station": null,
+              "time": 0.0
+            }
+          ],
+          "status": "completed",
+          "turnaround": 0.0
+        },
+        {
+          "id": "j2",
+          "milestones": [
+            {
+              "event": "arrival",
+              "station": null,
+              "time": 0.5
+            },
+            {
+              "event": "service_start",
+              "station": "z",
+              "time": 0.5
+            },
+            {
+              "event": "service_end",
+              "station": "z",
+              "time": 0.5
+            },
+            {
+              "event": "completion",
+              "station": null,
+              "time": 0.5
+            }
+          ],
+          "status": "completed",
+          "turnaround": 0.0
+        },
+        {
+          "id": "j3",
+          "milestones": [
+            {
+              "event": "arrival",
+              "station": null,
+              "time": 1.0
+            },
+            {
+              "event": "service_start",
+              "station": "z",
+              "time": 1.0
+            },
+            {
+              "event": "service_end",
+              "station": "z",
+              "time": 1.0
+            },
+            {
+              "event": "completion",
+              "station": null,
+              "time": 1.0
+            }
+          ],
+          "status": "completed",
+          "turnaround": 0.0
+        }
+      ],
+      "stations": [
+        {
+          "id": "z",
+          "utilization": 0.0,
+          "avg_queue": 0.0,
+          "max_queue": 0,
+          "avg_wait": 0.0,
+          "throughput": 3,
+          "rejected": 0
+        }
+      ],
+      "system": {
+        "makespan": 1.0,
+        "avg_turnaround": 0.0,
+        "avg_wait": 0.0,
+        "completed": 3,
+        "rejected": 0
+      }
+    },
+    "note": "Edge case 'zero service time'. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "simulation",
+        "requirements": [],
+        "args": {}
+      }
+    ],
+    "tolerances": {
+      "$.jobs[0].milestones[0].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[0].milestones[1].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[0].milestones[2].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[0].milestones[3].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[0].turnaround": {
+        "absolute": 1e-09
+      },
+      "$.jobs[1].milestones[0].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[1].milestones[1].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[1].milestones[2].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[1].milestones[3].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[1].turnaround": {
+        "absolute": 1e-09
+      },
+      "$.jobs[2].milestones[0].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[2].milestones[1].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[2].milestones[2].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[2].milestones[3].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[2].turnaround": {
+        "absolute": 1e-09
+      },
+      "$.stations[0].utilization": {
+        "absolute": 1e-09
+      },
+      "$.stations[0].avg_queue": {
+        "absolute": 1e-09
+      },
+      "$.stations[0].avg_wait": {
+        "absolute": 1e-09
+      },
+      "$.system.makespan": {
+        "absolute": 1e-09
+      },
+      "$.system.avg_turnaround": {
+        "absolute": 1e-09
+      },
+      "$.system.avg_wait": {
+        "absolute": 1e-09
+      }
+    }
+  },
+  {
+    "name": "repeated_station_visit",
+    "input": {
+      "stations": [
+        {
+          "id": "a",
+          "server_count": 1,
+          "service_mode": "fixed",
+          "service_seconds": 1.0
+        }
+      ],
+      "jobs": [
+        {
+          "id": "j1",
+          "arrival_time": 0.0,
+          "route": [
+            "a",
+            "a"
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "jobs": [
+        {
+          "id": "j1",
+          "milestones": [
+            {
+              "event": "arrival",
+              "station": null,
+              "time": 0.0
+            },
+            {
+              "event": "service_start",
+              "station": "a",
+              "time": 0.0
+            },
+            {
+              "event": "service_end",
+              "station": "a",
+              "time": 1.0
+            },
+            {
+              "event": "service_start",
+              "station": "a",
+              "time": 1.0
+            },
+            {
+              "event": "service_end",
+              "station": "a",
+              "time": 2.0
+            },
+            {
+              "event": "completion",
+              "station": null,
+              "time": 2.0
+            }
+          ],
+          "status": "completed",
+          "turnaround": 2.0
+        }
+      ],
+      "stations": [
+        {
+          "id": "a",
+          "utilization": 1.0,
+          "avg_queue": 0.0,
+          "max_queue": 0,
+          "avg_wait": 0.0,
+          "throughput": 2,
+          "rejected": 0
+        }
+      ],
+      "system": {
+        "makespan": 2.0,
+        "avg_turnaround": 2.0,
+        "avg_wait": 0.0,
+        "completed": 1,
+        "rejected": 0
+      }
+    },
+    "note": "Edge case 'a job whose route references a station twice'. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "simulation",
+        "requirements": [],
+        "args": {}
+      }
+    ],
+    "tolerances": {
+      "$.jobs[0].milestones[0].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[0].milestones[1].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[0].milestones[2].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[0].milestones[3].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[0].milestones[4].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[0].milestones[5].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[0].turnaround": {
+        "absolute": 1e-09
+      },
+      "$.stations[0].utilization": {
+        "absolute": 1e-09
+      },
+      "$.stations[0].avg_queue": {
+        "absolute": 1e-09
+      },
+      "$.stations[0].avg_wait": {
+        "absolute": 1e-09
+      },
+      "$.system.makespan": {
+        "absolute": 1e-09
+      },
+      "$.system.avg_turnaround": {
+        "absolute": 1e-09
+      },
+      "$.system.avg_wait": {
+        "absolute": 1e-09
+      }
+    }
+  },
+  {
+    "name": "uniform_min_eq_max_constant",
+    "input": {
+      "stations": [
+        {
+          "id": "u",
+          "server_count": 1,
+          "service_mode": "uniform",
+          "min_seconds": 2.0,
+          "max_seconds": 2.0,
+          "seed": 1
+        }
+      ],
+      "jobs": [
+        {
+          "id": "j1",
+          "arrival_time": 0.0,
+          "route": [
+            "u"
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "jobs": [
+        {
+          "id": "j1",
+          "milestones": [
+            {
+              "event": "arrival",
+              "station": null,
+              "time": 0.0
+            },
+            {
+              "event": "service_start",
+              "station": "u",
+              "time": 0.0
+            },
+            {
+              "event": "service_end",
+              "station": "u",
+              "time": 2.0
+            },
+            {
+              "event": "completion",
+              "station": null,
+              "time": 2.0
+            }
+          ],
+          "status": "completed",
+          "turnaround": 2.0
+        }
+      ],
+      "stations": [
+        {
+          "id": "u",
+          "utilization": 1.0,
+          "avg_queue": 0.0,
+          "max_queue": 0,
+          "avg_wait": 0.0,
+          "throughput": 1,
+          "rejected": 0
+        }
+      ],
+      "system": {
+        "makespan": 2.0,
+        "avg_turnaround": 2.0,
+        "avg_wait": 0.0,
+        "completed": 1,
+        "rejected": 0
+      }
+    },
+    "note": "Edge case 'uniform service mode with min equal to max'. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "simulation",
+        "requirements": [],
+        "args": {}
+      }
+    ],
+    "tolerances": {
+      "$.jobs[0].milestones[0].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[0].milestones[1].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[0].milestones[2].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[0].milestones[3].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[0].turnaround": {
+        "absolute": 1e-09
+      },
+      "$.stations[0].utilization": {
+        "absolute": 1e-09
+      },
+      "$.stations[0].avg_queue": {
+        "absolute": 1e-09
+      },
+      "$.stations[0].avg_wait": {
+        "absolute": 1e-09
+      },
+      "$.system.makespan": {
+        "absolute": 1e-09
+      },
+      "$.system.avg_turnaround": {
+        "absolute": 1e-09
+      },
+      "$.system.avg_wait": {
+        "absolute": 1e-09
+      }
+    }
+  },
+  {
+    "name": "arrivals_out_of_order_in_input",
+    "input": {
+      "stations": [
+        {
+          "id": "s",
+          "server_count": 1,
+          "service_mode": "fixed",
+          "service_seconds": 2.0
+        }
+      ],
+      "jobs": [
+        {
+          "id": "late",
+          "arrival_time": 5.0,
+          "route": [
+            "s"
+          ]
+        },
+        {
+          "id": "early",
+          "arrival_time": 0.0,
+          "route": [
+            "s"
+          ]
+        },
+        {
+          "id": "mid",
+          "arrival_time": 3.0,
+          "route": [
+            "s"
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "jobs": [
+        {
+          "id": "late",
+          "milestones": [
+            {
+              "event": "arrival",
+              "station": null,
+              "time": 5.0
+            },
+            {
+              "event": "service_start",
+              "station": "s",
+              "time": 5.0
+            },
+            {
+              "event": "service_end",
+              "station": "s",
+              "time": 7.0
+            },
+            {
+              "event": "completion",
+              "station": null,
+              "time": 7.0
+            }
+          ],
+          "status": "completed",
+          "turnaround": 2.0
+        },
+        {
+          "id": "early",
+          "milestones": [
+            {
+              "event": "arrival",
+              "station": null,
+              "time": 0.0
+            },
+            {
+              "event": "service_start",
+              "station": "s",
+              "time": 0.0
+            },
+            {
+              "event": "service_end",
+              "station": "s",
+              "time": 2.0
+            },
+            {
+              "event": "completion",
+              "station": null,
+              "time": 2.0
+            }
+          ],
+          "status": "completed",
+          "turnaround": 2.0
+        },
+        {
+          "id": "mid",
+          "milestones": [
+            {
+              "event": "arrival",
+              "station": null,
+              "time": 3.0
+            },
+            {
+              "event": "service_start",
+              "station": "s",
+              "time": 3.0
+            },
+            {
+              "event": "service_end",
+              "station": "s",
+              "time": 5.0
+            },
+            {
+              "event": "completion",
+              "station": null,
+              "time": 5.0
+            }
+          ],
+          "status": "completed",
+          "turnaround": 2.0
+        }
+      ],
+      "stations": [
+        {
+          "id": "s",
+          "utilization": 0.857142857,
+          "avg_queue": 0.0,
+          "max_queue": 0,
+          "avg_wait": 0.0,
+          "throughput": 3,
+          "rejected": 0
+        }
+      ],
+      "system": {
+        "makespan": 7.0,
+        "avg_turnaround": 2.0,
+        "avg_wait": 0.0,
+        "completed": 3,
+        "rejected": 0
+      }
+    },
+    "note": "Edge case 'arrival times out of order in input'. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "simulation",
+        "requirements": [],
+        "args": {}
+      }
+    ],
+    "tolerances": {
+      "$.jobs[0].milestones[0].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[0].milestones[1].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[0].milestones[2].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[0].milestones[3].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[0].turnaround": {
+        "absolute": 1e-09
+      },
+      "$.jobs[1].milestones[0].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[1].milestones[1].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[1].milestones[2].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[1].milestones[3].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[1].turnaround": {
+        "absolute": 1e-09
+      },
+      "$.jobs[2].milestones[0].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[2].milestones[1].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[2].milestones[2].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[2].milestones[3].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[2].turnaround": {
+        "absolute": 1e-09
+      },
+      "$.stations[0].utilization": {
+        "absolute": 1e-09
+      },
+      "$.stations[0].avg_queue": {
+        "absolute": 1e-09
+      },
+      "$.stations[0].avg_wait": {
+        "absolute": 1e-09
+      },
+      "$.system.makespan": {
+        "absolute": 1e-09
+      },
+      "$.system.avg_turnaround": {
+        "absolute": 1e-09
+      },
+      "$.system.avg_wait": {
+        "absolute": 1e-09
+      }
+    }
+  },
+  {
+    "name": "high_arrival_rate_saturation",
+    "input": {
+      "stations": [
+        {
+          "id": "s",
+          "server_count": 1,
+          "service_mode": "fixed",
+          "service_seconds": 1.0
+        }
+      ],
+      "jobs": [
+        {
+          "id": "j1",
+          "arrival_time": 0.0,
+          "route": [
+            "s"
+          ]
+        },
+        {
+          "id": "j2",
+          "arrival_time": 0.2,
+          "route": [
+            "s"
+          ]
+        },
+        {
+          "id": "j3",
+          "arrival_time": 0.4,
+          "route": [
+            "s"
+          ]
+        },
+        {
+          "id": "j4",
+          "arrival_time": 0.6,
+          "route": [
+            "s"
+          ]
+        },
+        {
+          "id": "j5",
+          "arrival_time": 0.8,
+          "route": [
+            "s"
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "jobs": [
+        {
+          "id": "j1",
+          "milestones": [
+            {
+              "event": "arrival",
+              "station": null,
+              "time": 0.0
+            },
+            {
+              "event": "service_start",
+              "station": "s",
+              "time": 0.0
+            },
+            {
+              "event": "service_end",
+              "station": "s",
+              "time": 1.0
+            },
+            {
+              "event": "completion",
+              "station": null,
+              "time": 1.0
+            }
+          ],
+          "status": "completed",
+          "turnaround": 1.0
+        },
+        {
+          "id": "j2",
+          "milestones": [
+            {
+              "event": "arrival",
+              "station": null,
+              "time": 0.2
+            },
+            {
+              "event": "queue_enter",
+              "station": "s",
+              "time": 0.2
+            },
+            {
+              "event": "service_start",
+              "station": "s",
+              "time": 1.0
+            },
+            {
+              "event": "service_end",
+              "station": "s",
+              "time": 2.0
+            },
+            {
+              "event": "completion",
+              "station": null,
+              "time": 2.0
+            }
+          ],
+          "status": "completed",
+          "turnaround": 1.8
+        },
+        {
+          "id": "j3",
+          "milestones": [
+            {
+              "event": "arrival",
+              "station": null,
+              "time": 0.4
+            },
+            {
+              "event": "queue_enter",
+              "station": "s",
+              "time": 0.4
+            },
+            {
+              "event": "service_start",
+              "station": "s",
+              "time": 2.0
+            },
+            {
+              "event": "service_end",
+              "station": "s",
+              "time": 3.0
+            },
+            {
+              "event": "completion",
+              "station": null,
+              "time": 3.0
+            }
+          ],
+          "status": "completed",
+          "turnaround": 2.6
+        },
+        {
+          "id": "j4",
+          "milestones": [
+            {
+              "event": "arrival",
+              "station": null,
+              "time": 0.6
+            },
+            {
+              "event": "queue_enter",
+              "station": "s",
+              "time": 0.6
+            },
+            {
+              "event": "service_start",
+              "station": "s",
+              "time": 3.0
+            },
+            {
+              "event": "service_end",
+              "station": "s",
+              "time": 4.0
+            },
+            {
+              "event": "completion",
+              "station": null,
+              "time": 4.0
+            }
+          ],
+          "status": "completed",
+          "turnaround": 3.4
+        },
+        {
+          "id": "j5",
+          "milestones": [
+            {
+              "event": "arrival",
+              "station": null,
+              "time": 0.8
+            },
+            {
+              "event": "queue_enter",
+              "station": "s",
+              "time": 0.8
+            },
+            {
+              "event": "service_start",
+              "station": "s",
+              "time": 4.0
+            },
+            {
+              "event": "service_end",
+              "station": "s",
+              "time": 5.0
+            },
+            {
+              "event": "completion",
+              "station": null,
+              "time": 5.0
+            }
+          ],
+          "status": "completed",
+          "turnaround": 4.2
+        }
+      ],
+      "stations": [
+        {
+          "id": "s",
+          "utilization": 1.0,
+          "avg_queue": 1.6,
+          "max_queue": 4,
+          "avg_wait": 1.6,
+          "throughput": 5,
+          "rejected": 0
+        }
+      ],
+      "system": {
+        "makespan": 5.0,
+        "avg_turnaround": 2.6,
+        "avg_wait": 1.6,
+        "completed": 5,
+        "rejected": 0
+      }
+    },
+    "note": "Edge case 'very high arrival rate saturating a station'. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "simulation",
+        "requirements": [],
+        "args": {}
+      }
+    ],
+    "tolerances": {
+      "$.jobs[0].milestones[0].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[0].milestones[1].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[0].milestones[2].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[0].milestones[3].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[0].turnaround": {
+        "absolute": 1e-09
+      },
+      "$.jobs[1].milestones[0].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[1].milestones[1].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[1].milestones[2].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[1].milestones[3].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[1].milestones[4].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[1].turnaround": {
+        "absolute": 1e-09
+      },
+      "$.jobs[2].milestones[0].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[2].milestones[1].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[2].milestones[2].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[2].milestones[3].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[2].milestones[4].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[2].turnaround": {
+        "absolute": 1e-09
+      },
+      "$.jobs[3].milestones[0].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[3].milestones[1].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[3].milestones[2].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[3].milestones[3].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[3].milestones[4].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[3].turnaround": {
+        "absolute": 1e-09
+      },
+      "$.jobs[4].milestones[0].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[4].milestones[1].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[4].milestones[2].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[4].milestones[3].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[4].milestones[4].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[4].turnaround": {
+        "absolute": 1e-09
+      },
+      "$.stations[0].utilization": {
+        "absolute": 1e-09
+      },
+      "$.stations[0].avg_queue": {
+        "absolute": 1e-09
+      },
+      "$.stations[0].avg_wait": {
+        "absolute": 1e-09
+      },
+      "$.system.makespan": {
+        "absolute": 1e-09
+      },
+      "$.system.avg_turnaround": {
+        "absolute": 1e-09
+      },
+      "$.system.avg_wait": {
+        "absolute": 1e-09
+      }
+    }
+  },
+  {
+    "name": "priority_ties_arrival_order",
+    "input": {
+      "stations": [
+        {
+          "id": "s",
+          "server_count": 1,
+          "service_mode": "fixed",
+          "service_seconds": 2.0
+        }
+      ],
+      "jobs": [
+        {
+          "id": "j1",
+          "arrival_time": 0.0,
+          "route": [
+            "s"
+          ],
+          "priority": 1
+        },
+        {
+          "id": "j2",
+          "arrival_time": 0.5,
+          "route": [
+            "s"
+          ],
+          "priority": 1
+        },
+        {
+          "id": "j3",
+          "arrival_time": 1.0,
+          "route": [
+            "s"
+          ],
+          "priority": 1
+        }
+      ]
+    },
+    "expected": {
+      "jobs": [
+        {
+          "id": "j1",
+          "milestones": [
+            {
+              "event": "arrival",
+              "station": null,
+              "time": 0.0
+            },
+            {
+              "event": "service_start",
+              "station": "s",
+              "time": 0.0
+            },
+            {
+              "event": "service_end",
+              "station": "s",
+              "time": 2.0
+            },
+            {
+              "event": "completion",
+              "station": null,
+              "time": 2.0
+            }
+          ],
+          "status": "completed",
+          "turnaround": 2.0
+        },
+        {
+          "id": "j2",
+          "milestones": [
+            {
+              "event": "arrival",
+              "station": null,
+              "time": 0.5
+            },
+            {
+              "event": "queue_enter",
+              "station": "s",
+              "time": 0.5
+            },
+            {
+              "event": "service_start",
+              "station": "s",
+              "time": 2.0
+            },
+            {
+              "event": "service_end",
+              "station": "s",
+              "time": 4.0
+            },
+            {
+              "event": "completion",
+              "station": null,
+              "time": 4.0
+            }
+          ],
+          "status": "completed",
+          "turnaround": 3.5
+        },
+        {
+          "id": "j3",
+          "milestones": [
+            {
+              "event": "arrival",
+              "station": null,
+              "time": 1.0
+            },
+            {
+              "event": "queue_enter",
+              "station": "s",
+              "time": 1.0
+            },
+            {
+              "event": "service_start",
+              "station": "s",
+              "time": 4.0
+            },
+            {
+              "event": "service_end",
+              "station": "s",
+              "time": 6.0
+            },
+            {
+              "event": "completion",
+              "station": null,
+              "time": 6.0
+            }
+          ],
+          "status": "completed",
+          "turnaround": 5.0
+        }
+      ],
+      "stations": [
+        {
+          "id": "s",
+          "utilization": 1.0,
+          "avg_queue": 0.75,
+          "max_queue": 2,
+          "avg_wait": 1.5,
+          "throughput": 3,
+          "rejected": 0
+        }
+      ],
+      "system": {
+        "makespan": 6.0,
+        "avg_turnaround": 3.5,
+        "avg_wait": 1.5,
+        "completed": 3,
+        "rejected": 0
+      }
+    },
+    "note": "FR-06 tie-breaking. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "simulation",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        },
+        "id": "simulation[FR-06]"
+      }
+    ],
+    "tolerances": {
+      "$.jobs[0].milestones[0].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[0].milestones[1].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[0].milestones[2].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[0].milestones[3].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[0].turnaround": {
+        "absolute": 1e-09
+      },
+      "$.jobs[1].milestones[0].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[1].milestones[1].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[1].milestones[2].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[1].milestones[3].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[1].milestones[4].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[1].turnaround": {
+        "absolute": 1e-09
+      },
+      "$.jobs[2].milestones[0].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[2].milestones[1].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[2].milestones[2].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[2].milestones[3].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[2].milestones[4].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[2].turnaround": {
+        "absolute": 1e-09
+      },
+      "$.stations[0].utilization": {
+        "absolute": 1e-09
+      },
+      "$.stations[0].avg_queue": {
+        "absolute": 1e-09
+      },
+      "$.stations[0].avg_wait": {
+        "absolute": 1e-09
+      },
+      "$.system.makespan": {
+        "absolute": 1e-09
+      },
+      "$.system.avg_turnaround": {
+        "absolute": 1e-09
+      },
+      "$.system.avg_wait": {
+        "absolute": 1e-09
+      }
+    }
+  },
+  {
+    "name": "single_job_boundary",
+    "input": {
+      "stations": [
+        {
+          "id": "s",
+          "server_count": 1,
+          "service_mode": "fixed",
+          "service_seconds": 3.0
+        }
+      ],
+      "jobs": [
+        {
+          "id": "only",
+          "arrival_time": 1.0,
+          "route": [
+            "s"
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "jobs": [
+        {
+          "id": "only",
+          "milestones": [
+            {
+              "event": "arrival",
+              "station": null,
+              "time": 1.0
+            },
+            {
+              "event": "service_start",
+              "station": "s",
+              "time": 1.0
+            },
+            {
+              "event": "service_end",
+              "station": "s",
+              "time": 4.0
+            },
+            {
+              "event": "completion",
+              "station": null,
+              "time": 4.0
+            }
+          ],
+          "status": "completed",
+          "turnaround": 3.0
+        }
+      ],
+      "stations": [
+        {
+          "id": "s",
+          "utilization": 0.75,
+          "avg_queue": 0.0,
+          "max_queue": 0,
+          "avg_wait": 0.0,
+          "throughput": 1,
+          "rejected": 0
+        }
+      ],
+      "system": {
+        "makespan": 4.0,
+        "avg_turnaround": 3.0,
+        "avg_wait": 0.0,
+        "completed": 1,
+        "rejected": 0
+      }
+    },
+    "note": "Boundary 'single job, single station, single server'. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "simulation",
+        "requirements": [],
+        "args": {}
+      }
+    ],
+    "tolerances": {
+      "$.jobs[0].milestones[0].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[0].milestones[1].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[0].milestones[2].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[0].milestones[3].time": {
+        "absolute": 1e-09
+      },
+      "$.jobs[0].turnaround": {
+        "absolute": 1e-09
+      },
+      "$.stations[0].utilization": {
+        "absolute": 1e-09
+      },
+      "$.stations[0].avg_queue": {
+        "absolute": 1e-09
+      },
+      "$.stations[0].avg_wait": {
+        "absolute": 1e-09
+      },
+      "$.system.makespan": {
+        "absolute": 1e-09
+      },
+      "$.system.avg_turnaround": {
+        "absolute": 1e-09
+      },
+      "$.system.avg_wait": {
+        "absolute": 1e-09
+      }
+    }
+  },
+  {
+    "name": "err_negative_arrival_variant",
+    "input": {
+      "stations": [
+        {
+          "id": "s",
+          "server_count": 1,
+          "service_mode": "fixed",
+          "service_seconds": 1.0
+        }
+      ],
+      "jobs": [
+        {
+          "id": "j1",
+          "arrival_time": -0.5,
+          "route": [
+            "s"
+          ]
+        }
+      ]
+    },
+    "expect_error": true,
+    "note": "Edge case 'a job arriving before time 0'. Exact contract values and the named independent semantic checker determine acceptance."
+  },
+  {
+    "name": "uniform_seed_defaults_to_zero",
+    "input": {
+      "stations": [
+        {
+          "id": "u",
+          "server_count": 1,
+          "service_mode": "uniform",
+          "min_seconds": 1.0,
+          "max_seconds": 2.0
+        }
+      ],
+      "jobs": []
+    },
+    "note": "public_api.errors. Exact contract values and the named independent semantic checker determine acceptance.",
+    "expected": {
+      "jobs": [],
+      "stations": [
+        {
+          "id": "u",
+          "utilization": 0.0,
+          "avg_queue": 0.0,
+          "max_queue": 0,
+          "avg_wait": 0.0,
+          "throughput": 0,
+          "rejected": 0
+        }
+      ],
+      "system": {
+        "makespan": 0.0,
+        "avg_turnaround": 0.0,
+        "avg_wait": 0.0,
+        "completed": 0,
+        "rejected": 0
+      }
+    },
+    "checks": [
+      {
+        "name": "simulation",
+        "requirements": [],
+        "args": {}
+      }
+    ],
+    "tolerances": {
+      "$.stations[0].utilization": {
+        "absolute": 1e-09
+      },
+      "$.stations[0].avg_queue": {
+        "absolute": 1e-09
+      },
+      "$.stations[0].avg_wait": {
+        "absolute": 1e-09
+      },
+      "$.system.makespan": {
+        "absolute": 1e-09
+      },
+      "$.system.avg_turnaround": {
+        "absolute": 1e-09
+      },
+      "$.system.avg_wait": {
+        "absolute": 1e-09
+      }
+    }
+  },
+  {
+    "name": "err_zero_server_variant",
+    "input": {
+      "stations": [
+        {
+          "id": "s",
+          "server_count": -1,
+          "service_mode": "fixed",
+          "service_seconds": 1.0
+        }
+      ],
+      "jobs": []
+    },
+    "expect_error": true,
+    "note": "Error handling 'station with zero servers'. Exact contract values and the named independent semantic checker determine acceptance."
+  }
+]

@@ -1,0 +1,380 @@
+# Software Engineering Task
+
+## 1. Task
+
+**Project:** Changelog file parser (Keep a Changelog format)
+
+**Task ID:** P015  
+**Specification version:** 2.3
+
+Implement this project from scratch as a complete, executable Python project, following all requirements below.
+
+---
+
+## 2. Scenario
+
+You are building a changelog processor for a release automation tool that runs locally. The tool must parse CHANGELOG.md files written in the Keep a Changelog format and turn them into structured data that release notes can be generated from. The parser must be tolerant of real-world sloppiness while flagging suspicious content.
+
+---
+
+## 3. Objective
+
+Implement a parser for Keep a Changelog formatted markdown that extracts version headings, release dates, section headings, list items, and reference links into a structured, deterministic JSON representation with warnings for irregularities.
+
+---
+
+## 4. Functional Requirements
+
+1. Parse version headings ## [token] with an optional ' - date' suffix. An undated exact Unreleased token has date '' without a missing_date warning; other undated headings have date '' and missing_date. A supplied date, including for Unreleased, follows the ordinary date validation rule.
+2. Parse nonempty column-1 section headings beginning '### ', including Added,Changed,Deprecated,Removed,Fixed,Security,Other and custom names. Preserve the section text after trimming structural surrounding whitespace; repeated names remain distinct sections.
+3. Parse - and * bullets under a section in document order. Each item is an object containing text (the marker and following marker-separator whitespace removed, remaining text unchanged) and indent (leading whitespace columns before the marker, with tabs advancing to the next four-column stop).
+4. Parse standalone [token]: URL reference definitions outside code fences and discarded duplicate-version blocks wherever they occur. Links are removed from preamble/notes. A link token with no retained version creates an orphan_link warning; repeated link tokens retain the first URL and create duplicate_link warnings.
+5. Capture lines before the first recognized version heading as preamble, except extracted reference definitions. Normalize newline variants to LF, retain line contents, and remove leading and trailing blank lines from the preamble.
+6. Capture non-bullet lines inside a version verbatim as notes; lines before its first section go to version.notes, and later lines go to current-section notes. Blank notes lines are retained; structural headings and extracted links are not notes.
+7. Represent nested bullets with their original expanded indentation columns in each item's indent field. Items remain a flat document-ordered list; indent is descriptive and does not require inventing a parent where none exists.
+8. A duplicate version heading emits a duplicate_version error at that heading's one-based source line. The first complete version block wins; subsequent blocks for that token are discarded through the next distinct version heading, without merging their content.
+9. Version tokens are non-empty and contain no whitespace or brackets. Preserve tokens and nonempty date content after ignoring structural trailing horizontal whitespace. A date is valid only as a real calendar date in YYYY-MM-DD form; malformed nonempty dates are retained with invalid_date warnings. An empty ' - ' suffix or other malformed version-like heading is ordinary notes/preamble plus malformed_heading, not a version/missing_date warning.
+10. Return versions, sections and items in document order; diagnostics are sorted by source line then code. A fence opens with at least three identical backticks or tildes preceded by at most three spaces; it closes only with the same character, a run at least as long as the opening run, at most three leading spaces and only trailing whitespace. Preserve fence lines/content as notes/preamble; they never create headings, bullets, links or content diagnostics. An unclosed fence adds unclosed_fence at its opening line.
+
+---
+
+## 5. Non-Functional Requirements
+
+1. Deterministic output for identical input.
+2. No network, no filesystem, no external services.
+3. Pure functions with type-annotated public APIs.
+4. Tolerant parsing: irregular documents produce warnings, not exceptions.
+5. Fast enough for very large changelogs.
+
+---
+
+## 6. Constraints
+
+The following constraints are mandatory:
+
+- Python >= 3.11, standard library only.
+- Input and output are JSON-compatible; the markdown is a string in the input.
+- Only malformed API input (non-dict input, missing markdown or non-string markdown) raises ValueError; document irregularities are returned as diagnostic data.
+- Markdown formatting inside items is preserved verbatim.
+
+---
+
+## 7. Python Version and Dependencies
+
+### Python Version
+
+>=3.11
+
+### Allowed Libraries
+
+Standard library:
+
+- json
+- typing
+- re
+- dataclasses
+
+Third-party libraries:
+
+None.
+
+### Forbidden Libraries
+
+- pandas
+- numpy
+- scipy
+- markdown
+- mistune
+- python-frontmatter
+- flask
+- fastapi
+
+Use only the explicitly permitted implementation dependencies; test tooling is not an implementation dependency.
+
+---
+
+## 8. Public API Contract
+
+### Public API
+
+Package name: `changelogparse`  
+Entry point: `changelogparse.solve`
+
+The package exposes `solve(input_data: dict) -> dict`.
+
+The entry point accepts and returns JSON-compatible values. It must not read stdin, require a CLI, call sys.exit, or use an external service.
+
+### Input Contract
+
+The following is a contract illustration. Type markers describe fields; it is not an executable example unless explicitly labelled as one.
+
+```json
+{
+  "markdown": "string"
+}
+```
+
+### Output Contract
+
+The following describes the result structure. Only the explicitly labelled examples below are paired input/output examples.
+
+```json
+{
+  "errors": [
+    {
+      "code": "duplicate_version",
+      "line": "one-based int",
+      "message": "string"
+    }
+  ],
+  "links": {
+    "version_token": "URL string"
+  },
+  "preamble": "string",
+  "versions": [
+    {
+      "date": "string",
+      "line": "one-based int",
+      "notes": [
+        "string"
+      ],
+      "sections": [
+        {
+          "items": [
+            {
+              "indent": "int >= 0",
+              "text": "string"
+            }
+          ],
+          "name": "string",
+          "notes": [
+            "string"
+          ]
+        }
+      ],
+      "version": "string"
+    }
+  ],
+  "warnings": [
+    {
+      "code": "string",
+      "line": "one-based int",
+      "message": "string"
+    }
+  ]
+}
+```
+
+### Contract Details
+
+1. Source line numbers are one-based after LF/CRLF/CR normalization. A final line terminator creates no additional content line.
+2. Headings and reference definitions are recognized only outside fenced code. Blank lines do not close a section.
+3. Section names preserve their heading text after removal of the ### marker and surrounding whitespace; repeated section names remain separate sections.
+4. Diagnostic codes are missing_date, invalid_date, malformed_heading, orphan_link, duplicate_link and unclosed_fence for warnings, and duplicate_version for errors. Exact English messages are descriptive rather than an exact-text oracle.
+5. Preamble-only and empty documents have versions=[], links={}, warnings=[] and errors=[] unless their actual content requires a declared diagnostic.
+6. Version/section headings must begin in column 1 with exactly '## ' or '### ' respectively; indented or other-level headings are ordinary content. Version syntax is '## [token]' optionally followed by ' - date', with trailing horizontal whitespace ignored; section text must be nonempty. No closing '#' marker syntax is supported. Column-1 lines beginning '## [' but failing this syntax create malformed_heading.
+7. Reference definitions begin in column 1 as '[token]: URL', with token following version-token rules and a nonempty whitespace-free URL; malformed definitions remain ordinary content. Opening-fence suffix text is allowed but a backtick opening suffix cannot contain a backtick. Bullet markers '-'/'*' require at least one following space or tab. Tabs advance to the next four-column tab stop for indent.
+8. Inside a discarded duplicate block, retain fence state only to locate the next distinct outside-fence version heading; do not extract links/items/notes or additional document diagnostics. An unclosed fence in retained content remains a warning at its opening line. Version-level bullets before a section are ordinary version.notes lines.
+
+### Additional API Definitions
+
+```json
+{
+  "common_rules": [
+    "JSON-compatible values are null, booleans, finite numbers, strings, arrays, and objects with string keys. Runtime callables and non-finite numbers are not JSON values. Task-specific typed fields impose the additional restrictions described in this contract.",
+    "The contract illustrations use textual type markers. They are field descriptions, not paired runnable examples. Explicit examples and contract details define defaults, branches, and boundaries; implementation-specific choices are accepted only where this specification explicitly permits them.",
+    "Determinism compares ordered arrays and JSON values for equivalent task inputs and equivalent initial external state. If byte equality is required, compare UTF-8 JSON with sorted object keys, compact separators, unescaped Unicode, and finite numbers. Task-specific exceptions for secure random ciphertext and bundles remain in force.",
+    "Report objects require all documented fields. Additional report fields are allowed unless this task explicitly restricts an object to a fixed set of keys. This permission does not extend to objects or arrays required to retain, reconstruct, or return user data: those complete JSON values must match after only the transformations explicitly specified by the task, with array order preserved and booleans distinct from numbers. Keys of a semantic map are data governed by that map's task-specific definition, not optional report-wrapper fields."
+  ]
+}
+```
+
+### Error Behavior
+
+Malformed call-level input raises ValueError as listed below. Domain or item-level failures use the task-specific result/error policy; an edge case may be correctly handled by a specified rejection.
+
+- ValueError: input must be a dict containing a string markdown field
+
+### Paired Examples
+
+Each entry below supplies a complete input and its expected result, or the expected exception type.
+
+```json
+[
+  {
+    "input": {
+      "markdown": ""
+    },
+    "name": "empty_document",
+    "output": {
+      "errors": [],
+      "links": {},
+      "preamble": "",
+      "versions": [],
+      "warnings": []
+    }
+  }
+]
+```
+
+---
+
+## 9. Edge Cases
+
+Correctly handle each case according to its specified success, result-error, or exception policy:
+
+- Empty and preamble-only documents.
+- Undated Unreleased without missing_date, and undated ordinary versions with missing_date.
+- Version-level notes before any section; empty sections and nested bullets.
+- Duplicate version blocks are ignored as whole blocks after recording duplicate_version.
+- Orphan and duplicate reference definitions, and versions without links.
+- CRLF/CR normalization, closed/unclosed fences and heading-like fenced content.
+- Malformed calendar dates, inline Markdown and repeated blank notes lines.
+
+---
+
+## 10. Performance Requirements
+
+- Parse a 10,000-line changelog in under 2 seconds.
+- Memory proportional to document size.
+- Line numbers in warnings must be exact.
+
+### Measurement Protocol
+
+1. Reference environment: Intel Core Ultra 9 185H, 32 GB RAM as reported, Python 3.13.6. Run one benchmark process at a time; record power mode, OS, dependency versions, and background CPU load. Numeric timing limits apply to this environment, not an unspecified faster or slower machine.
+2. For an explicitly defined workload, prepare identical fresh inputs and filesystem fixtures outside timing, perform one warm-up and five measured runs, and compare the median wall-clock time of the specified operation with its limit. Module import, dependency installation, fixture generation, and JSON serialization outside solve are excluded from solve timing; processing and construction of the returned value are included. A separately stated serialization or other operation target measures that named operation instead. Mutating workloads use fresh equivalent fixtures for every run.
+3. A quantitative pass/fail workload must fix record sizes, candidate counts, graph shape, seeds, and queried operations in addition to the headline count. If these are not specified, the headline is a scale target and complexity check, not a quantitative rejection criterion. Do not substitute an undisclosed adversarial workload for a stated benign workload.
+4. Where the text says 'few seconds' without a number, the scale target is 5 seconds under this protocol. Phrases such as 'reasonable memory', 'few minutes', or an unspecified 'documented budget' are qualitative targets until a concrete workload and numeric limit are specified; they cannot alone cause a quantitative pass/fail decision.
+5. Auxiliary working memory excludes the caller's already-materialized input and final result-only storage, but includes indexes, deduplication/aggregation state, caches, and temporary buffers created by the implementation. Working state remains counted even if later returned in a checkpoint or result. Report total process peak separately. A chunk limit bounds transient record buffers; required persistent indexes and group/dedup state must be accounted for separately. An explicitly scoped task-specific numeric limit applies to its stated component.
+6. Timing variation does not affect functional correctness. A cold/warm speed comparison uses equivalent fixtures and medians under this protocol, not a demand that every individual repeated call be faster. Performance targets in this revision are specification targets and do not assert that this revision has empirically calibrated an implementation.
+
+---
+
+## 11. Architecture Requirements
+
+- Line-level lexing must be separated from structural interpretation.
+- Warnings and errors must be produced by distinct, testable stages.
+- No external markdown parser may be used.
+
+---
+
+## 12. Repository Structure
+
+```text
+project/
+├── pyproject.toml
+├── README.md
+├── src/
+│   └── changelogparse/
+│       └── __init__.py
+└── tests/
+```
+
+Mandatory files:
+
+- pyproject.toml
+- README.md
+- src/<package>/__init__.py
+- tests/
+
+Mandatory directories:
+
+- src/<package>
+- tests
+
+---
+
+## 13. Acceptance Criteria
+
+1. Heading, fence, bullet, link and duplicate-block behavior follows the complete contract.
+2. Items preserve text, indentation columns and document order; version and section notes have defined destinations.
+3. Diagnostics carry correct one-based line and code, ordered by line then code.
+4. Irregular documents never raise exceptions; malformed API input raises ValueError.
+5. Output is deterministic and JSON-compatible with no filesystem/network access.
+6. The 10,000-line workload meets the declared performance budget.
+
+---
+
+## 14. Testing Requirements
+
+### Functional
+
+- Version/Unreleased headings, sections, structured items and links.
+- Version notes, section notes and diagnostic codes.
+
+### Boundary
+
+- Empty/preamble-only documents; nested bullets; CRLF; code fences.
+- Duplicate blocks, malformed dates and orphan links.
+
+### Error Handling
+
+- Malformed API input raises ValueError; document diagnostics do not.
+
+### Properties and Invariants
+
+- Document order and one-based source positions remain stable.
+- No state leakage or input mutation.
+
+### Public Test Targets
+
+- Version/Unreleased headings, sections, structured items and links.
+- Version notes, section notes and diagnostic codes.
+
+---
+
+## 15. Implementation Notes
+
+- The parsing strategy is intentionally left unspecified.
+- No solution, algorithm, or design is prescribed.
+- The evaluator tests observable behavior rather than internal implementation.
+- Tolerance plus accurate warnings is the primary acceptance criterion.
+
+---
+
+## Implementation Instructions
+
+Implement the complete project from scratch.
+
+Do not provide a partial implementation.
+
+Do not leave TODOs, placeholders, stubs, or unimplemented functions.
+
+Follow the specified public API exactly.
+
+Follow all functional requirements.
+
+Follow all constraints.
+
+Use only the explicitly permitted dependencies.
+
+Handle the specified edge cases.
+
+Respect the specified performance requirements.
+
+Respect the specified architectural requirements.
+
+Create the required repository structure.
+
+The implementation must be executable in the target Python environment.
+
+Before considering the task complete:
+
+1. Inspect the repository structure.
+2. Implement all required components.
+3. Verify that the required public API can be imported.
+4. Verify that the implementation follows the specified input/output contract.
+5. Check important edge cases.
+6. Run appropriate local validation or tests if available.
+7. Fix any discovered implementation problems.
+8. Ensure that no required functionality remains incomplete.
+
+Do not modify the public API unless the task specification explicitly requires such a change.
+
+Do not introduce dependencies outside the allowed dependency list.
+
+Do not hard-code outputs for particular examples.
+
+Do not implement only the easiest subset of the requirements.
+
+The final implementation should be a complete, maintainable, and executable solution to the task described above.

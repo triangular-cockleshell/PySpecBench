@@ -1,0 +1,421 @@
+# Software Engineering Task
+
+## 1. Task
+
+**Project:** Text diff and similarity utility
+
+**Task ID:** P019  
+**Specification version:** 2.3
+
+Implement this project from scratch as a complete, executable Python project, following all requirements below.
+
+---
+
+## 2. Scenario
+
+A documentation platform needs to display version-to-version changes of long markdown documents and to surface near-duplicate documents in its local content corpus. The team wants a self-contained library that computes a structured line-level diff between two texts, performs character-level comparison inside changed lines, and produces several deterministic similarity scores between the two documents. No external diff tools or services may be used; everything must be computed in-process.
+
+---
+
+## 3. Objective
+
+Build a package that compares two input texts and returns a structured diff (blocks of equal, inserted, deleted and replaced lines, with optional character-level change details inside changed lines) together with similarity metrics (overall, exact-line match ratio, and token-level overlap) and summary statistics. The output must be deterministic, JSON-compatible, and stable regardless of platform line endings.
+
+---
+
+## 4. Functional Requirements
+
+1. Return ordered changed hunks with zero-based half-open old/new ranges. Equal-line alignment is monotone and maximum-cardinality; among equal-cardinality alignments use the lexicographically smallest sequence of (old_index,new_index) pairs. Internal implementation is unrestricted.
+2. Adjacent non-equal spans are insert when the old span is empty, delete when the new span is empty, otherwise replace. Replace spans pair lines in positional order for optional character details; excess unpaired lines have no character record.
+3. Hunks contain every change plus up to context_lines unchanged aligned lines before and after. Merge neighboring hunks when their context touches or overlaps; never emit standalone unchanged hunks or count duplicated context in stats.
+4. overall is 2*E/(O+N), where E is the number of aligned equal lines and O/N are normalized old/new line counts. exact_line_match is E/(E+I+D+R), where I/D count pure inserted/deleted lines and each replace span contributes max(old_count,new_count) to R. Empty-vs-empty gives 1.0; empty-vs-nonempty gives 0.0 for all metrics.
+5. token_overlap is Jaccard similarity of distinct Unicode word tokens (letter/digit/underscore runs) from normalized texts, case-folded when case_sensitive=false. Two empty token sets have overlap 1.0 and exactly one empty token set 0.0, except the explicit empty-text metric rule takes precedence.
+6. similarity_threshold controls only character-detail inclusion, never the line-level replacement classification or counts. For each paired replace line, character similarity is 2*equal_character_count/(old_length+new_length), with empty/empty 1.0. Details appear in line_plus_char mode when similarity >= threshold; threshold=0 is valid.
+7. stats counts equal lines once, changed lines as min(old_count,new_count) within replace spans, added lines as pure insertions plus replace excess on the new side, and removed lines as pure deletions plus replace excess on the old side. blocks equals the returned hunk count.
+8. Normalize CRLF and CR to LF. Split into lines without retaining terminators and remove one final empty split element caused by a terminal LF; an empty text has zero lines. Preserve other empty lines and whitespace. Compare case-folded line text when case_sensitive=false but return original normalized line contents.
+9. Validate all options strictly: unknown keys, wrong types, and out-of-range numeric values must raise ValueError.
+
+---
+
+## 5. Non-Functional Requirements
+
+1. Deterministic output: identical inputs always produce byte-identical output.
+2. Pure local computation: no network, no subprocess calls to external diff tools.
+3. Public functions are fully type-annotated and free of global mutable state.
+4. Graceful handling of very large line counts within reasonable memory.
+
+---
+
+## 6. Constraints
+
+The following constraints are mandatory:
+
+- The diff engine must be implemented in the project itself; calling an external program or delegating the core comparison to a third-party library is forbidden.
+- The standard library may be used only for basic primitives (iteration, sorting, encoding, data containers).
+- All outputs must be JSON-compatible primitives; no custom objects in the result.
+- Inputs are plain strings; no file I/O is part of the public interface.
+
+---
+
+## 7. Python Version and Dependencies
+
+### Python Version
+
+>=3.11
+
+### Allowed Libraries
+
+Standard library:
+
+- json
+- re
+- collections
+- dataclasses
+
+Third-party libraries:
+
+None.
+
+### Forbidden Libraries
+
+- difflib as the core engine
+- python-Levenshtein
+- rapidfuzz
+- pandas
+- numpy
+- external diff executables
+
+Use only the explicitly permitted implementation dependencies; test tooling is not an implementation dependency.
+
+---
+
+## 8. Public API Contract
+
+### Public API
+
+Package name: `textdiff`  
+Entry point: `textdiff.solve`
+
+The package exposes `solve(input_data: dict) -> dict`.
+
+The entry point accepts and returns JSON-compatible values. It must not read stdin, require a CLI, call sys.exit, or use an external service.
+
+### Input Contract
+
+The following is a contract illustration. Type markers describe fields; it is not an executable example unless explicitly labelled as one.
+
+```json
+{
+  "new_text": "string",
+  "old_text": "string",
+  "options": {
+    "case_sensitive": "bool (default true)",
+    "context_lines": "int >= 0 (default 3)",
+    "diff_mode": "'line' | 'line_plus_char' (default 'line')",
+    "similarity_threshold": "finite number in [0,1] (default 0.6; bool rejected)"
+  }
+}
+```
+
+### Output Contract
+
+The following describes the result structure. Only the explicitly labelled examples below are paired input/output examples.
+
+```json
+{
+  "diff_blocks": [
+    {
+      "changes": [
+        {
+          "char_diffs": [
+            {
+              "changes": [
+                {
+                  "new_end": "half-open character int",
+                  "new_start": "half-open character int",
+                  "new_text": "string",
+                  "old_end": "half-open character int",
+                  "old_start": "half-open character int",
+                  "old_text": "string",
+                  "type": "equal|insert|delete|replace"
+                }
+              ],
+              "new_line": "absolute zero-based int",
+              "old_line": "absolute zero-based int"
+            }
+          ],
+          "new_lines": [
+            "string"
+          ],
+          "old_lines": [
+            "string"
+          ],
+          "type": "'equal'|'insert'|'delete'|'replace'"
+        }
+      ],
+      "new_end": "int",
+      "new_start": "int",
+      "old_end": "int",
+      "old_start": "int"
+    }
+  ],
+  "similarity": {
+    "exact_line_match": "float",
+    "overall": "float",
+    "token_overlap": "float"
+  },
+  "stats": {
+    "added": "int",
+    "blocks": "int",
+    "changed": "int",
+    "removed": "int",
+    "unchanged": "int"
+  }
+}
+```
+
+### Contract Details
+
+1. Options defaults are context_lines=3, similarity_threshold=0.6, diff_mode='line', case_sensitive=true. Unknown options and empty/wrong-typed values raise ValueError rather than silently defaulting.
+2. All hunk indices are zero-based half-open; zero-length sides have start=end at their insertion/deletion location. Reconstruction uses unmodified original normalized text.
+3. Character equal-span alignment uses maximum matched characters and the same lexicographically smallest index-pair tie rule; returned character changes are non-overlapping ordered spans covering both paired lines and include their original substrings.
+4. char_diffs is [] for non-replace changes, line mode and below-threshold paired lines. Matching case-folded character positions must still map to the original Unicode code-point substrings; a case-fold expansion is treated as a comparison unit attached to its original code point.
+5. Similarities are rounded to six decimal places with half-even rounding. Both texts empty returns no hunks, all metrics 1.0 and all-zero counts. Lines differing only in a final terminator are equal under the stated normalization.
+6. A disjoint non-empty line/word-token corpus has zero line and token overlap; the threshold is a detail switch, not an asserted lower bound on any similarity.
+7. Each character alignment unit is one original Unicode code point; when case-insensitive, equality compares its entire case-folded string. No multi-code-point matching/partial expansion is invented. Character similarity uses original code-point lengths and the unrounded ratio for the threshold.
+8. Within a hunk, changes are maximal equal and non-equal spans under the declared alignment, in input order; insert/delete/replace sides are represented by their actual line lists, including empty lists. Ordered eligible char_diffs records use paired old/new line indices. context_lines rejects bool; old_text/new_text are required and options defaults to {}.
+
+### Additional API Definitions
+
+```json
+{
+  "common_rules": [
+    "JSON-compatible values are null, booleans, finite numbers, strings, arrays, and objects with string keys. Runtime callables and non-finite numbers are not JSON values. Task-specific typed fields impose the additional restrictions described in this contract.",
+    "The contract illustrations use textual type markers. They are field descriptions, not paired runnable examples. Explicit examples and contract details define defaults, branches, and boundaries; implementation-specific choices are accepted only where this specification explicitly permits them.",
+    "Determinism compares ordered arrays and JSON values for equivalent task inputs and equivalent initial external state. If byte equality is required, compare UTF-8 JSON with sorted object keys, compact separators, unescaped Unicode, and finite numbers. Task-specific exceptions for secure random ciphertext and bundles remain in force.",
+    "Report objects require all documented fields. Additional report fields are allowed unless this task explicitly restricts an object to a fixed set of keys. This permission does not extend to objects or arrays required to retain, reconstruct, or return user data: those complete JSON values must match after only the transformations explicitly specified by the task, with array order preserved and booleans distinct from numbers. Keys of a semantic map are data governed by that map's task-specific definition, not optional report-wrapper fields."
+  ]
+}
+```
+
+### Error Behavior
+
+Malformed call-level input raises ValueError as listed below. Domain or item-level failures use the task-specific result/error policy; an edge case may be correctly handled by a specified rejection.
+
+- ValueError: malformed input (missing or wrong-typed fields)
+- ValueError: options.context_lines must be a non-negative integer
+- ValueError: similarity_threshold must be a finite number in [0,1]
+- ValueError: options.diff_mode must be 'line' or 'line_plus_char'
+- ValueError: options.case_sensitive must be a boolean
+
+### Paired Examples
+
+Each entry below supplies a complete input and its expected result, or the expected exception type.
+
+```json
+[
+  {
+    "input": {
+      "new_text": "",
+      "old_text": ""
+    },
+    "name": "empty_comparison",
+    "output": {
+      "diff_blocks": [],
+      "similarity": {
+        "exact_line_match": 1.0,
+        "overall": 1.0,
+        "token_overlap": 1.0
+      },
+      "stats": {
+        "added": 0,
+        "blocks": 0,
+        "changed": 0,
+        "removed": 0,
+        "unchanged": 0
+      }
+    }
+  }
+]
+```
+
+---
+
+## 9. Edge Cases
+
+Correctly handle each case according to its specified success, result-error, or exception policy:
+
+- Both texts empty
+- One text empty, the other non-empty
+- Identical texts (including identical with a trailing newline on both)
+- One text with trailing newline, the other without
+- CRLF vs LF line endings in otherwise identical text
+- Text consisting of only blank lines
+- Lines containing only whitespace differences
+- Unicode content, including combining characters and emoji
+- A single very long line (no line breaks at all)
+- Case-only differences with case_sensitive=false
+- Completely disjoint non-empty lines/word-token sets have zero similarity; threshold=0 remains valid.
+- Repeated identical lines interspersed with changes (block structure must remain correct)
+- context_lines larger than the document length
+- Empty strings supplied for numeric/boolean/enum options are invalid and raise ValueError.
+
+---
+
+## 10. Performance Requirements
+
+- The 10,000-line comparison has an uncalibrated 5-second scale target under the common benchmark protocol; a quantitative verdict requires a frozen workload.
+- Avoid quadratic behavior on documents that share long common prefixes or suffixes.
+- The character-level mode must handle a 1 MB total input within reasonable memory (no per-character full matrix retained).
+- Token overlap computation must be linear in total token count.
+
+### Measurement Protocol
+
+1. Reference environment: Intel Core Ultra 9 185H, 32 GB RAM as reported, Python 3.13.6. Run one benchmark process at a time; record power mode, OS, dependency versions, and background CPU load. Numeric timing limits apply to this environment, not an unspecified faster or slower machine.
+2. For an explicitly defined workload, prepare identical fresh inputs and filesystem fixtures outside timing, perform one warm-up and five measured runs, and compare the median wall-clock time of the specified operation with its limit. Module import, dependency installation, fixture generation, and JSON serialization outside solve are excluded from solve timing; processing and construction of the returned value are included. A separately stated serialization or other operation target measures that named operation instead. Mutating workloads use fresh equivalent fixtures for every run.
+3. A quantitative pass/fail workload must fix record sizes, candidate counts, graph shape, seeds, and queried operations in addition to the headline count. If these are not specified, the headline is a scale target and complexity check, not a quantitative rejection criterion. Do not substitute an undisclosed adversarial workload for a stated benign workload.
+4. Where the text says 'few seconds' without a number, the scale target is 5 seconds under this protocol. Phrases such as 'reasonable memory', 'few minutes', or an unspecified 'documented budget' are qualitative targets until a concrete workload and numeric limit are specified; they cannot alone cause a quantitative pass/fail decision.
+5. Auxiliary working memory excludes the caller's already-materialized input and final result-only storage, but includes indexes, deduplication/aggregation state, caches, and temporary buffers created by the implementation. Working state remains counted even if later returned in a checkpoint or result. Report total process peak separately. A chunk limit bounds transient record buffers; required persistent indexes and group/dedup state must be accounted for separately. An explicitly scoped task-specific numeric limit applies to its stated component.
+6. Timing variation does not affect functional correctness. A cold/warm speed comparison uses equivalent fixtures and medians under this protocol, not a demand that every individual repeated call be faster. Performance targets in this revision are specification targets and do not assert that this revision has empirically calibrated an implementation.
+
+---
+
+## 11. Architecture Requirements
+
+- Separate the line-splitting/normalization layer from the diff core so the normalization strategy is unit-testable in isolation.
+- Separate the character-level analysis from block assembly.
+
+---
+
+## 12. Repository Structure
+
+```text
+project/
+├── pyproject.toml
+├── README.md
+├── src/
+│   └── textdiff/
+│       └── __init__.py
+└── tests/
+```
+
+Mandatory files:
+
+- pyproject.toml
+- README.md
+- src/textdiff/__init__.py
+- src/textdiff/solve.py
+- src/textdiff/diffcore.py
+- src/textdiff/normalize.py
+- src/textdiff/similarity.py
+- tests/test_diff.py
+- tests/test_similarity.py
+- tests/test_errors.py
+
+Mandatory directories:
+
+- src/textdiff
+- tests
+
+---
+
+## 13. Acceptance Criteria
+
+1. AC-01: solve returns a dict containing diff_blocks, similarity, and stats.
+2. AC-02: Changed hunks cover every change and only the requested merged context; identical texts yield no hunks.
+3. AC-03: Every old/new range is zero-based half-open with the declared canonical alignment and hunk merging.
+4. AC-04: Similarity of identical texts is exactly 1.0 for all three metrics.
+5. AC-05: Similarity of empty vs empty is 1.0 and empty vs non-empty is 0.0.
+6. AC-06: Structured character details appear only for eligible paired replacements in line_plus_char mode.
+7. AC-07: Lines differing only by case are equal when case_sensitive=false.
+8. AC-08: CRLF-only and LF-only versions of the same text produce identical results.
+9. AC-09: All validation failures raise ValueError with a descriptive message.
+10. AC-10: Output is deterministic across repeated invocations.
+11. AC-11: A 10k-line comparison completes without pathological slowdown.
+12. AC-12: No network access and no subprocess usage occur during computation.
+
+---
+
+## 14. Testing Requirements
+
+### Functional
+
+- Insert/delete/replace hunks, merged context and canonical repeated-line ties.
+- Declared metric formulas, stats and structured character details.
+
+### Boundary
+
+- Empty texts, final terminator differences, blank lines and CRLF/CR.
+- Threshold 0/1, Unicode case folding, disjoint corpora and repeated lines.
+
+### Error Handling
+
+- Malformed input, unknown options and wrong option types/ranges.
+
+### Properties and Invariants
+
+- Ranges and spans reconstruct normalized input; stats exclude duplicated context.
+- Deterministic output and six-decimal metric rounding.
+
+### Public Test Targets
+
+- Insert/delete/replace hunks, merged context and canonical repeated-line ties.
+- Declared metric formulas, stats and structured character details.
+
+---
+
+## 15. Implementation Notes
+
+- The implementation strategy is intentionally left unspecified.
+- The evaluator should test observable behavior rather than internal implementation.
+- No solution, algorithm, or design is prescribed.
+- The core comparison logic must live inside the project; wrapping an external tool is not acceptable.
+
+---
+
+## Implementation Instructions
+
+Implement the complete project from scratch.
+
+Do not provide a partial implementation.
+
+Do not leave TODOs, placeholders, stubs, or unimplemented functions.
+
+Follow the specified public API exactly.
+
+Follow all functional requirements.
+
+Follow all constraints.
+
+Use only the explicitly permitted dependencies.
+
+Handle the specified edge cases.
+
+Respect the specified performance requirements.
+
+Respect the specified architectural requirements.
+
+Create the required repository structure.
+
+The implementation must be executable in the target Python environment.
+
+Before considering the task complete:
+
+1. Inspect the repository structure.
+2. Implement all required components.
+3. Verify that the required public API can be imported.
+4. Verify that the implementation follows the specified input/output contract.
+5. Check important edge cases.
+6. Run appropriate local validation or tests if available.
+7. Fix any discovered implementation problems.
+8. Ensure that no required functionality remains incomplete.
+
+Do not modify the public API unless the task specification explicitly requires such a change.
+
+Do not introduce dependencies outside the allowed dependency list.
+
+Do not hard-code outputs for particular examples.
+
+Do not implement only the easiest subset of the requirements.
+
+The final implementation should be a complete, maintainable, and executable solution to the task described above.

@@ -1,0 +1,382 @@
+{
+  "FR-01": [
+    {
+      "name": "refill_boundary_timing",
+      "input": {
+        "mode": "token_bucket",
+        "capacity": 2,
+        "refill_per_second": 1.0,
+        "burst": true,
+        "events": [
+          {
+            "id": "a",
+            "timestamp_ms": 0
+          },
+          {
+            "id": "b",
+            "timestamp_ms": 500
+          },
+          {
+            "id": "c",
+            "timestamp_ms": 1000
+          },
+          {
+            "id": "d",
+            "timestamp_ms": 1500
+          }
+        ]
+      },
+      "note": "Hidden target 'refill-boundary timing edge cases'. Exact contract values and the named independent semantic checker determine acceptance."
+    },
+    {
+      "name": "fractional_bucket_boundary",
+      "input": {
+        "mode": "token_bucket",
+        "capacity": 1.5,
+        "refill_per_second": 2,
+        "events": [
+          {
+            "id": "a",
+            "timestamp_ms": 0
+          },
+          {
+            "id": "b",
+            "timestamp_ms": 249.999
+          },
+          {
+            "id": "c",
+            "timestamp_ms": 250
+          }
+        ]
+      }
+    }
+  ],
+  "FR-02": [
+    {
+      "name": "denials_do_not_extend_window",
+      "input": {
+        "mode": "sliding_window",
+        "window_seconds": 1,
+        "max_requests": 1,
+        "events": [
+          {
+            "id": "0",
+            "timestamp_ms": 0
+          },
+          {
+            "id": "1",
+            "timestamp_ms": 100
+          },
+          {
+            "id": "2",
+            "timestamp_ms": 999.9
+          },
+          {
+            "id": "3",
+            "timestamp_ms": 1000
+          }
+        ]
+      }
+    }
+  ],
+  "FR-03": [
+    {
+      "name": "default_distinct_from_empty_string",
+      "input": {
+        "mode": "token_bucket",
+        "capacity": 1,
+        "refill_per_second": 1,
+        "events": [
+          {
+            "id": "a",
+            "timestamp_ms": 0
+          },
+          {
+            "id": "b",
+            "timestamp_ms": 0,
+            "key": ""
+          },
+          {
+            "id": "c",
+            "timestamp_ms": 0
+          },
+          {
+            "id": "d",
+            "timestamp_ms": 0,
+            "key": ""
+          }
+        ]
+      }
+    }
+  ],
+  "FR-04": [
+    {
+      "name": "positive_delay_below_quantum",
+      "input": {
+        "mode": "token_bucket",
+        "capacity": 1,
+        "refill_per_second": 1,
+        "events": [
+          {
+            "id": "a",
+            "timestamp_ms": 0
+          },
+          {
+            "id": "b",
+            "timestamp_ms": 999.9999999
+          }
+        ]
+      }
+    },
+    {
+      "name": "window_edge_request",
+      "input": {
+        "mode": "sliding_window",
+        "window_seconds": 1,
+        "max_requests": 1,
+        "events": [
+          {
+            "id": "a",
+            "timestamp_ms": 0
+          },
+          {
+            "id": "b",
+            "timestamp_ms": 1000
+          }
+        ]
+      },
+      "note": "Hidden target 'window-edge requests'. Exact contract values and the named independent semantic checker determine acceptance."
+    }
+  ],
+  "FR-05": [
+    {
+      "name": "out_of_order_reordering",
+      "input": {
+        "mode": "sliding_window",
+        "window_seconds": 1,
+        "max_requests": 1,
+        "events": [
+          {
+            "id": "a",
+            "timestamp_ms": 2999
+          },
+          {
+            "id": "b",
+            "timestamp_ms": 1000
+          },
+          {
+            "id": "c",
+            "timestamp_ms": 2000
+          }
+        ]
+      },
+      "note": "FR-05. Exact contract values and the named independent semantic checker determine acceptance."
+    },
+    {
+      "name": "identical_timestamps_bucket",
+      "input": {
+        "mode": "token_bucket",
+        "capacity": 2,
+        "refill_per_second": 1.0,
+        "burst": true,
+        "events": [
+          {
+            "id": "a",
+            "timestamp_ms": 500
+          },
+          {
+            "id": "b",
+            "timestamp_ms": 500
+          }
+        ]
+      },
+      "note": "Edge case 'events with identical timestamps'. Exact contract values and the named independent semantic checker determine acceptance."
+    }
+  ],
+  "FR-06": [
+    {
+      "name": "err_unknown_mode",
+      "input": {
+        "mode": "leaky_bucket",
+        "capacity": 10,
+        "refill_per_second": 1.0,
+        "burst": true,
+        "events": []
+      },
+      "expect_error": true,
+      "note": "public_api.errors. Exact contract values and the named independent semantic checker determine acceptance."
+    },
+    {
+      "name": "err_zero_capacity",
+      "input": {
+        "mode": "token_bucket",
+        "capacity": 0,
+        "refill_per_second": 1.0,
+        "burst": true,
+        "events": []
+      },
+      "expect_error": true,
+      "note": "public_api.errors. Exact contract values and the named independent semantic checker determine acceptance."
+    },
+    {
+      "name": "err_non_positive_window",
+      "input": {
+        "mode": "sliding_window",
+        "window_seconds": 0,
+        "max_requests": 5,
+        "events": []
+      },
+      "expect_error": true,
+      "note": "public_api.errors. Exact contract values and the named independent semantic checker determine acceptance."
+    },
+    {
+      "name": "unused_mode_fields_ignored",
+      "input": {
+        "mode": "token_bucket",
+        "capacity": 1,
+        "refill_per_second": 1,
+        "window_seconds": -3,
+        "max_requests": false,
+        "events": []
+      }
+    }
+  ],
+  "FR-07": [
+    {
+      "name": "burst_false_idle_never_two",
+      "input": {
+        "mode": "token_bucket",
+        "capacity": 9,
+        "refill_per_second": 0.2,
+        "burst": false,
+        "events": [
+          {
+            "id": "0",
+            "timestamp_ms": 0
+          },
+          {
+            "id": "1",
+            "timestamp_ms": 0
+          },
+          {
+            "id": "2",
+            "timestamp_ms": 100000
+          },
+          {
+            "id": "3",
+            "timestamp_ms": 100000
+          }
+        ]
+      }
+    }
+  ],
+  "FR-08": [
+    {
+      "name": "invalid_timestamp_True",
+      "input": {
+        "mode": "token_bucket",
+        "capacity": 1,
+        "refill_per_second": 1,
+        "events": [
+          {
+            "id": "a",
+            "timestamp_ms": true
+          }
+        ]
+      },
+      "expect_error": true
+    },
+    {
+      "name": "invalid_timestamp_-0.1",
+      "input": {
+        "mode": "token_bucket",
+        "capacity": 1,
+        "refill_per_second": 1,
+        "events": [
+          {
+            "id": "a",
+            "timestamp_ms": -0.1
+          }
+        ]
+      },
+      "expect_error": true
+    },
+    {
+      "name": "invalid_timestamp_None",
+      "input": {
+        "mode": "token_bucket",
+        "capacity": 1,
+        "refill_per_second": 1,
+        "events": [
+          {
+            "id": "a",
+            "timestamp_ms": null
+          }
+        ]
+      },
+      "expect_error": true
+    },
+    {
+      "name": "invalid_timestamp_'1'",
+      "input": {
+        "mode": "token_bucket",
+        "capacity": 1,
+        "refill_per_second": 1,
+        "events": [
+          {
+            "id": "a",
+            "timestamp_ms": "1"
+          }
+        ]
+      },
+      "expect_error": true
+    },
+    {
+      "name": "fractional_timestamp_valid",
+      "input": {
+        "mode": "sliding_window",
+        "window_seconds": 0.0005,
+        "max_requests": 1,
+        "events": [
+          {
+            "id": "a",
+            "timestamp_ms": 0.25
+          },
+          {
+            "id": "b",
+            "timestamp_ms": 1.25
+          }
+        ]
+      }
+    }
+  ],
+  "FR-09": [
+    {
+      "name": "per_key_isolation",
+      "input": {
+        "mode": "token_bucket",
+        "capacity": 1,
+        "refill_per_second": 1.0,
+        "burst": true,
+        "events": [
+          {
+            "id": "a",
+            "timestamp_ms": 1000,
+            "key": "user1"
+          },
+          {
+            "id": "b",
+            "timestamp_ms": 1000,
+            "key": "user2"
+          },
+          {
+            "id": "c",
+            "timestamp_ms": 2000,
+            "key": "user1"
+          }
+        ]
+      },
+      "note": "FR-03 per-key isolation. Exact contract values and the named independent semantic checker determine acceptance."
+    }
+  ]
+}

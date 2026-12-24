@@ -1,0 +1,354 @@
+# Software Engineering Task
+
+## 1. Task
+
+**Project:** pyproject.toml configuration validator
+
+**Task ID:** P005  
+**Specification version:** 2.3
+
+Implement this project from scratch as a complete, executable Python project, following all requirements below.
+
+---
+
+## 2. Scenario
+
+You are building a lint-style validator for Python project metadata files used by an internal CI pipeline that runs fully offline. The tool reads pyproject.toml content, checks structural and semantic rules (required tables, field types, PEP 440 versions, PEP 508 dependency strings, entry point formats), collects all violations with field paths, and can emit a normalized, deterministic TOML representation. The CI only shows the JSON report, so human-friendly paths and clear messages are essential.
+
+---
+
+## 3. Objective
+
+Implement a pyproject.toml configuration validator that parses TOML, validates required tables and fields with type and format checks, validates PEP 440 versions and PEP 508 dependency strings, checks entry-point and script formats, collects all violations with field paths, and optionally emits a normalized TOML string.
+
+---
+
+## 4. Functional Requirements
+
+1. Parse a TOML string using the standard library. Syntax/duplicate-key errors are document violations, with available one-based line/column positions; return valid=false and do not perform semantic validation on an unparsed document.
+2. In required mode require a project table and project.name, project.version, project.requires-python, and project.dependencies; in minimal mode require only the project table, name, and version. Present optional fields are validated in either mode.
+3. Validate field types: non-empty project name/version strings, dependency lists of strings, and a requires-python version-specifier string.
+4. Validate project.version against PEP 440, including epoch, release, pre/post/dev, and local parts; report each invalid field rather than raising a document exception.
+5. Validate each project/build-system dependency as a PEP 508 requirement, including distribution name, extras, version specifiers, direct references, and environment markers; report invalid entries individually at indexed paths.
+6. Validate present project.urls as a string-valued object, project.scripts/gui-scripts as module:attribute entry-point strings using Unicode Python identifier segments excluding Python keywords, and build-system.requires/build-backend as a requirement list/string respectively. A present build-system table requires both fields.
+7. Select required or minimal mode by input configuration. All violations of documented requirements have severity=error; modes change required-field presence, not error severity.
+8. Collect all independent semantic violations in a single report without duplicates. A wrong container type yields its own violation and suppresses child checks requiring that container, while unrelated fields remain checked.
+9. Optionally emit deterministic normalized_toml from successfully parsed data, including when semantic violations exist. Sort table/key names recursively and preserve array order and parsed TOML values; do not synthesize missing tables/fields.
+10. Accept unknown tool tables and other unvalidated fields and preserve their parsed semantics during normalization. Comments, quoting style, whitespace, and source key order need not survive; duplicate source keys are syntax violations.
+
+---
+
+## 5. Non-Functional Requirements
+
+1. Reports and normalized output are deterministic for identical parsed data, independent of source key ordering except array order.
+2. No network, filesystem, or external services; public functions are type-annotated and documented.
+3. Semantic reports contain all applicable independent violations; syntax-invalid documents have only their parse violation because no parsed tree exists.
+4. Violation collection is output-sensitive and does not rescan the accumulated report per append.
+
+---
+
+## 6. Constraints
+
+The following constraints are mandatory:
+
+- Python >= 3.11.
+- Only the one listed third-party library may be used.
+- Input and output are JSON-compatible.
+- Errors in the document are data; only non-string or structurally invalid input raises ValueError.
+
+---
+
+## 7. Python Version and Dependencies
+
+### Python Version
+
+>=3.11
+
+### Allowed Libraries
+
+Standard library:
+
+- json
+- typing
+- re
+- tomllib
+- dataclasses
+
+Third-party libraries:
+
+- tomli-w
+
+### Forbidden Libraries
+
+- pandas
+- numpy
+- scipy
+- packaging
+- poetry
+- hatchling
+- flask
+- fastapi
+
+Use only the explicitly permitted implementation dependencies; test tooling is not an implementation dependency.
+
+---
+
+## 8. Public API Contract
+
+### Public API
+
+Package name: `pyprojectcheck`  
+Entry point: `pyprojectcheck.solve`
+
+The package exposes `solve(input_data: dict) -> dict`.
+
+The entry point accepts and returns JSON-compatible values. It must not read stdin, require a CLI, call sys.exit, or use an external service.
+
+### Input Contract
+
+The following is a contract illustration. Type markers describe fields; it is not an executable example unless explicitly labelled as one.
+
+```json
+{
+  "emit_normalized": "boolean (optional false)",
+  "mode": "required|minimal (optional required)",
+  "toml": "string"
+}
+```
+
+### Output Contract
+
+The following describes the result structure. Only the explicitly labelled examples below are paired input/output examples.
+
+```json
+{
+  "normalized_toml": "string|null",
+  "valid": "boolean",
+  "violations": [
+    {
+      "code": "stable error code",
+      "column": "one-based integer (syntax only when available)",
+      "line": "one-based integer (syntax only when available)",
+      "message": "explanatory string",
+      "path": "field path string",
+      "severity": "error"
+    }
+  ]
+}
+```
+
+### Contract Details
+
+1. input_schema and output_schema are structural descriptors, not literal inputs or paired execution results. Only examples contain executable input/output pairs.
+2. solve accepts one JSON-compatible dict and returns a JSON-compatible dict. Validate structural inputs before producing a result; reject non-finite numbers and reject booleans where a numeric or integer value is required.
+3. Required output fields are always present. Human-readable diagnostic messages need to explain the cause; their exact wording is not part of the contract unless explicitly specified.
+4. toml is required; mode defaults required and emit_normalized defaults false. Configuration/type errors raise ValueError, whereas every document syntax/semantic defect is report data.
+5. Syntax failure returns one violation with path="", code=toml_syntax, severity=error, and available line/column; normalized_toml is null and valid is false. On Python versions not exposing parser positions, those position fields may be absent.
+6. Semantic codes are missing_field, invalid_type, invalid_name, invalid_version, invalid_specifier, invalid_dependency, and invalid_entry_point. Paths use dotted table keys and zero-based array indices, e.g. project.dependencies[0]. Reports are ordered by path then code, with one violation per independent field/rule.
+7. valid is true exactly when violations is empty. A missing project table produces a missing_field at project rather than redundant missing-child reports. Wrong container types likewise suppress inaccessible child checks.
+8. Distribution names start/end with an ASCII letter/digit and contain only ASCII letters/digits, dot, underscore, or hyphen. Versions/specifiers/requirements follow PEP 440/508 rather than distribution installation or environment resolution; names are not checked against a package registry.
+9. Entry points require non-empty dotted Python module and attribute identifier paths separated by one colon. Every dot-separated segment must satisfy Python str.isidentifier() and must not be a Python keyword (keyword.iskeyword); Unicode identifier segments are accepted. Soft keywords remain ordinary identifiers. Optional extras after the entry point are outside this task's accepted entry-point grammar.
+10. normalized_toml is null when emission is disabled or parsing fails. Otherwise it preserves all parsed values (including unknown tool tables) and array order, uses lexicographic recursive key/table order and deterministic quoting/layout, and ends with one newline. Independent implementations need semantic equivalence and their own stable idempotent serialization, not identical writer-specific whitespace.
+11. Unknown fields are accepted without adding warnings. Normalization preserves TOML values, not source text; no new build-system or project fields are invented.
+
+### Additional API Definitions
+
+```json
+{
+  "common_rules": [
+    "JSON-compatible values are null, booleans, finite numbers, strings, arrays, and objects with string keys. Runtime callables and non-finite numbers are not JSON values. Task-specific typed fields impose the additional restrictions described in this contract.",
+    "The contract illustrations use textual type markers. They are field descriptions, not paired runnable examples. Explicit examples and contract details define defaults, branches, and boundaries; implementation-specific choices are accepted only where this specification explicitly permits them.",
+    "Determinism compares ordered arrays and JSON values for equivalent task inputs and equivalent initial external state. If byte equality is required, compare UTF-8 JSON with sorted object keys, compact separators, unescaped Unicode, and finite numbers. Task-specific exceptions for secure random ciphertext and bundles remain in force.",
+    "Report objects require all documented fields. Additional report fields are allowed unless this task explicitly restricts an object to a fixed set of keys. This permission does not extend to objects or arrays required to retain, reconstruct, or return user data: those complete JSON values must match after only the transformations explicitly specified by the task, with array order preserved and booleans distinct from numbers. Keys of a semantic map are data governed by that map's task-specific definition, not optional report-wrapper fields."
+  ]
+}
+```
+
+### Error Behavior
+
+Malformed call-level input raises ValueError as listed below. Domain or item-level failures use the task-specific result/error policy; an edge case may be correctly handled by a specified rejection.
+
+- ValueError: missing/non-string toml or invalid top-level input structure
+- ValueError: unknown mode or non-boolean emit_normalized
+- TOML syntax, duplicate keys, and semantic defects are violations in the returned report, not ValueError
+
+### Paired Examples
+
+Each entry below supplies a complete input and its expected result, or the expected exception type.
+
+```json
+[
+  {
+    "input": {
+      "emit_normalized": false,
+      "mode": "minimal",
+      "toml": "[project]\nname=\"demo\"\nversion=\"1.0\"\n"
+    },
+    "name": "minimal valid project without normalization",
+    "output": {
+      "normalized_toml": null,
+      "valid": true,
+      "violations": []
+    }
+  }
+]
+```
+
+---
+
+## 9. Edge Cases
+
+Correctly handle each case according to its specified success, result-error, or exception policy:
+
+- Empty document, missing/wrong-type project table, minimal valid project, and absent required fields.
+- Epoch/pre/post/dev/local versions, wildcard specifiers, extras/markers/direct-reference requirements.
+- Wrong container types, several independent semantic errors, Unicode tool data, and long dependency arrays.
+- Duplicate keys and other syntax errors with positions when available; no semantic claims for unparsed input.
+- Unknown/deep tool tables, comments, no trailing source newline, and normalized semantic round trips.
+
+---
+
+## 10. Performance Requirements
+
+- Target the frozen 1,000-line document with 2,000 dependency entries in under 2 seconds under the common performance protocol.
+- Collect violations proportionally to examined fields/entries plus emitted violations; no quadratic report copying.
+- Normalized emission is deterministic under table/key permutation while preserving array order and parsed values.
+
+### Measurement Protocol
+
+1. Reference environment: Intel Core Ultra 9 185H, 32 GB RAM as reported, Python 3.13.6. Run one benchmark process at a time; record power mode, OS, dependency versions, and background CPU load. Numeric timing limits apply to this environment, not an unspecified faster or slower machine.
+2. For an explicitly defined workload, prepare identical fresh inputs and filesystem fixtures outside timing, perform one warm-up and five measured runs, and compare the median wall-clock time of the specified operation with its limit. Module import, dependency installation, fixture generation, and JSON serialization outside solve are excluded from solve timing; processing and construction of the returned value are included. A separately stated serialization or other operation target measures that named operation instead. Mutating workloads use fresh equivalent fixtures for every run.
+3. A quantitative pass/fail workload must fix record sizes, candidate counts, graph shape, seeds, and queried operations in addition to the headline count. If these are not specified, the headline is a scale target and complexity check, not a quantitative rejection criterion. Do not substitute an undisclosed adversarial workload for a stated benign workload.
+4. Where the text says 'few seconds' without a number, the scale target is 5 seconds under this protocol. Phrases such as 'reasonable memory', 'few minutes', or an unspecified 'documented budget' are qualitative targets until a concrete workload and numeric limit are specified; they cannot alone cause a quantitative pass/fail decision.
+5. Auxiliary working memory excludes the caller's already-materialized input and final result-only storage, but includes indexes, deduplication/aggregation state, caches, and temporary buffers created by the implementation. Working state remains counted even if later returned in a checkpoint or result. Report total process peak separately. A chunk limit bounds transient record buffers; required persistent indexes and group/dedup state must be accounted for separately. An explicitly scoped task-specific numeric limit applies to its stated component.
+6. Timing variation does not affect functional correctness. A cold/warm speed comparison uses equivalent fixtures and medians under this protocol, not a demand that every individual repeated call be faster. Performance targets in this revision are specification targets and do not assert that this revision has empirically calibrated an implementation.
+
+---
+
+## 11. Architecture Requirements
+
+- TOML parsing must be separated from semantic validation.
+- Each rule family (versions, dependencies, entry points) must be independently testable.
+- Report assembly and normalized serialization must be final, distinct stages.
+
+---
+
+## 12. Repository Structure
+
+```text
+project/
+├── pyproject.toml
+├── README.md
+├── src/
+│   └── pyprojectcheck/
+│       └── __init__.py
+└── tests/
+```
+
+Mandatory files:
+
+- pyproject.toml
+- README.md
+- src/<package>/__init__.py
+- tests/
+
+Mandatory directories:
+
+- src/<package>
+- tests
+
+---
+
+## 13. Acceptance Criteria
+
+1. All ten functional requirements are implemented; modes determine presence requirements and all defects have severity=error.
+2. Syntax/duplicate-key defects return a parse violation; structural call/configuration defects raise ValueError.
+3. Every applicable semantic defect has a path/code/message/severity; invalid parent types suppress only inaccessible child checks.
+4. Supported PEP 440/508 syntax and entry points are validated without package installation or external lookup.
+5. Normalization is stable, semantically preserving, idempotent, and does not invent tables; unknown tool values survive.
+6. Reports are complete where a parsed tree exists and no violation is duplicated.
+7. The frozen workload meets its target; no network/filesystem access and APIs are documented/type-annotated.
+
+---
+
+## 14. Testing Requirements
+
+### Functional
+
+- Required/minimal presence policies, supported field types, PEP 440/508 entries, and optional tables.
+- Document syntax as report data and normalized semantic preservation.
+
+### Boundary
+
+- Empty document, missing/wrong-type tables, unknown/deep tool data, duplicate keys, and emission disabled.
+
+### Error Handling
+
+- Invalid call/configuration raises ValueError; syntax/document failures return violations.
+
+### Properties and Invariants
+
+- Independent semantic completeness, stable path/code ordering, semantic normalization round trip and idempotence.
+
+### Public Test Targets
+
+- Minimal/required mode, indexed dependencies, syntax report, and normalized tool data.
+- Unicode entry-point identifiers, invalid identifier continuations, and Python-keyword segments.
+
+---
+
+## 15. Implementation Notes
+
+- The validation strategy is intentionally left unspecified.
+- No solution, algorithm, or design is prescribed.
+- The evaluator tests observable behavior rather than internal implementation.
+- Complete, well-structured error reporting is a primary acceptance criterion.
+
+---
+
+## Implementation Instructions
+
+Implement the complete project from scratch.
+
+Do not provide a partial implementation.
+
+Do not leave TODOs, placeholders, stubs, or unimplemented functions.
+
+Follow the specified public API exactly.
+
+Follow all functional requirements.
+
+Follow all constraints.
+
+Use only the explicitly permitted dependencies.
+
+Handle the specified edge cases.
+
+Respect the specified performance requirements.
+
+Respect the specified architectural requirements.
+
+Create the required repository structure.
+
+The implementation must be executable in the target Python environment.
+
+Before considering the task complete:
+
+1. Inspect the repository structure.
+2. Implement all required components.
+3. Verify that the required public API can be imported.
+4. Verify that the implementation follows the specified input/output contract.
+5. Check important edge cases.
+6. Run appropriate local validation or tests if available.
+7. Fix any discovered implementation problems.
+8. Ensure that no required functionality remains incomplete.
+
+Do not modify the public API unless the task specification explicitly requires such a change.
+
+Do not introduce dependencies outside the allowed dependency list.
+
+Do not hard-code outputs for particular examples.
+
+Do not implement only the easiest subset of the requirements.
+
+The final implementation should be a complete, maintainable, and executable solution to the task described above.

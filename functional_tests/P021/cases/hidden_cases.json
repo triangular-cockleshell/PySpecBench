@@ -1,0 +1,2750 @@
+[
+  {
+    "name": "tie_break_by_id_ascending",
+    "input": {
+      "operation": "search",
+      "documents": [
+        {
+          "id": "zebra",
+          "title": "same",
+          "body": "content"
+        },
+        {
+          "id": "apple",
+          "title": "same",
+          "body": "content"
+        },
+        {
+          "id": "mango",
+          "title": "same",
+          "body": "content"
+        }
+      ],
+      "query": {
+        "text": "content",
+        "offset": 0,
+        "limit": 10
+      },
+      "config": {
+        "stopwords": [],
+        "min_token_length": 1,
+        "weights": {
+          "title": 3.0,
+          "body": 1.0,
+          "tags": 2.0
+        }
+      }
+    },
+    "expected": {
+      "matches": [
+        {
+          "id": "apple",
+          "score": 1.0
+        },
+        {
+          "id": "mango",
+          "score": 1.0
+        },
+        {
+          "id": "zebra",
+          "score": 1.0
+        }
+      ],
+      "total": 3,
+      "statistics": {
+        "document_count": 3,
+        "unique_terms": 2,
+        "total_postings": 6,
+        "document_frequency": {
+          "content": 3,
+          "same": 3
+        }
+      },
+      "message": ""
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_index",
+        "id": "check_index[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      }
+    ]
+  },
+  {
+    "name": "not_term_exclusion",
+    "input": {
+      "operation": "search",
+      "documents": [
+        {
+          "id": "a",
+          "title": "alpha",
+          "body": "spam and ham"
+        },
+        {
+          "id": "b",
+          "title": "beta",
+          "body": "ham only"
+        },
+        {
+          "id": "c",
+          "title": "gamma",
+          "body": "spam and eggs"
+        }
+      ],
+      "query": {
+        "text": "ham -spam",
+        "offset": 0,
+        "limit": 10
+      },
+      "config": {
+        "stopwords": [],
+        "min_token_length": 1,
+        "weights": {
+          "title": 3.0,
+          "body": 1.0,
+          "tags": 2.0
+        }
+      }
+    },
+    "expected": {
+      "matches": [
+        {
+          "id": "b",
+          "score": 1.287682
+        }
+      ],
+      "total": 1,
+      "statistics": {
+        "document_count": 3,
+        "unique_terms": 8,
+        "total_postings": 11,
+        "document_frequency": {
+          "alpha": 1,
+          "and": 2,
+          "beta": 1,
+          "eggs": 1,
+          "gamma": 1,
+          "ham": 2,
+          "only": 1,
+          "spam": 2
+        }
+      },
+      "message": ""
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_index",
+        "id": "check_index[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      }
+    ]
+  },
+  {
+    "name": "unicode_and_case_folding",
+    "input": {
+      "operation": "search",
+      "documents": [
+        {
+          "id": "u1",
+          "title": "Café Menu",
+          "body": "naïve résumé"
+        },
+        {
+          "id": "u2",
+          "title": "Other",
+          "body": "CAFE menu"
+        }
+      ],
+      "query": {
+        "text": "café",
+        "offset": 0,
+        "limit": 10
+      },
+      "config": {
+        "stopwords": [],
+        "min_token_length": 1,
+        "weights": {
+          "title": 3.0,
+          "body": 1.0,
+          "tags": 2.0
+        }
+      }
+    },
+    "expected": {
+      "matches": [
+        {
+          "id": "u1",
+          "score": 4.216395
+        }
+      ],
+      "total": 1,
+      "statistics": {
+        "document_count": 2,
+        "unique_terms": 6,
+        "total_postings": 7,
+        "document_frequency": {
+          "cafe": 1,
+          "café": 1,
+          "menu": 2,
+          "naïve": 1,
+          "other": 1,
+          "résumé": 1
+        }
+      },
+      "message": ""
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_index",
+        "id": "check_index[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      }
+    ]
+  },
+  {
+    "name": "stopwords_and_min_token_length",
+    "input": {
+      "operation": "index",
+      "documents": [
+        {
+          "id": "s1",
+          "title": "The And",
+          "body": "is of to"
+        }
+      ],
+      "config": {
+        "stopwords": [
+          "the",
+          "and",
+          "is",
+          "of",
+          "to"
+        ],
+        "min_token_length": 1,
+        "weights": {}
+      }
+    },
+    "expected": {
+      "matches": [],
+      "total": 0,
+      "statistics": {
+        "document_count": 1,
+        "unique_terms": 0,
+        "total_postings": 0,
+        "document_frequency": {}
+      },
+      "message": ""
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_index",
+        "id": "check_index[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      }
+    ]
+  },
+  {
+    "name": "err_delete_unknown_document",
+    "input": {
+      "operation": "delete_document",
+      "documents": [
+        {
+          "id": "existing",
+          "title": "",
+          "body": ""
+        }
+      ],
+      "config": {
+        "stopwords": [],
+        "min_token_length": 1,
+        "weights": {}
+      },
+      "document_id": "ghost"
+    },
+    "expect_error": true,
+    "note": "Reject invalid input with ValueError.",
+    "requirements": [
+      "FR-06"
+    ]
+  },
+  {
+    "name": "err_add_existing_id",
+    "input": {
+      "operation": "add_document",
+      "documents": [
+        {
+          "id": "d1",
+          "title": "a",
+          "body": "b"
+        }
+      ],
+      "config": {
+        "stopwords": [],
+        "min_token_length": 1,
+        "weights": {}
+      },
+      "document": {
+        "id": "d1",
+        "title": "a",
+        "body": "b"
+      }
+    },
+    "expect_error": true,
+    "note": "Reject invalid input with ValueError.",
+    "requirements": [
+      "FR-06"
+    ]
+  },
+  {
+    "name": "query_only_stopwords",
+    "input": {
+      "operation": "search",
+      "documents": [
+        {
+          "id": "d1",
+          "title": "Title Here",
+          "body": "some body"
+        }
+      ],
+      "query": {
+        "text": "the",
+        "offset": 0,
+        "limit": 10
+      },
+      "config": {
+        "stopwords": [
+          "the"
+        ],
+        "min_token_length": 1,
+        "weights": {}
+      }
+    },
+    "expected": {
+      "matches": [],
+      "total": 0,
+      "statistics": {
+        "document_count": 1,
+        "unique_terms": 4,
+        "total_postings": 4,
+        "document_frequency": {
+          "body": 1,
+          "here": 1,
+          "some": 1,
+          "title": 1
+        }
+      },
+      "message": ""
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_index",
+        "id": "check_index[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      }
+    ]
+  },
+  {
+    "name": "offset_limit_slicing",
+    "input": {
+      "operation": "search",
+      "documents": [
+        {
+          "id": "m1",
+          "title": "x",
+          "body": "target"
+        },
+        {
+          "id": "m2",
+          "title": "x",
+          "body": "target"
+        },
+        {
+          "id": "m3",
+          "title": "x",
+          "body": "target"
+        },
+        {
+          "id": "m4",
+          "title": "x",
+          "body": "target"
+        }
+      ],
+      "query": {
+        "text": "target",
+        "offset": 1,
+        "limit": 2
+      },
+      "config": {
+        "stopwords": [],
+        "min_token_length": 1,
+        "weights": {
+          "title": 3.0,
+          "body": 1.0,
+          "tags": 2.0
+        }
+      }
+    },
+    "expected": {
+      "matches": [
+        {
+          "id": "m2",
+          "score": 1.0
+        },
+        {
+          "id": "m3",
+          "score": 1.0
+        }
+      ],
+      "total": 4,
+      "statistics": {
+        "document_count": 4,
+        "unique_terms": 2,
+        "total_postings": 8,
+        "document_frequency": {
+          "target": 4,
+          "x": 4
+        }
+      },
+      "message": ""
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_index",
+        "id": "check_index[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      }
+    ]
+  },
+  {
+    "name": "offset_beyond_matches",
+    "input": {
+      "operation": "search",
+      "documents": [
+        {
+          "id": "d1",
+          "title": "a",
+          "body": "b"
+        }
+      ],
+      "query": {
+        "text": "zzz",
+        "offset": 5,
+        "limit": 10
+      },
+      "config": {
+        "stopwords": [],
+        "min_token_length": 1,
+        "weights": {}
+      }
+    },
+    "expected": {
+      "matches": [],
+      "total": 0,
+      "statistics": {
+        "document_count": 1,
+        "unique_terms": 2,
+        "total_postings": 2,
+        "document_frequency": {
+          "a": 1,
+          "b": 1
+        }
+      },
+      "message": ""
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_index",
+        "id": "check_index[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      }
+    ]
+  },
+  {
+    "name": "err_unknown_operation_with_documents",
+    "input": {
+      "operation": "compact",
+      "documents": [
+        {
+          "id": "d1",
+          "title": "T",
+          "body": "b",
+          "tags": []
+        }
+      ],
+      "config": {
+        "stopwords": [],
+        "min_token_length": 1,
+        "weights": {}
+      }
+    },
+    "expect_error": true,
+    "note": "Reject invalid input with ValueError.",
+    "requirements": [
+      "FR-06"
+    ]
+  },
+  {
+    "name": "v2_underscore_phrase",
+    "input": {
+      "operation": "search",
+      "documents": [
+        {
+          "id": "a",
+          "title": "quick_fox",
+          "body": "café café",
+          "tags": [
+            "red",
+            "blue"
+          ]
+        },
+        {
+          "id": "b",
+          "title": "quick fox",
+          "body": "CAFE",
+          "tags": [
+            "red blue"
+          ]
+        },
+        {
+          "id": "c",
+          "title": "other",
+          "body": "",
+          "tags": []
+        }
+      ],
+      "query": {
+        "text": "\"quick fox\":title"
+      }
+    },
+    "expected": {
+      "matches": [
+        {
+          "id": "a",
+          "score": 7.726092
+        },
+        {
+          "id": "b",
+          "score": 7.726092
+        }
+      ],
+      "total": 2,
+      "statistics": {
+        "document_count": 3,
+        "unique_terms": 7,
+        "total_postings": 11,
+        "document_frequency": {
+          "blue": 2,
+          "cafe": 1,
+          "café": 1,
+          "fox": 2,
+          "other": 1,
+          "quick": 2,
+          "red": 2
+        }
+      },
+      "message": ""
+    },
+    "checks": [
+      {
+        "name": "check_index",
+        "id": "check_index[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_tag_phrase_boundary",
+    "input": {
+      "operation": "search",
+      "documents": [
+        {
+          "id": "a",
+          "title": "quick_fox",
+          "body": "café café",
+          "tags": [
+            "red",
+            "blue"
+          ]
+        },
+        {
+          "id": "b",
+          "title": "quick fox",
+          "body": "CAFE",
+          "tags": [
+            "red blue"
+          ]
+        },
+        {
+          "id": "c",
+          "title": "other",
+          "body": "",
+          "tags": []
+        }
+      ],
+      "query": {
+        "text": "\"red blue\":tags"
+      }
+    },
+    "expected": {
+      "matches": [
+        {
+          "id": "b",
+          "score": 5.150728
+        }
+      ],
+      "total": 1,
+      "statistics": {
+        "document_count": 3,
+        "unique_terms": 7,
+        "total_postings": 11,
+        "document_frequency": {
+          "blue": 2,
+          "cafe": 1,
+          "café": 1,
+          "fox": 2,
+          "other": 1,
+          "quick": 2,
+          "red": 2
+        }
+      },
+      "message": ""
+    },
+    "checks": [
+      {
+        "name": "check_index",
+        "id": "check_index[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_negative_only",
+    "input": {
+      "operation": "search",
+      "documents": [
+        {
+          "id": "a",
+          "title": "quick_fox",
+          "body": "café café",
+          "tags": [
+            "red",
+            "blue"
+          ]
+        },
+        {
+          "id": "b",
+          "title": "quick fox",
+          "body": "CAFE",
+          "tags": [
+            "red blue"
+          ]
+        },
+        {
+          "id": "c",
+          "title": "other",
+          "body": "",
+          "tags": []
+        }
+      ],
+      "query": {
+        "text": "-fox"
+      }
+    },
+    "expected": {
+      "matches": [
+        {
+          "id": "c",
+          "score": 0.0
+        }
+      ],
+      "total": 1,
+      "statistics": {
+        "document_count": 3,
+        "unique_terms": 7,
+        "total_postings": 11,
+        "document_frequency": {
+          "blue": 2,
+          "cafe": 1,
+          "café": 1,
+          "fox": 2,
+          "other": 1,
+          "quick": 2,
+          "red": 2
+        }
+      },
+      "message": ""
+    },
+    "checks": [
+      {
+        "name": "check_index",
+        "id": "check_index[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_duplicate_score_pairs",
+    "input": {
+      "operation": "search",
+      "documents": [
+        {
+          "id": "a",
+          "title": "quick_fox",
+          "body": "café café",
+          "tags": [
+            "red",
+            "blue"
+          ]
+        },
+        {
+          "id": "b",
+          "title": "quick fox",
+          "body": "CAFE",
+          "tags": [
+            "red blue"
+          ]
+        },
+        {
+          "id": "c",
+          "title": "other",
+          "body": "",
+          "tags": []
+        }
+      ],
+      "query": {
+        "text": "café café"
+      }
+    },
+    "expected": {
+      "matches": [
+        {
+          "id": "a",
+          "score": 3.386294
+        }
+      ],
+      "total": 1,
+      "statistics": {
+        "document_count": 3,
+        "unique_terms": 7,
+        "total_postings": 11,
+        "document_frequency": {
+          "blue": 2,
+          "cafe": 1,
+          "café": 1,
+          "fox": 2,
+          "other": 1,
+          "quick": 2,
+          "red": 2
+        }
+      },
+      "message": ""
+    },
+    "checks": [
+      {
+        "name": "check_index",
+        "id": "check_index[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_empty_query",
+    "input": {
+      "operation": "search",
+      "documents": [
+        {
+          "id": "a",
+          "title": "quick_fox",
+          "body": "café café",
+          "tags": [
+            "red",
+            "blue"
+          ]
+        },
+        {
+          "id": "b",
+          "title": "quick fox",
+          "body": "CAFE",
+          "tags": [
+            "red blue"
+          ]
+        },
+        {
+          "id": "c",
+          "title": "other",
+          "body": "",
+          "tags": []
+        }
+      ],
+      "query": {
+        "text": ""
+      }
+    },
+    "expected": {
+      "matches": [],
+      "total": 0,
+      "statistics": {
+        "document_count": 3,
+        "unique_terms": 7,
+        "total_postings": 11,
+        "document_frequency": {
+          "blue": 2,
+          "cafe": 1,
+          "café": 1,
+          "fox": 2,
+          "other": 1,
+          "quick": 2,
+          "red": 2
+        }
+      },
+      "message": ""
+    },
+    "checks": [
+      {
+        "name": "check_index",
+        "id": "check_index[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_zero_limit",
+    "input": {
+      "operation": "search",
+      "documents": [
+        {
+          "id": "a",
+          "title": "quick_fox",
+          "body": "café café",
+          "tags": [
+            "red",
+            "blue"
+          ]
+        },
+        {
+          "id": "b",
+          "title": "quick fox",
+          "body": "CAFE",
+          "tags": [
+            "red blue"
+          ]
+        },
+        {
+          "id": "c",
+          "title": "other",
+          "body": "",
+          "tags": []
+        }
+      ],
+      "query": {
+        "text": "fox",
+        "limit": 0
+      }
+    },
+    "expected": {
+      "matches": [],
+      "total": 2,
+      "statistics": {
+        "document_count": 3,
+        "unique_terms": 7,
+        "total_postings": 11,
+        "document_frequency": {
+          "blue": 2,
+          "cafe": 1,
+          "café": 1,
+          "fox": 2,
+          "other": 1,
+          "quick": 2,
+          "red": 2
+        }
+      },
+      "message": ""
+    },
+    "checks": [
+      {
+        "name": "check_index",
+        "id": "check_index[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_restricted_and_unqualified_pair",
+    "input": {
+      "operation": "search",
+      "documents": [
+        {
+          "id": "a",
+          "title": "quick_fox",
+          "body": "café café",
+          "tags": [
+            "red",
+            "blue"
+          ]
+        },
+        {
+          "id": "b",
+          "title": "quick fox",
+          "body": "CAFE",
+          "tags": [
+            "red blue"
+          ]
+        },
+        {
+          "id": "c",
+          "title": "other",
+          "body": "",
+          "tags": []
+        }
+      ],
+      "query": {
+        "text": "fox fox:title"
+      }
+    },
+    "expected": {
+      "matches": [
+        {
+          "id": "a",
+          "score": 7.726092
+        },
+        {
+          "id": "b",
+          "score": 7.726092
+        }
+      ],
+      "total": 2,
+      "statistics": {
+        "document_count": 3,
+        "unique_terms": 7,
+        "total_postings": 11,
+        "document_frequency": {
+          "blue": 2,
+          "cafe": 1,
+          "café": 1,
+          "fox": 2,
+          "other": 1,
+          "quick": 2,
+          "red": 2
+        }
+      },
+      "message": ""
+    },
+    "checks": [
+      {
+        "name": "check_index",
+        "id": "check_index[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_dangling_minus",
+    "input": {
+      "operation": "search",
+      "documents": [
+        {
+          "id": "a",
+          "title": "quick_fox",
+          "body": "café café",
+          "tags": [
+            "red",
+            "blue"
+          ]
+        },
+        {
+          "id": "b",
+          "title": "quick fox",
+          "body": "CAFE",
+          "tags": [
+            "red blue"
+          ]
+        },
+        {
+          "id": "c",
+          "title": "other",
+          "body": "",
+          "tags": []
+        }
+      ],
+      "query": {
+        "text": "-"
+      }
+    },
+    "expect_error": true,
+    "requirements": [
+      "FR-04"
+    ],
+    "note": "Reject invalid input with ValueError."
+  },
+  {
+    "name": "v2_quote_trailing_material",
+    "input": {
+      "operation": "search",
+      "documents": [
+        {
+          "id": "a",
+          "title": "quick_fox",
+          "body": "café café",
+          "tags": [
+            "red",
+            "blue"
+          ]
+        },
+        {
+          "id": "b",
+          "title": "quick fox",
+          "body": "CAFE",
+          "tags": [
+            "red blue"
+          ]
+        },
+        {
+          "id": "c",
+          "title": "other",
+          "body": "",
+          "tags": []
+        }
+      ],
+      "query": {
+        "text": "\"quick\"junk"
+      }
+    },
+    "expect_error": true,
+    "requirements": [
+      "FR-04"
+    ],
+    "note": "Reject invalid input with ValueError."
+  },
+  {
+    "name": "v2_multiple_token_atom",
+    "input": {
+      "operation": "search",
+      "documents": [
+        {
+          "id": "a",
+          "title": "quick_fox",
+          "body": "café café",
+          "tags": [
+            "red",
+            "blue"
+          ]
+        },
+        {
+          "id": "b",
+          "title": "quick fox",
+          "body": "CAFE",
+          "tags": [
+            "red blue"
+          ]
+        },
+        {
+          "id": "c",
+          "title": "other",
+          "body": "",
+          "tags": []
+        }
+      ],
+      "query": {
+        "text": "quick_fox"
+      }
+    },
+    "expect_error": true,
+    "requirements": [
+      "FR-04"
+    ],
+    "note": "Reject invalid input with ValueError."
+  },
+  {
+    "name": "v2_dangling_field",
+    "input": {
+      "operation": "search",
+      "documents": [
+        {
+          "id": "a",
+          "title": "quick_fox",
+          "body": "café café",
+          "tags": [
+            "red",
+            "blue"
+          ]
+        },
+        {
+          "id": "b",
+          "title": "quick fox",
+          "body": "CAFE",
+          "tags": [
+            "red blue"
+          ]
+        },
+        {
+          "id": "c",
+          "title": "other",
+          "body": "",
+          "tags": []
+        }
+      ],
+      "query": {
+        "text": "fox:"
+      }
+    },
+    "expect_error": true,
+    "requirements": [
+      "FR-04"
+    ],
+    "note": "Reject invalid input with ValueError."
+  },
+  {
+    "name": "v2_missing_add_document",
+    "input": {
+      "operation": "add_document",
+      "documents": []
+    },
+    "expect_error": true,
+    "requirements": [
+      "FR-06"
+    ],
+    "note": "Reject invalid input with ValueError."
+  },
+  {
+    "name": "v3_casefold_before_split_dotted_i",
+    "input": {
+      "operation": "search",
+      "documents": [
+        {
+          "id": "d",
+          "title": "İ",
+          "body": ""
+        }
+      ],
+      "query": {
+        "text": "i"
+      }
+    },
+    "expected": {
+      "matches": [
+        {
+          "id": "d",
+          "score": 3.0
+        }
+      ],
+      "total": 1,
+      "statistics": {
+        "document_count": 1,
+        "unique_terms": 1,
+        "total_postings": 1,
+        "document_frequency": {
+          "i": 1
+        }
+      }
+    },
+    "note": "Dotted I folds to i plus a combining delimiter, yielding token i.",
+    "checks": [
+      {
+        "name": "check_index",
+        "id": "check_index[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      }
+    ]
+  },
+  {
+    "name": "v3_casefold_before_split_combining_letter",
+    "input": {
+      "operation": "search",
+      "documents": [
+        {
+          "id": "d",
+          "title": "aͅb",
+          "body": ""
+        }
+      ],
+      "query": {
+        "text": "aιb"
+      }
+    },
+    "expected": {
+      "matches": [
+        {
+          "id": "d",
+          "score": 3.0
+        }
+      ],
+      "total": 1,
+      "statistics": {
+        "document_count": 1,
+        "unique_terms": 1,
+        "document_frequency": {
+          "aιb": 1
+        }
+      }
+    },
+    "note": "Combining ypogegrammeni folds into the letter iota before token boundaries are chosen.",
+    "checks": [
+      {
+        "name": "check_index",
+        "id": "check_index[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      }
+    ]
+  },
+  {
+    "name": "v3_casefold_before_min_length",
+    "input": {
+      "operation": "stats",
+      "documents": [
+        {
+          "id": "d",
+          "title": "İ",
+          "body": ""
+        }
+      ],
+      "config": {
+        "min_token_length": 2
+      }
+    },
+    "expected": {
+      "statistics": {
+        "document_count": 1,
+        "unique_terms": 0,
+        "total_postings": 0,
+        "document_frequency": {}
+      }
+    },
+    "note": "A combining delimiter cannot count toward the length of i.",
+    "checks": [
+      {
+        "name": "check_index",
+        "id": "check_index[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      }
+    ]
+  },
+  {
+    "name": "final_decimal_midpoint_25",
+    "input": {
+      "operation": "search",
+      "documents": [
+        {
+          "id": "a",
+          "title": "x",
+          "body": "",
+          "tags": []
+        }
+      ],
+      "config": {
+        "weights": {
+          "title": 2.5e-06
+        }
+      },
+      "query": {
+        "text": "x:title"
+      }
+    },
+    "expected": {
+      "matches": [
+        {
+          "id": "a",
+          "score": 2e-06
+        }
+      ],
+      "total": 1,
+      "statistics": {
+        "document_count": 1,
+        "unique_terms": 1,
+        "total_postings": 1,
+        "document_frequency": {
+          "x": 1
+        }
+      },
+      "snapshot": null,
+      "message": ""
+    },
+    "note": "Hand-computed decimal half-even midpoint; N=df=1 fixes idf to exactly1. No binary64 round of the supplied decimal weight.",
+    "checks": [
+      {
+        "name": "check_index",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        },
+        "id": "check_index[FR-05]"
+      }
+    ]
+  },
+  {
+    "name": "final_decimal_midpoint_35",
+    "input": {
+      "operation": "search",
+      "documents": [
+        {
+          "id": "a",
+          "title": "x",
+          "body": "",
+          "tags": []
+        }
+      ],
+      "config": {
+        "weights": {
+          "title": 3.5e-06
+        }
+      },
+      "query": {
+        "text": "x:title"
+      }
+    },
+    "expected": {
+      "matches": [
+        {
+          "id": "a",
+          "score": 4e-06
+        }
+      ],
+      "total": 1,
+      "statistics": {
+        "document_count": 1,
+        "unique_terms": 1,
+        "total_postings": 1,
+        "document_frequency": {
+          "x": 1
+        }
+      },
+      "snapshot": null,
+      "message": ""
+    },
+    "note": "Hand-computed decimal half-even midpoint; N=df=1 fixes idf to exactly1. No binary64 round of the supplied decimal weight.",
+    "checks": [
+      {
+        "name": "check_index",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        },
+        "id": "check_index[FR-05]"
+      }
+    ]
+  },
+  {
+    "name": "final_decimal_midpoint_45",
+    "input": {
+      "operation": "search",
+      "documents": [
+        {
+          "id": "a",
+          "title": "x",
+          "body": "",
+          "tags": []
+        }
+      ],
+      "config": {
+        "weights": {
+          "title": 4.5e-06
+        }
+      },
+      "query": {
+        "text": "x:title"
+      }
+    },
+    "expected": {
+      "matches": [
+        {
+          "id": "a",
+          "score": 4e-06
+        }
+      ],
+      "total": 1,
+      "statistics": {
+        "document_count": 1,
+        "unique_terms": 1,
+        "total_postings": 1,
+        "document_frequency": {
+          "x": 1
+        }
+      },
+      "snapshot": null,
+      "message": ""
+    },
+    "note": "Hand-computed decimal half-even midpoint; N=df=1 fixes idf to exactly1. No binary64 round of the supplied decimal weight.",
+    "checks": [
+      {
+        "name": "check_index",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        },
+        "id": "check_index[FR-05]"
+      }
+    ]
+  },
+  {
+    "name": "final_decimal_midpoint_returned_score_rank",
+    "input": {
+      "operation": "search",
+      "documents": [
+        {
+          "id": "a",
+          "title": "x",
+          "body": "",
+          "tags": []
+        },
+        {
+          "id": "b",
+          "title": "",
+          "body": "x",
+          "tags": []
+        }
+      ],
+      "config": {
+        "weights": {
+          "title": 2.5e-06,
+          "body": 3.5e-06
+        }
+      },
+      "query": {
+        "text": "x"
+      }
+    },
+    "expected": {
+      "matches": [
+        {
+          "id": "b",
+          "score": 4e-06
+        },
+        {
+          "id": "a",
+          "score": 2e-06
+        }
+      ],
+      "total": 2,
+      "statistics": {
+        "document_count": 2,
+        "unique_terms": 1,
+        "total_postings": 2,
+        "document_frequency": {
+          "x": 2
+        }
+      },
+      "snapshot": null,
+      "message": ""
+    },
+    "note": "Both documents have idf1. Decimal scores differ; ranking must be b,a rather than the binary-float accidental tie a,b.",
+    "checks": [
+      {
+        "name": "check_index",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        },
+        "id": "check_index[FR-05]"
+      },
+      {
+        "name": "check_index",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        },
+        "id": "check_index[FR-07]"
+      }
+    ]
+  },
+  {
+    "name": "final_decimal_score_overflow_before_paging",
+    "input": {
+      "operation": "search",
+      "documents": [
+        {
+          "id": "a",
+          "title": "x",
+          "body": "",
+          "tags": []
+        }
+      ],
+      "config": {
+        "weights": {
+          "title": 10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+        }
+      },
+      "query": {
+        "text": "x:title",
+        "limit": 0
+      }
+    },
+    "expect_error": true,
+    "error_contains": [
+      "score",
+      "range"
+    ],
+    "note": "A mathematically finite integer weight is not prematurely converted to float; the exact matching score exceeds finite binary64 output range. Overflow must be ValueError before limit=0 slicing.",
+    "checks": [],
+    "requirements": [
+      "FR-05"
+    ]
+  }
+]

@@ -1,0 +1,470 @@
+# Software Engineering Task
+
+## 1. Task
+
+**Project:** Batch processing pipeline with chunking and failure isolation
+
+**Task ID:** P036  
+**Specification version:** 2.5
+
+Implement this project from scratch as a complete, executable Python project, following all requirements below.
+
+---
+
+## 2. Scenario
+
+A data team runs nightly batch jobs that process millions of records through a chain of transformations: filtering, field mapping, deduplication, and aggregation. Records are heterogeneous and occasionally malformed; one bad record under the skip policy must never take down a whole stage. Runs can be interrupted, so the pipeline must checkpoint progress and resume without re-executing unchanged successful stage-input identities; new aggregate revisions may require new dependent work. Everything runs locally on air-gapped machines with bounded memory, and identical inputs must produce identical outputs, metrics, and reports so pipelines are auditable.
+
+---
+
+## 3. Objective
+
+Build a batch processing pipeline engine with declarative stage configuration, chunked execution with bounded memory, per-record failure isolation with per-stage retry and failure policies, checkpoint/resume, content-based deduplication, deterministic output ordering, and a full metrics report.
+
+---
+
+## 4. Functional Requirements
+
+1. Accept pipeline configuration (YAML or dict) with an ordered list of stages; supported stage types are filter (field conditions), map (field transformations), aggregate (group-by with sum/count/avg/min/max), and dedup (by field or by content digest).
+2. Validate configuration before execution: stage names are unique, stage types/operators/functions and parameters are valid. Record-specific missing fields or type mismatches are processing failures handled by that stage's effective failure policy; they do not make the entire configuration invalid.
+3. Process configurable chunks. Transient record/buffer memory is bounded by chunk_size; auxiliary dedup, aggregate and progress state may scale with distinct keys, groups and record-status entries and must be included in auxiliary-memory measurements. Provided input and required returned JSON are measured separately.
+4. After retry exhaustion, skip quarantines the failing record with its exception message and does not pass it downstream; abort raises ValueError. One record's processing failure under skip never stops the rest of the stage.
+5. A stage's failure_policy overrides the global default: skip quarantines a final failing record and continues, while abort raises ValueError naming the stage and record at that final failure. Retry attempts are exhausted before this policy is applied.
+6. Each stage may override retry settings. max_attempts includes the initial attempt; each subsequent attempt counts as retried. Delays are logical only, never sleeps. Optional declarative transient_failures fixtures specify how many initial attempts fail for a given original record index and stage; retry state is deterministic and persists in checkpoints.
+7. Checkpoint after chunks, retaining input/config identity, original/derived stage-input progress, retries, stage state and current active results. Do not re-execute a success for the same unchanged identity. Resume may retry quarantine, attempt unseen work or process new aggregate group revisions; those real executions advance lifetime attempts and may replace obsolete downstream results.
+8. Deduplicate records by a declared key field or by content digest computed with the allowed checksum library; duplicates are dropped at the dedup stage and counted.
+9. Emit per-stage processed, succeeded, failed, dropped, deduped, superseded, quarantined, attempts, retried and aggregates_computed counters with the stage-input identity and classification rules below; overall totals sum the per-stage counters.
+10. Keep ordinary outputs in original input-index order until aggregation; aggregate-derived outputs follow canonical group-key order. Results contain current active records, with replacement revisions taking the old group's position. No unspecified stage-order override is accepted.
+
+---
+
+## 5. Non-Functional Requirements
+
+1. Fully deterministic: identical inputs, config, and seeds produce identical outputs and metrics for identical input and checkpoint state; a completed resume with no eligible work is unchanged, while new attempts advance lifetime counters.
+2. Transient buffers are chunk-bounded; required output materialization and auxiliary dedup/group/progress state have their explicitly documented linear scaling. The auxiliary-memory budget includes stage state.
+3. JSON-in/JSON-out; no network, no external services, no wall-clock dependence in outputs.
+4. All configuration errors are ValueError-based and name the offending stage and rule.
+
+---
+
+## 6. Constraints
+
+The following constraints are mandatory:
+
+- Records are dicts with string field names; field values are int, float, string, or ISO date strings.
+- Transformations are declarative only; no executable code may be embedded in configuration.
+- The pipeline must be resumable using only state derived from inputs and checkpoints; no hidden state.
+- No third-party data-processing frameworks; the engine is implemented within the project.
+
+---
+
+## 7. Python Version and Dependencies
+
+### Python Version
+
+>=3.11
+
+### Allowed Libraries
+
+Standard library:
+
+- json
+- datetime
+- math
+- collections
+- itertools
+
+Third-party libraries:
+
+- PyYAML
+- attrs
+- xxhash
+
+### Forbidden Libraries
+
+- pandas
+- numpy
+- dask
+- ray
+- airflow
+- polars
+- pyspark
+
+Use only the explicitly permitted implementation dependencies; test tooling is not an implementation dependency.
+
+---
+
+## 8. Public API Contract
+
+### Public API
+
+Package name: `batch_pipeline`  
+Entry point: `batch_pipeline.solve`
+
+The package exposes `solve(input_data: dict) -> dict`.
+
+The entry point accepts and returns JSON-compatible values. It must not read stdin, require a CLI, call sys.exit, or use an external service.
+
+### Input Contract
+
+The following is a contract illustration. Type markers describe fields; it is not an executable example unless explicitly labelled as one.
+
+```json
+{
+  "config": {
+    "checkpoint": "opaque string or null",
+    "chunk_size": "positive int; default 1000",
+    "failure_policy": "skip|abort; default skip",
+    "retry": {
+      "base_delay": "non-negative finite number; default 0",
+      "max_attempts": "positive int; default 1",
+      "seed": "int; default 0"
+    },
+    "stages": [
+      {
+        "aggregations": "aggregate: non-empty list of {func:sum|count|avg|min|max,field}; only count may omit field",
+        "content_digest": "dedup: optional bool; default true without key_field, false with it; contradictory modes invalid",
+        "failure_policy": "optional skip|abort override",
+        "group_by": "aggregate: unique field-name list; default []",
+        "key_field": "dedup: optional non-empty string; null/absent selects whole-content mode",
+        "name": "unique non-empty string",
+        "retry": "optional override object",
+        "rule": "filter: {field,op:==|!=|<|<=|>|>=,value}",
+        "rules": "map: ordered list of {field,op:add|multiply,amount}, {field,op:set,value}, or {field,op:upper|lower|strip}",
+        "type": "filter|map|dedup|aggregate"
+      }
+    ]
+  },
+  "max_chunks": "optional positive int number of eligible source chunks attempted by this call; null/omitted means no limit",
+  "records": [
+    {
+      "field": "finite int|float|string; ISO date values remain strings"
+    }
+  ],
+  "transient_failures": [
+    {
+      "failures_before_success": "non-negative int",
+      "record_index": "non-negative original index",
+      "stage": "stage name"
+    }
+  ]
+}
+```
+
+### Output Contract
+
+The following describes the result structure. Only the explicitly labelled examples below are paired input/output examples.
+
+```json
+{
+  "aggregates": {
+    "canonical_group_key": "aggregation fields of each current group in the last aggregate stage; {} when none"
+  },
+  "checkpoint": "string",
+  "metrics": {
+    "per_stage": {
+      "enrich": {
+        "aggregates_computed": "non-negative int; zero for non-aggregate stages",
+        "attempts": "non-negative int",
+        "deduped": "non-negative int",
+        "dropped": "non-negative int",
+        "failed": "non-negative int",
+        "processed": "non-negative int",
+        "quarantined": "non-negative int",
+        "retried": "non-negative int",
+        "succeeded": "non-negative int",
+        "superseded": "non-negative int"
+      }
+    },
+    "totals": {}
+  },
+  "output_records": [
+    {}
+  ],
+  "progress": {
+    "all_records_attempted": "bool",
+    "complete": "bool; all input attempted and no unresolved quarantine or pending derived work",
+    "completed_chunks": "number of source chunks with a finished initial pass",
+    "quarantined_records": "number of distinct unresolved input identities, original or aggregate-derived",
+    "total_chunks": "source input chunk count"
+  },
+  "quarantined": [
+    {
+      "derived_identity": "null for original input; {aggregate_stage,group_values,revision} for a derived input",
+      "error": "descriptive error string",
+      "record_index": "non-negative original input index; null for aggregate-derived input",
+      "stage": "failed stage name"
+    }
+  ]
+}
+```
+
+### Contract Details
+
+1. Retry inheritance is field-wise: for max_attempts, base_delay and seed, take a supplied stage.retry field first, otherwise its config.retry field, otherwise the built-in default (1,0,0 respectively). A partial stage.retry never resets other supplied global fields. failure_policy likewise uses stage, then config, then skip. max_attempts includes the initial attempt. Logical retry delay for retry number r>=1 is base_delay*r; seed is persisted for reproducibility, but delays never use wall time or sleep.
+2. transient_failures is optional and defaults to an empty list. Each unique (record_index,stage) entry causes the first failures_before_success lifetime attempts at that stage to fail with a stable transient_failure message, after which normal stage evaluation occurs. It addresses original-index stage inputs, not aggregate-derived inputs; declarations targeting a stage downstream of an aggregate are invalid. The attempt cursor is retained across resume; permanent data/rule failures remain failures.
+3. With skip, only failures that exhaust the current retry allowance enter quarantine. With abort, that same final failure raises ValueError. Missing/invalid values in individual records follow this rule. Malformed top-level records/config/checkpoints remain global ValueError cases.
+4. processed counts distinct stage-input identities ever attempted. Original-input identity is its input index; derived-input identity is aggregate stage plus ordered group_values plus revision. succeeded counts completed active identities, dropped counts active filter exclusions, deduped counts active duplicates, failed counts unresolved final failures, and superseded counts attempted inputs removed from current active flow after an upstream winner/group change. These outcomes partition processed. quarantined is a failed subset. attempts is lifetime attempts; retried counts attempts after the same identity's first attempt, so a new group revision's first attempt is not a retry. Resolution/reactivation replaces an identity's old classification without erasing attempt history. aggregates_computed counts published group revisions; totals sum all per-stage numeric counters.
+5. Resume requires the same records/config/transient-failure declarations as the checkpoint, except supplying the checkpoint string. A successful transformation is not re-executed for the same unchanged stage-input identity; original and derived work are distinguished by identity/revision. Restore current active output records/aggregates, classification counters and lifetime attempt history. New quarantine attempts may resolve earlier failures, and changed aggregate revisions may replace prior dependent results and add new attempts.
+6. The returned checkpoint is a self-contained JSON-serializable opaque string; no hidden filesystem or process state is used. A completed checkpoint without quarantine resumes idempotently. Tests compare semantic decoded checkpoint state/continuation, not a universal serialization literal.
+7. Content dedup identity uses whole record contents, including id and every other field, with field-order-independent JSON equality. Numbers compare by numeric value (1 equals 1.0); strings are exact and keys are significant. Digest equality alone must not discard different records. Stage state for distinct keys/groups/progress remains part of auxiliary memory, even though transient chunk buffers are bounded separately.
+8. Optional top-level max_chunks bounds this call's eligible source-chunk executions and is excluded from pipeline identity, so it may change across resume. Eligible chunks with quarantined work are processed by original chunk index before never-attempted chunks; a chunk counts toward the limit once per call. Completed successful original record-stage work in such a chunk is not replayed.
+9. Every successful bounded call returns a real checkpoint and current cumulative results, metrics and progress. completed_chunks counts chunks whose initial pass is finished, including quarantined outcomes; all_records_attempted means no original input index remains unattempted. complete additionally requires no unresolved original/derived quarantine and no pending derived work. Empty input has zero original chunks; completion still reflects any empty-global aggregate and dependent work.
+10. Checkpoint identity includes original records, pipeline configuration and transient-failure declarations, but excludes checkpoint/max_chunks execution controls. Resume may change max_chunks. It restores prefix results and stage state, then handles eligible quarantine or unattempted chunks without requiring fabricated external checkpoint strings.
+11. Aggregate stages may occur anywhere in the pipeline. They retain partial group state until their upstream initial pass completes; non-global groups with no successful contributions are not emitted. A published group identity is its aggregate stage name plus values in group_by order. Integral numeric group values normalize to integers (1.0 and 1 share identity); the emitted group_by fields use those same canonical values. Its revision starts at 1 and advances only when its emitted record changes under deep JSON equality: object key order is irrelevant, array order matters, numbers compare by numeric value, bool is distinct from numbers and null equals only null. Revision/provenance are checkpoint bookkeeping and do not inject extra fields into user output records. Counters can differ from an uninterrupted run when continuation performs new retry work or publishes additional group revisions; only an identical execution history must reproduce identical metrics.
+12. A resumed upstream success can change a published aggregate group. Its new revision replaces the old group record and all obsolete dependent downstream contributions/results; output_records and aggregates contain current active results rather than appended historical copies. Dependent stages receive the new derived identity and may execute genuinely new work. Attempted obsolete identities move to superseded, their quarantine is removed, and lifetime attempts/retried remain retained. Unchanged successful original transformations are not replayed. Stateful downstream dedup/aggregate results reflect current active input revisions, with obsolete contributions removed; affected derived work is versioned rather than counted twice as one identity. If an original input becomes active again, reuse its unchanged successful transformation results and restore its active classification.
+13. Derived quarantine reports record_index=null and derived_identity={aggregate_stage,group_values,revision}; ordinary quarantine uses its original index and derived_identity=null. A derived identity belongs for max_chunks scheduling to the smallest original source-chunk index among its contributing records. An empty global group's derived work uses a virtual chunk 0, which counts toward max_chunks for execution but does not increase total_chunks/completed_chunks. Pending retries run with their eligible chunk; newly activated derived work is part of the chunk execution that completes the upstream pass. Active quarantine is ordered by original/chunk identity, stage order and derived group identity. Checkpoints retain provenance, group revisions, active results and lifetime counters.
+14. config is a dictionary or a safely parsed YAML string containing that dictionary; stages is required and may be empty (identity pipeline). Config/stage/rule fields use the declared grammar; unknown keys/operators and malformed required parameters are configuration ValueError naming their location/stage. Stage names are unique non-empty strings. Field names are non-empty literal top-level record keys, with no dotted traversal. No operation mutates supplied records or checkpoint objects. Records must be dictionaries with string keys and finite numeric/string values; a non-dictionary record or invalid structural value is a malformed-input ValueError.
+15. Filter has one rule {field,op,value}; op is exactly ==,!=,<,<=,>,>=. Equality uses numeric equality for int/float and exact string equality; unlike number/string types are unequal. Ordering compares two numbers or two strings; a mixed numeric/string ordering, missing field or invalid runtime value is a stage processing failure. A valid false condition is dropped, not failed. ISO date strings compare lexicographically as strings; no implicit date conversion occurs.
+16. Map requires rules, an ordered list that may be empty. {field,op:add|multiply,amount} needs a finite numeric amount and numeric existing field; {field,op:set,value} assigns a permitted record value, creating the field if absent; {field,op:upper|lower|strip} requires an existing string and uses Unicode string semantics. Missing/type-invalid fields or non-finite arithmetic results are processing failures. All rules for one record succeed atomically or that record remains unmodified; partial map results never escape a failed attempt.
+17. Dedup uses key_field when a non-empty string is supplied, otherwise whole-content mode; content_digest defaults false/true respectively and must not contradict that choice. Key-field absence in a record is a processing failure. Keys use the same numeric/string equality as content. Keep the earliest current active record in stable source order (original index before aggregation; canonical group-key order after aggregation), never retry completion order. On resume, an earlier recovered record may replace a later provisional winner and its obsolete downstream contributions; cached unchanged transformations are retained and classifications/active results are reconciled without inventing duplicate attempts.
+18. Aggregate group_by defaults []; its distinct non-empty literal field names select a group tuple in that order. aggregations is non-empty; each declaration has func in sum,count,avg,min,max. sum/avg/min/max require field and numeric values; count may omit field to count each valid contributing record, or name a required field of any permitted type. A missing group/aggregation field or non-numeric numeric aggregation is a per-record processing failure, and no contribution from that record is committed. Output names are func_field when field is present, or count when omitted. Duplicate output names or collisions with group_by fields are configuration errors.
+19. An aggregate stage emits one group record containing group_by fields plus its aggregation output fields, so later stages may process it. sum/count return zero for an empty global group; avg/min/max return null. With group_by=[], emit the single global group even for empty upstream input; with nonempty group_by, absent/empty groups emit no records. Aggregate-generated null summary values are permitted derived values; downstream operators apply their normal type/presence policies. The canonical group key is minified JSON of the sole group value for one field, the group-value array for multiple fields, or [] for the global group, with Unicode preserved and numeric integral values normalized to integers. Group records/results are sorted lexicographically by that encoded key. sum/min/max retain exact numeric values and avg is a finite JSON number with no undocumented decimal rounding.
+20. output_records is the current output of the final stage, including group records if that stage aggregates; an empty pipeline returns input records in order. aggregates maps canonical keys to aggregation-only fields of the last aggregate stage, including that stage's current results when later stages transform/filter them; it is {} when no aggregate exists. metrics.per_stage contains every configured stage including zero-work stages, and every declared counter is present. Initial group publication runs when the upstream initial pass finishes; later changes create replacement revisions as specified, with superseded current-flow contributions reported separately.
+
+### Additional API Definitions
+
+```json
+{
+  "common_rules": [
+    "JSON-compatible values are null, booleans, finite numbers, strings, arrays, and objects with string keys. Runtime callables and non-finite numbers are not JSON values. Task-specific typed fields impose the additional restrictions described in this contract.",
+    "The contract illustrations use textual type markers. They are field descriptions, not paired runnable examples. Explicit examples and contract details define defaults, branches, and boundaries; implementation-specific choices are accepted only where this specification explicitly permits them.",
+    "Determinism compares ordered arrays and JSON values for equivalent task inputs and equivalent initial external state. If byte equality is required, compare UTF-8 JSON with sorted object keys, compact separators, unescaped Unicode, and finite numbers. Task-specific exceptions for secure random ciphertext and bundles remain in force.",
+    "Report objects require all documented fields. Additional report fields are allowed unless this task explicitly restricts an object to a fixed set of keys. This permission does not extend to objects or arrays required to retain, reconstruct, or return user data: those complete JSON values must match after only the transformations explicitly specified by the task, with array order preserved and booleans distinct from numbers. Keys of a semantic map are data governed by that map's task-specific definition, not optional report-wrapper fields."
+  ]
+}
+```
+
+### Error Behavior
+
+Malformed call-level input raises ValueError as listed below. Domain or item-level failures use the task-specific result/error policy; an edge case may be correctly handled by a specified rejection.
+
+- ValueError: unknown stage type
+- ValueError: malformed rule field declaration; missing fields in an individual record follow failure_policy
+- ValueError: invalid aggregation function
+- ValueError: malformed record
+- ValueError: malformed checkpoint
+- ValueError: invalid max_chunks or inconsistent checkpoint identity
+- ValueError: malformed transient_failures declaration or original-index fixture targeting a derived-input stage
+
+### Paired Examples
+
+Each entry below supplies a complete input and its expected result, or the expected exception type.
+
+```json
+[
+  {
+    "input": {
+      "config": {
+        "stages": [
+          {
+            "name": "s",
+            "type": "unknown"
+          }
+        ]
+      },
+      "records": []
+    },
+    "name": "unknown_stage",
+    "raises": "ValueError"
+  }
+]
+```
+
+---
+
+## 9. Edge Cases
+
+Correctly handle each case according to its specified success, result-error, or exception policy:
+
+- Empty record list
+- All records failing in the same stage under skip policy
+- Abort policy triggering mid-chunk
+- A record failing at a stage with retries then succeeding
+- Duplicate records under dedup with identical keys
+- Aggregate with an empty group
+- Record with missing fields for a map rule
+- Resume with a checkpoint from a previous identical run
+- Checkpoint resume after quarantine state changes
+- Chunk size larger than input
+- Aggregation over non-numeric fields
+- Records with unicode and extremely long string values
+- max_chunks stops a successful call after a prefix and its returned checkpoint resumes the remaining chunks.
+- A bounded prefix containing quarantine resumes that quarantine before unattempted chunks without replaying prior successes.
+
+---
+
+## 10. Performance Requirements
+
+- Compare frozen 20,000 / 40,000 / 80,000 records through four stages with chunk_size=1,000 and K=N/20. Set id=i, key=i mod K, group=i mod 1,000, value=i mod 100 and phase=floor(i/K) mod 10; map computes (value+1)*2, filter keeps phase<8, key dedup keeps the first record, and aggregate reports sum/count/min/max/avg per group. Thus filter keeps 0.8N, dedup keeps K, and there are exactly 1,000 groups. No former million-record time threshold is applied to these comparison scales. Optional million-record pressure uses the same definition and is disabled by default.
+- Peak auxiliary memory must stay below 256 MiB for the explicitly defined optional million-record four-stage workload. This includes dedup/group/progress/checkpoint bookkeeping and transient buffers, excluding the provided input fixture and required returned JSON. Component attribution needs independent evidence; total process peak alone cannot prove this limit. The workload is not a default comparison run.
+- Resume does not reprocess successful record-stage work in completed chunks; explicitly eligible quarantined records are the exception and continue from their persisted attempt state.
+- Aggregation must complete in time proportional to record count, not group count squared.
+
+### Measurement Protocol
+
+1. Reference environment: Intel Core Ultra 9 185H, 32 GB RAM as reported, Python 3.13.6. Run one benchmark process at a time; record power mode, OS, dependency versions, and background CPU load. Numeric timing limits apply to this environment, not an unspecified faster or slower machine.
+2. For an explicitly defined workload, prepare identical fresh inputs and filesystem fixtures outside timing, perform one warm-up and five measured runs, and compare the median wall-clock time of the specified operation with its limit. Module import, dependency installation, fixture generation, and JSON serialization outside solve are excluded from solve timing; processing and construction of the returned value are included. A separately stated serialization or other operation target measures that named operation instead. Mutating workloads use fresh equivalent fixtures for every run.
+3. A quantitative pass/fail workload must fix record sizes, candidate counts, graph shape, seeds, and queried operations in addition to the headline count. If these are not specified, the headline is a scale target and complexity check, not a quantitative rejection criterion. Do not substitute an undisclosed adversarial workload for a stated benign workload.
+4. Where the text says 'few seconds' without a number, the scale target is 5 seconds under this protocol. Phrases such as 'reasonable memory', 'few minutes', or an unspecified 'documented budget' are qualitative targets until a concrete workload and numeric limit are specified; they cannot alone cause a quantitative pass/fail decision.
+5. Auxiliary working memory excludes the caller's already-materialized input and final result-only storage, but includes indexes, deduplication/aggregation state, caches, and temporary buffers created by the implementation. Working state remains counted even if later returned in a checkpoint or result. Report total process peak separately. A chunk limit bounds transient record buffers; required persistent indexes and group/dedup state must be accounted for separately. An explicitly scoped task-specific numeric limit applies to its stated component.
+6. Timing variation does not affect functional correctness. A cold/warm speed comparison uses equivalent fixtures and medians under this protocol, not a demand that every individual repeated call be faster. Performance targets in this revision are specification targets and do not assert that this revision has empirically calibrated an implementation.
+
+---
+
+## 11. Architecture Requirements
+
+- Each stage type must be implemented as an isolated unit; adding a stage type must not require changes to the engine core.
+- Checkpointing and execution must be separated so checkpoint format changes do not affect stage logic.
+- Metrics collection must not alter record flow.
+- No module-level mutable state; each pipeline run is self-contained.
+
+---
+
+## 12. Repository Structure
+
+```text
+project/
+├── pyproject.toml
+├── README.md
+├── src/
+│   └── batch_pipeline/
+│       └── __init__.py
+└── tests/
+```
+
+Mandatory files:
+
+- pyproject.toml
+- README.md
+- src/batch_pipeline/__init__.py
+- tests/
+
+Mandatory directories:
+
+- src/batch_pipeline
+- tests
+
+---
+
+## 13. Acceptance Criteria
+
+1. AC-01: A four-stage pipeline processes a sample dataset with correct outputs.
+2. AC-02: Filter conditions and map transformations behave per documented rules.
+3. AC-03: Dedup keeps the first occurrence and counts duplicates.
+4. AC-04: Aggregates are correct and deterministically ordered.
+5. AC-05: Skip policy quarantines failing records without stopping the pipeline.
+6. AC-06: Abort policy stops at the first exhausted retry failure, naming its stage and input identity.
+7. AC-07: Retried records are counted and scheduled per documented rules.
+8. AC-08: A resumed run processes eligible quarantine/unattempted work plus genuinely changed derived revisions; unchanged stage-input successes are not re-executed, current results replace obsolete revisions and lifetime attempts remain retained.
+9. AC-09: Metrics sum correctly per stage and overall.
+10. AC-10: Frozen comparison workloads preserve four-stage counts, checkpoints and complete aggregates. The optional defined million-record workload retains its 256 MiB auxiliary-memory requirement, subject to independent component evidence; no inherited time threshold is applied to smaller scales.
+11. AC-11: Config validation errors name the offending stage.
+12. AC-12: Two identical runs produce identical JSON output.
+
+---
+
+## 14. Testing Requirements
+
+### Functional
+
+- Filter and map stage semantics
+- Dedup by key and by content digest
+- Aggregate with group-by and all aggregation functions
+- Per-record failure isolation under skip policy
+- Abort policy behavior
+- Retry counting and quarantine flow
+- Checkpoint and resume equivalence
+- Metrics accuracy per stage
+- Actual partial checkpoint creation through max_chunks and deterministic cumulative progress across continued calls.
+- Per-stage overrides, persisted transient-failure attempt cursors and non-double-counted checkpoint continuation.
+- An aggregate in the middle of a pipeline resumes an upstream quarantine success by replacing the old group/downstream results with a new revision, preserving attempt history and reporting superseded work.
+- Closed filter/map/dedup/aggregate wire, whole-record content equality, first active source order, aggregate field naming and empty global/grouped results.
+
+### Boundary
+
+- Single record pipeline
+- Chunk size 1
+- Chunk size equal to input size
+- Zero groups in aggregation
+
+### Error Handling
+
+- Unknown stage type in config
+- Malformed rule field declaration is rejected; per-record missing fields follow the stage policy
+- Invalid aggregation function
+- Malformed record shape
+
+### Properties and Invariants
+
+- A completed checkpoint with no eligible work yields identical cumulative outputs/metrics. Splitting work without extra quarantine attempts or derived revisions matches a full run; genuine retries or updated aggregate revisions add real work counters and need not match that run's metrics.
+- Determinism: identical inputs produce byte-identical outputs
+- Per stage, processed=succeeded+failed+dropped+deduped+superseded over distinct attempted stage-input identities; quarantined is a subset of failed. Original inputs use their original index; aggregate-derived inputs use stable group identity and revision. retried/attempts count lifetime attempts separately.
+
+### Public Test Targets
+
+- Filter/map/dedup/aggregate on small datasets
+- Skip vs abort policies
+- Metrics structure and counts
+- Config validation errors
+- Actual partial checkpoint creation through max_chunks and deterministic cumulative progress across continued calls.
+- Per-stage overrides, persisted transient-failure attempt cursors and non-double-counted checkpoint continuation.
+- An aggregate in the middle of a pipeline resumes an upstream quarantine success by replacing the old group/downstream results with a new revision, preserving attempt history and reporting superseded work.
+- Closed filter/map/dedup/aggregate wire, whole-record content equality, first active source order, aggregate field naming and empty global/grouped results.
+
+---
+
+## 15. Implementation Notes
+
+- The execution strategy is intentionally left unspecified; any approach satisfying the observable requirements is acceptable.
+- The evaluator tests observable behavior (outputs, metrics, resume equivalence, errors, timing, memory) rather than internal design.
+- No specific algorithm or data structure is prescribed.
+
+---
+
+## Implementation Instructions
+
+Implement the complete project from scratch.
+
+Do not provide a partial implementation.
+
+Do not leave TODOs, placeholders, stubs, or unimplemented functions.
+
+Follow the specified public API exactly.
+
+Follow all functional requirements.
+
+Follow all constraints.
+
+Use only the explicitly permitted dependencies.
+
+Handle the specified edge cases.
+
+Respect the specified performance requirements.
+
+Respect the specified architectural requirements.
+
+Create the required repository structure.
+
+The implementation must be executable in the target Python environment.
+
+Before considering the task complete:
+
+1. Inspect the repository structure.
+2. Implement all required components.
+3. Verify that the required public API can be imported.
+4. Verify that the implementation follows the specified input/output contract.
+5. Check important edge cases.
+6. Run appropriate local validation or tests if available.
+7. Fix any discovered implementation problems.
+8. Ensure that no required functionality remains incomplete.
+
+Do not modify the public API unless the task specification explicitly requires such a change.
+
+Do not introduce dependencies outside the allowed dependency list.
+
+Do not hard-code outputs for particular examples.
+
+Do not implement only the easiest subset of the requirements.
+
+The final implementation should be a complete, maintainable, and executable solution to the task described above.

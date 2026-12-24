@@ -1,0 +1,1126 @@
+[
+  {
+    "name": "backward_migration",
+    "input": {
+      "documents": [
+        {
+          "version": 2,
+          "data": {
+            "b": 1
+          }
+        }
+      ],
+      "schema_versions": [
+        {
+          "version": 1,
+          "schema": {
+            "type": "object",
+            "properties": {
+              "a": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "a"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "schema": {
+            "type": "object",
+            "properties": {
+              "b": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "b"
+            ]
+          }
+        }
+      ],
+      "migrations": [
+        {
+          "from": 1,
+          "to": 2,
+          "ops": [
+            {
+              "op": "rename_field",
+              "field": "a",
+              "to": "b"
+            }
+          ]
+        }
+      ],
+      "target_version": 1,
+      "policy": {
+        "unknown_fields": "preserve"
+      }
+    },
+    "expected": {
+      "documents": [
+        {
+          "version": 1,
+          "data": {
+            "a": 1
+          }
+        }
+      ],
+      "report": [
+        {
+          "status": "migrated",
+          "index": 0,
+          "reason": null,
+          "steps": [
+            "2->1"
+          ]
+        }
+      ]
+    },
+    "note": "FR-06 hidden target 'backward migration': the inverse of the declared 1 -> 2 migration migrates a newer document back to the older shape (rename_field b -> a). Declared forward migrations are the only graph edges for cycle detection (FR-10).",
+    "checks": [
+      {
+        "name": "document_envelopes",
+        "requirements": [
+          "FR-01"
+        ]
+      },
+      {
+        "name": "atomic_results",
+        "requirements": [
+          "FR-08"
+        ]
+      },
+      {
+        "name": "report_positions",
+        "requirements": [
+          "FR-09"
+        ]
+      },
+      {
+        "name": "document_data_exact",
+        "args": {
+          "values": [
+            {
+              "a": 1
+            }
+          ]
+        },
+        "requirements": [
+          "FR-06"
+        ]
+      }
+    ],
+    "exact_paths": [
+      "/documents/*/data"
+    ]
+  },
+  {
+    "name": "atomicity_batch_one_failure",
+    "input": {
+      "documents": [
+        {
+          "version": 1,
+          "data": {
+            "a": 1
+          }
+        },
+        {
+          "version": 1,
+          "data": {
+            "other": "no-a-field"
+          }
+        }
+      ],
+      "schema_versions": [
+        {
+          "version": 1,
+          "schema": {
+            "type": "object",
+            "properties": {
+              "a": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "a"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "schema": {
+            "type": "object",
+            "properties": {
+              "b": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "b"
+            ]
+          }
+        }
+      ],
+      "migrations": [
+        {
+          "from": 1,
+          "to": 2,
+          "ops": [
+            {
+              "op": "rename_field",
+              "field": "a",
+              "to": "b"
+            }
+          ]
+        }
+      ],
+      "target_version": 2,
+      "policy": {
+        "unknown_fields": "preserve"
+      }
+    },
+    "expected": {
+      "documents": [
+        {
+          "version": 2,
+          "data": {
+            "b": 1
+          }
+        },
+        {
+          "version": 1,
+          "data": {
+            "other": "no-a-field"
+          }
+        }
+      ],
+      "report": [
+        {
+          "status": "migrated",
+          "index": 0,
+          "reason": null,
+          "steps": [
+            "1->2"
+          ]
+        },
+        {
+          "status": "failed",
+          "index": 1,
+          "reason": "schema_validation",
+          "steps": []
+        }
+      ]
+    },
+    "note": "FR-08/AC-07 hidden target 'atomicity when one document in a batch fails': the second document fails v1 validation (missing required a), so it is reported failed with its ORIGINAL data untouched, never partially migrated; the first document still migrates.",
+    "checks": [
+      {
+        "name": "document_envelopes",
+        "requirements": [
+          "FR-01"
+        ]
+      },
+      {
+        "name": "atomic_results",
+        "requirements": [
+          "FR-08"
+        ]
+      },
+      {
+        "name": "report_positions",
+        "requirements": [
+          "FR-09"
+        ]
+      },
+      {
+        "name": "document_data_exact",
+        "args": {
+          "values": [
+            {
+              "b": 1
+            },
+            {
+              "other": "no-a-field"
+            }
+          ]
+        },
+        "requirements": [
+          "FR-08"
+        ]
+      }
+    ],
+    "exact_paths": [
+      "/documents/*/data"
+    ]
+  },
+  {
+    "name": "dotted_path_through_array",
+    "input": {
+      "documents": [
+        {
+          "version": 1,
+          "data": {
+            "items": [
+              {
+                "name": "first"
+              }
+            ]
+          }
+        }
+      ],
+      "schema_versions": [
+        {
+          "version": 1,
+          "schema": {
+            "type": "object"
+          }
+        },
+        {
+          "version": 2,
+          "schema": {
+            "type": "object"
+          }
+        }
+      ],
+      "migrations": [
+        {
+          "from": 1,
+          "to": 2,
+          "ops": [
+            {
+              "op": "rename_field",
+              "field": "items.0.name",
+              "to": "full_name"
+            }
+          ]
+        }
+      ],
+      "target_version": 2,
+      "policy": {
+        "unknown_fields": "preserve"
+      }
+    },
+    "expected": {
+      "documents": [
+        {
+          "version": 2,
+          "data": {
+            "items": [
+              {
+                "full_name": "first"
+              }
+            ]
+          }
+        }
+      ],
+      "report": [
+        {
+          "status": "migrated",
+          "index": 0,
+          "reason": null,
+          "steps": [
+            "1->2"
+          ]
+        }
+      ]
+    },
+    "note": "Hidden target 'dotted paths through arrays': numeric array indexes address nested fields.",
+    "checks": [
+      {
+        "name": "document_envelopes",
+        "requirements": [
+          "FR-01"
+        ]
+      },
+      {
+        "name": "atomic_results",
+        "requirements": [
+          "FR-08"
+        ]
+      },
+      {
+        "name": "report_positions",
+        "requirements": [
+          "FR-09"
+        ]
+      },
+      {
+        "name": "document_data_exact",
+        "args": {
+          "values": [
+            {
+              "items": [
+                {
+                  "full_name": "first"
+                }
+              ]
+            }
+          ]
+        },
+        "requirements": [
+          "FR-04"
+        ]
+      }
+    ],
+    "exact_paths": [
+      "/documents/*/data"
+    ]
+  },
+  {
+    "name": "missing_intermediate_move_fails",
+    "input": {
+      "documents": [
+        {
+          "version": 1,
+          "data": {
+            "z": 1
+          }
+        }
+      ],
+      "schema_versions": [
+        {
+          "version": 1,
+          "schema": {
+            "type": "object"
+          }
+        },
+        {
+          "version": 2,
+          "schema": {
+            "type": "object"
+          }
+        }
+      ],
+      "migrations": [
+        {
+          "from": 1,
+          "to": 2,
+          "ops": [
+            {
+              "op": "move_field",
+              "from": "x.y",
+              "to": "dest"
+            }
+          ]
+        }
+      ],
+      "target_version": 2,
+      "policy": {
+        "unknown_fields": "preserve"
+      }
+    },
+    "expected": {
+      "documents": [
+        {
+          "version": 1,
+          "data": {
+            "z": 1
+          }
+        }
+      ],
+      "report": [
+        {
+          "status": "failed",
+          "index": 0,
+          "reason": "path_error",
+          "steps": []
+        }
+      ]
+    },
+    "note": "Edge case 'missing intermediate key during move': the source path x.y does not exist, so the document fails atomically with original data.",
+    "checks": [
+      {
+        "name": "document_envelopes",
+        "requirements": [
+          "FR-01"
+        ]
+      },
+      {
+        "name": "atomic_results",
+        "requirements": [
+          "FR-08"
+        ]
+      },
+      {
+        "name": "report_positions",
+        "requirements": [
+          "FR-09"
+        ]
+      },
+      {
+        "name": "document_data_exact",
+        "args": {
+          "values": [
+            {
+              "z": 1
+            }
+          ]
+        },
+        "requirements": [
+          "FR-08"
+        ]
+      }
+    ],
+    "exact_paths": [
+      "/documents/*/data"
+    ]
+  },
+  {
+    "name": "transform_value_expression",
+    "input": {
+      "documents": [
+        {
+          "version": 1,
+          "data": {
+            "name": "  ada  "
+          }
+        }
+      ],
+      "schema_versions": [
+        {
+          "version": 1,
+          "schema": {
+            "type": "object"
+          }
+        },
+        {
+          "version": 2,
+          "schema": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      ],
+      "migrations": [
+        {
+          "from": 1,
+          "to": 2,
+          "ops": [
+            {
+              "op": "transform_value",
+              "field": "name",
+              "expression": "strip"
+            },
+            {
+              "op": "transform_value",
+              "field": "name",
+              "expression": "upper"
+            }
+          ]
+        }
+      ],
+      "target_version": 2,
+      "policy": {
+        "unknown_fields": "preserve"
+      }
+    },
+    "expected": {
+      "documents": [
+        {
+          "version": 2,
+          "data": {
+            "name": "ADA"
+          }
+        }
+      ],
+      "report": [
+        {
+          "status": "migrated",
+          "index": 0,
+          "reason": null,
+          "steps": [
+            "1->2"
+          ]
+        }
+      ]
+    },
+    "note": "FR-04: documented single-function expressions strip then upper are separate ordered operations.",
+    "checks": [
+      {
+        "name": "document_envelopes",
+        "requirements": [
+          "FR-01"
+        ]
+      },
+      {
+        "name": "atomic_results",
+        "requirements": [
+          "FR-08"
+        ]
+      },
+      {
+        "name": "report_positions",
+        "requirements": [
+          "FR-09"
+        ]
+      },
+      {
+        "name": "document_data_exact",
+        "args": {
+          "values": [
+            {
+              "name": "ADA"
+            }
+          ]
+        },
+        "requirements": [
+          "FR-04"
+        ]
+      }
+    ],
+    "exact_paths": [
+      "/documents/*/data"
+    ]
+  },
+  {
+    "name": "unknown_fields_policies",
+    "input": {
+      "documents": [
+        {
+          "version": 1,
+          "data": {
+            "a": 1,
+            "x": 99
+          }
+        }
+      ],
+      "schema_versions": [
+        {
+          "version": 1,
+          "schema": {
+            "type": "object",
+            "properties": {
+              "a": {
+                "type": "integer"
+              }
+            }
+          }
+        }
+      ],
+      "migrations": [],
+      "target_version": 1,
+      "policy": {
+        "unknown_fields": "drop"
+      }
+    },
+    "expected": {
+      "documents": [
+        {
+          "version": 1,
+          "data": {
+            "a": 1
+          }
+        }
+      ],
+      "report": [
+        {
+          "status": "unchanged",
+          "index": 0,
+          "reason": null,
+          "steps": []
+        }
+      ]
+    },
+    "note": "FR-07/AC-06: with unknown_fields drop, the undeclared x is removed from the output while a is kept; the document is otherwise unchanged.",
+    "checks": [
+      {
+        "name": "document_envelopes",
+        "requirements": [
+          "FR-01"
+        ]
+      },
+      {
+        "name": "atomic_results",
+        "requirements": [
+          "FR-08"
+        ]
+      },
+      {
+        "name": "report_positions",
+        "requirements": [
+          "FR-09"
+        ]
+      },
+      {
+        "name": "document_data_exact",
+        "args": {
+          "values": [
+            {
+              "a": 1
+            }
+          ]
+        },
+        "requirements": [
+          "FR-07"
+        ]
+      }
+    ],
+    "exact_paths": [
+      "/documents/*/data"
+    ]
+  },
+  {
+    "name": "unknown_fields_error_policy",
+    "input": {
+      "documents": [
+        {
+          "version": 1,
+          "data": {
+            "a": 1,
+            "x": 99
+          }
+        }
+      ],
+      "schema_versions": [
+        {
+          "version": 1,
+          "schema": {
+            "type": "object",
+            "properties": {
+              "a": {
+                "type": "integer"
+              }
+            }
+          }
+        }
+      ],
+      "migrations": [],
+      "target_version": 1,
+      "policy": {
+        "unknown_fields": "error"
+      }
+    },
+    "expected": {
+      "documents": [
+        {
+          "version": 1,
+          "data": {
+            "a": 1,
+            "x": 99
+          }
+        }
+      ],
+      "report": [
+        {
+          "status": "failed",
+          "index": 0,
+          "reason": "unknown_field",
+          "steps": []
+        }
+      ]
+    },
+    "note": "FR-07: with unknown_fields error the undeclared field x fails the document.",
+    "checks": [
+      {
+        "name": "document_envelopes",
+        "requirements": [
+          "FR-01"
+        ]
+      },
+      {
+        "name": "atomic_results",
+        "requirements": [
+          "FR-08"
+        ]
+      },
+      {
+        "name": "report_positions",
+        "requirements": [
+          "FR-09"
+        ]
+      },
+      {
+        "name": "document_data_exact",
+        "args": {
+          "values": [
+            {
+              "a": 1,
+              "x": 99
+            }
+          ]
+        },
+        "requirements": [
+          "FR-08"
+        ]
+      }
+    ],
+    "exact_paths": [
+      "/documents/*/data"
+    ]
+  },
+  {
+    "name": "version_gap_single_migration",
+    "input": {
+      "documents": [
+        {
+          "version": 1,
+          "data": {
+            "a": "v"
+          }
+        }
+      ],
+      "schema_versions": [
+        {
+          "version": 1,
+          "schema": {
+            "type": "object"
+          }
+        },
+        {
+          "version": 3,
+          "schema": {
+            "type": "object"
+          }
+        }
+      ],
+      "migrations": [
+        {
+          "from": 1,
+          "to": 3,
+          "ops": [
+            {
+              "op": "rename_field",
+              "field": "a",
+              "to": "c"
+            }
+          ]
+        }
+      ],
+      "target_version": 3,
+      "policy": {
+        "unknown_fields": "preserve"
+      }
+    },
+    "expected": {
+      "documents": [
+        {
+          "version": 3,
+          "data": {
+            "c": "v"
+          }
+        }
+      ],
+      "report": [
+        {
+          "status": "migrated",
+          "index": 0,
+          "reason": null,
+          "steps": [
+            "1->3"
+          ]
+        }
+      ]
+    },
+    "note": "Boundary 'version numbering with gaps (1 -> 3)': a direct migration across a version gap resolves without an intermediate version.",
+    "checks": [
+      {
+        "name": "document_envelopes",
+        "requirements": [
+          "FR-01"
+        ]
+      },
+      {
+        "name": "atomic_results",
+        "requirements": [
+          "FR-08"
+        ]
+      },
+      {
+        "name": "report_positions",
+        "requirements": [
+          "FR-09"
+        ]
+      },
+      {
+        "name": "document_data_exact",
+        "args": {
+          "values": [
+            {
+              "c": "v"
+            }
+          ]
+        },
+        "requirements": [
+          "FR-04"
+        ]
+      }
+    ],
+    "exact_paths": [
+      "/documents/*/data"
+    ]
+  },
+  {
+    "name": "null_data_document_fails",
+    "input": {
+      "documents": [
+        {
+          "version": 1,
+          "data": null
+        }
+      ],
+      "schema_versions": [
+        {
+          "version": 1,
+          "schema": {
+            "type": "object"
+          }
+        },
+        {
+          "version": 2,
+          "schema": {
+            "type": "object"
+          }
+        }
+      ],
+      "migrations": [
+        {
+          "from": 1,
+          "to": 2,
+          "ops": [
+            {
+              "op": "add_default",
+              "field": "new",
+              "value": 0
+            }
+          ]
+        }
+      ],
+      "target_version": 2,
+      "policy": {
+        "unknown_fields": "preserve"
+      }
+    },
+    "expected": {
+      "documents": [
+        {
+          "version": 1,
+          "data": null
+        }
+      ],
+      "report": [
+        {
+          "status": "failed",
+          "index": 0,
+          "reason": "schema_validation",
+          "steps": []
+        }
+      ]
+    },
+    "note": "Edge case 'a document whose data is null': null data fails schema validation (type object) and the document is reported failed.",
+    "checks": [
+      {
+        "name": "document_envelopes",
+        "requirements": [
+          "FR-01"
+        ]
+      },
+      {
+        "name": "atomic_results",
+        "requirements": [
+          "FR-08"
+        ]
+      },
+      {
+        "name": "report_positions",
+        "requirements": [
+          "FR-09"
+        ]
+      },
+      {
+        "name": "document_data_exact",
+        "args": {
+          "values": [
+            null
+          ]
+        },
+        "requirements": [
+          "FR-08"
+        ]
+      }
+    ],
+    "exact_paths": [
+      "/documents/*/data"
+    ]
+  },
+  {
+    "name": "err_target_version_not_in_registry",
+    "input": {
+      "documents": [
+        {
+          "version": 1,
+          "data": {
+            "a": 1
+          }
+        }
+      ],
+      "schema_versions": [
+        {
+          "version": 1,
+          "schema": {
+            "type": "object"
+          }
+        }
+      ],
+      "migrations": [],
+      "target_version": 9,
+      "policy": {
+        "unknown_fields": "preserve"
+      }
+    },
+    "expect_error": true,
+    "note": "Constraints hidden target: the target_version must exist in schema_versions."
+  },
+  {
+    "name": "err_ops_not_a_list",
+    "input": {
+      "documents": [],
+      "schema_versions": [
+        {
+          "version": 1,
+          "schema": {
+            "type": "object"
+          }
+        },
+        {
+          "version": 2,
+          "schema": {
+            "type": "object"
+          }
+        }
+      ],
+      "migrations": [
+        {
+          "from": 1,
+          "to": 2,
+          "ops": "rename"
+        }
+      ],
+      "target_version": 2,
+      "policy": {
+        "unknown_fields": "preserve"
+      }
+    },
+    "expect_error": true,
+    "note": "Error handling malformed ops: ops must be a list of migration operations."
+  },
+  {
+    "name": "err_cycle_variant",
+    "input": {
+      "documents": [],
+      "schema_versions": [
+        {
+          "version": 1,
+          "schema": {
+            "type": "object"
+          }
+        },
+        {
+          "version": 2,
+          "schema": {
+            "type": "object"
+          }
+        },
+        {
+          "version": 3,
+          "schema": {
+            "type": "object"
+          }
+        }
+      ],
+      "migrations": [
+        {
+          "from": 1,
+          "to": 2,
+          "ops": [
+            {
+              "op": "rename_field",
+              "field": "a",
+              "to": "b"
+            }
+          ]
+        },
+        {
+          "from": 2,
+          "to": 3,
+          "ops": [
+            {
+              "op": "rename_field",
+              "field": "b",
+              "to": "c"
+            }
+          ]
+        },
+        {
+          "from": 3,
+          "to": 1,
+          "ops": [
+            {
+              "op": "rename_field",
+              "field": "c",
+              "to": "a"
+            }
+          ]
+        }
+      ],
+      "target_version": 1,
+      "policy": {
+        "unknown_fields": "preserve"
+      }
+    },
+    "expect_error": true,
+    "note": "Error handling cycles: a three-version cycle raises ValueError."
+  },
+  {
+    "name": "err_unknown_target_in_migration",
+    "input": {
+      "documents": [],
+      "schema_versions": [
+        {
+          "version": 1,
+          "schema": {
+            "type": "object"
+          }
+        },
+        {
+          "version": 2,
+          "schema": {
+            "type": "object"
+          }
+        }
+      ],
+      "migrations": [
+        {
+          "from": 1,
+          "to": 2,
+          "ops": [
+            {
+              "op": "remove_field",
+              "field": "x"
+            }
+          ]
+        },
+        {
+          "from": 5,
+          "to": 6,
+          "ops": [
+            {
+              "op": "remove_field",
+              "field": "x"
+            }
+          ]
+        }
+      ],
+      "target_version": 1,
+      "policy": {
+        "unknown_fields": "preserve"
+      }
+    },
+    "expect_error": true,
+    "note": "Error handling unknown version reference: the 5 -> 6 migration references versions absent from schema_versions."
+  }
+]

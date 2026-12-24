@@ -1,0 +1,400 @@
+[
+  {
+    "name": "empty_metadata_create",
+    "input": {
+      "now": "2026-08-01T12:00:00Z",
+      "config": {
+        "ttl_seconds": 3600,
+        "idle_timeout_seconds": 900,
+        "max_sessions_per_user": 5,
+        "seed": 3
+      },
+      "operations": [
+        {
+          "op": "create",
+          "user_id": "u1",
+          "metadata": {},
+          "at": "2026-08-01T10:00:00Z"
+        }
+      ]
+    },
+    "expected": {},
+    "note": "Edge case 'create with empty metadata': an empty metadata dict is valid.",
+    "checks": [
+      {
+        "name": "report_expectation",
+        "requirements": [],
+        "args": {
+          "expected": {
+            "results": [
+              {
+                "op": "create",
+                "outcome": "ok"
+              }
+            ],
+            "sessions": [
+              {
+                "user_id": "u1",
+                "created_at": "2026-08-01T10:00:00Z",
+                "revoked": false
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "identical_operation_timestamps",
+    "input": {
+      "now": "2026-08-01T12:00:00Z",
+      "config": {
+        "ttl_seconds": 3600,
+        "idle_timeout_seconds": 900,
+        "max_sessions_per_user": 5,
+        "seed": 3
+      },
+      "operations": [
+        {
+          "op": "create",
+          "user_id": "u1",
+          "metadata": {},
+          "at": "2026-08-01T10:00:00Z"
+        },
+        {
+          "op": "create",
+          "user_id": "u1",
+          "metadata": {},
+          "at": "2026-08-01T10:00:00Z"
+        }
+      ]
+    },
+    "expected": {},
+    "note": "Edge case 'operations at identical timestamps in sequence': both creates happen at the same tick, producing two distinct live sessions with the same timestamps.",
+    "checks": [
+      {
+        "name": "report_expectation",
+        "requirements": [],
+        "args": {
+          "expected": {
+            "results": [
+              {
+                "op": "create",
+                "outcome": "ok"
+              },
+              {
+                "op": "create",
+                "outcome": "ok"
+              }
+            ],
+            "sessions": [
+              {
+                "user_id": "u1",
+                "created_at": "2026-08-01T10:00:00Z",
+                "revoked": false
+              },
+              {
+                "user_id": "u1",
+                "created_at": "2026-08-01T10:00:00Z",
+                "revoked": false
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "third_create_evicts_oldest",
+    "input": {
+      "now": "2026-08-01T12:00:00Z",
+      "config": {
+        "ttl_seconds": 3600,
+        "idle_timeout_seconds": 900,
+        "max_sessions_per_user": 1,
+        "seed": 3
+      },
+      "operations": [
+        {
+          "op": "create",
+          "user_id": "u1",
+          "metadata": {},
+          "at": "2026-08-01T10:00:00Z"
+        },
+        {
+          "op": "create",
+          "user_id": "u1",
+          "metadata": {},
+          "at": "2026-08-01T10:05:00Z"
+        },
+        {
+          "op": "create",
+          "user_id": "u1",
+          "metadata": {},
+          "at": "2026-08-01T10:10:00Z"
+        }
+      ]
+    },
+    "expected": {
+      "results": [
+        {
+          "op": "create",
+          "outcome": "ok"
+        },
+        {
+          "op": "create",
+          "outcome": "evicted"
+        },
+        {
+          "op": "create",
+          "outcome": "evicted"
+        }
+      ]
+    },
+    "note": "FR-08: each create evicts the previous live session. Only the newest remains live; earlier sessions remain revoked in inventory and their issuance sequences stay retained.",
+    "checks": [
+      {
+        "name": "inventory_projection",
+        "requirements": [],
+        "args": {
+          "fields": [
+            "user_id",
+            "created_at",
+            "expires_at",
+            "last_active_at",
+            "revoked"
+          ],
+          "records": [
+            {
+              "user_id": "u1",
+              "created_at": "2026-08-01T10:00:00Z",
+              "expires_at": "2026-08-01T11:00:00Z",
+              "last_active_at": "2026-08-01T10:00:00Z",
+              "revoked": true
+            },
+            {
+              "user_id": "u1",
+              "created_at": "2026-08-01T10:05:00Z",
+              "expires_at": "2026-08-01T11:05:00Z",
+              "last_active_at": "2026-08-01T10:05:00Z",
+              "revoked": true
+            },
+            {
+              "user_id": "u1",
+              "created_at": "2026-08-01T10:10:00Z",
+              "expires_at": "2026-08-01T11:10:00Z",
+              "last_active_at": "2026-08-01T10:10:00Z",
+              "revoked": false
+            }
+          ]
+        },
+        "id": "inventory_projection[]"
+      },
+      {
+        "name": "eviction_audit",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {}
+      },
+      {
+        "name": "cap_eviction",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {},
+        "id": "cap_eviction[FR-08]"
+      }
+    ]
+  },
+  {
+    "name": "err_create_missing_user_id",
+    "input": {
+      "now": "2026-08-01T12:00:00Z",
+      "config": {
+        "ttl_seconds": 3600,
+        "idle_timeout_seconds": 900,
+        "max_sessions_per_user": 5,
+        "seed": 7
+      },
+      "operations": [
+        {
+          "op": "create",
+          "at": "2026-08-01T10:00:00Z"
+        }
+      ]
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'operation missing required fields (user_id for create/list_user, token for validate/refresh/revoke)' - create requires user_id."
+  },
+  {
+    "name": "err_validate_missing_token",
+    "input": {
+      "now": "2026-08-01T12:00:00Z",
+      "config": {
+        "ttl_seconds": 3600,
+        "idle_timeout_seconds": 900,
+        "max_sessions_per_user": 5,
+        "seed": 7
+      },
+      "operations": [
+        {
+          "op": "validate",
+          "at": "2026-08-01T10:00:00Z"
+        }
+      ]
+    },
+    "expect_error": true,
+    "note": "Error handling 'missing required fields': validate requires a token."
+  },
+  {
+    "name": "err_negative_idle_timeout",
+    "input": {
+      "now": "2026-08-01T12:00:00Z",
+      "config": {
+        "ttl_seconds": 3600,
+        "idle_timeout_seconds": -1,
+        "max_sessions_per_user": 5,
+        "seed": 7
+      },
+      "operations": [
+        {
+          "op": "create",
+          "user_id": "u1",
+          "at": "2026-08-01T10:00:00Z"
+        }
+      ]
+    },
+    "expect_error": true,
+    "note": "Error handling 'non-positive config values': a negative idle timeout raises ValueError."
+  },
+  {
+    "name": "err_empty_operations_list",
+    "input": {
+      "now": "2026-08-01T12:00:00Z",
+      "config": {
+        "ttl_seconds": 3600,
+        "idle_timeout_seconds": 900,
+        "max_sessions_per_user": 5,
+        "seed": 7
+      },
+      "operations": []
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'operations must be a non-empty list' - an empty operation script is rejected."
+  },
+  {
+    "name": "validate_unknown_token",
+    "input": {
+      "now": "2026-08-01T12:00:00Z",
+      "config": {
+        "ttl_seconds": 3600,
+        "idle_timeout_seconds": 900,
+        "max_sessions_per_user": 5,
+        "seed": 7
+      },
+      "operations": [
+        {
+          "op": "validate",
+          "token": "no-such-token",
+          "at": "2026-08-01T10:00:00Z"
+        }
+      ]
+    },
+    "expected": {
+      "results": [
+        {
+          "op": "validate"
+        }
+      ],
+      "sessions": []
+    },
+    "note": "FR-04 independently requires valid=false and reason=not_found for a never-issued token. The frozen specification leaves outcome invalid/not_found ambiguous, so both are accepted; other outcomes are rejected.",
+    "checks": [
+      {
+        "name": "unknown_token_validation",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {}
+      },
+      {
+        "name": "unknown_token_outcome",
+        "requirements": [],
+        "args": {}
+      }
+    ]
+  },
+  {
+    "name": "revoke_unknown_token",
+    "input": {
+      "now": "2026-08-01T12:00:00Z",
+      "config": {
+        "ttl_seconds": 3600,
+        "idle_timeout_seconds": 900,
+        "max_sessions_per_user": 5,
+        "seed": 7
+      },
+      "operations": [
+        {
+          "op": "revoke",
+          "token": "ghost-token",
+          "at": "2026-08-01T10:00:00Z"
+        }
+      ]
+    },
+    "expected": {
+      "results": [
+        {
+          "op": "revoke",
+          "outcome": "not_found_or_revoked"
+        }
+      ],
+      "sessions": []
+    },
+    "note": "FR-07: revoking an unknown token reports not_found_or_revoked without raising.",
+    "checks": []
+  },
+  {
+    "name": "err_invalid_operation_timestamp",
+    "input": {
+      "now": "2026-08-01T12:00:00Z",
+      "config": {
+        "ttl_seconds": 3600,
+        "idle_timeout_seconds": 900,
+        "max_sessions_per_user": 5,
+        "seed": 7
+      },
+      "operations": [
+        {
+          "op": "create",
+          "user_id": "u1",
+          "at": "yesterday"
+        }
+      ]
+    },
+    "expect_error": true,
+    "note": "public_api.errors invalid operation timestamp: a non-ISO timestamp raises ValueError."
+  },
+  {
+    "name": "err_max_sessions_zero",
+    "input": {
+      "now": "2026-08-01T12:00:00Z",
+      "config": {
+        "ttl_seconds": 3600,
+        "idle_timeout_seconds": 900,
+        "max_sessions_per_user": 0,
+        "seed": 7
+      },
+      "operations": [
+        {
+          "op": "create",
+          "user_id": "u1",
+          "at": "2026-08-01T10:00:00Z"
+        }
+      ]
+    },
+    "expect_error": true,
+    "note": "Error handling non-positive config: max_sessions_per_user must be a positive integer."
+  }
+]

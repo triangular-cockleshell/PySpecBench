@@ -1,0 +1,15 @@
+target-version = "py313"
+preview = false
+respect-gitignore = false
+include = ["*.py", "*.pY", "*.Py", "*.PY"]
+exclude = []
+extend-exclude = []
+force-exclude = false
+fix = false
+unsafe-fixes = false
+
+[lint]
+select = ["E", "F", "W"]
+ignore = []
+unfixable = ["ALL"]
+

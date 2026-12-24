@@ -1,0 +1,2381 @@
+[
+  {
+    "name": "fifo_tie_under_retries",
+    "input": {
+      "config": {
+        "concurrency": 1,
+        "max_retries": 3,
+        "backoff_base_ticks": 1,
+        "backoff_factor": 2.0,
+        "max_backoff_ticks": 10,
+        "max_ticks": null
+      },
+      "tasks": [
+        {
+          "task_id": "jA",
+          "priority": 1,
+          "handler": "h",
+          "duration_ticks": 1,
+          "behavior": {
+            "fail_first_n": 1
+          }
+        },
+        {
+          "task_id": "jB",
+          "priority": 1,
+          "handler": "h",
+          "duration_ticks": 1
+        }
+      ]
+    },
+    "expected": {
+      "results": [
+        {
+          "task_id": "jA",
+          "status": "completed",
+          "reason": null,
+          "attempts": [
+            {
+              "attempt": 1,
+              "start_tick": 0,
+              "end_tick": 1,
+              "outcome": "failure",
+              "retry_at_tick": 2
+            },
+            {
+              "attempt": 2,
+              "start_tick": 2,
+              "end_tick": 3,
+              "outcome": "success",
+              "retry_at_tick": null
+            }
+          ]
+        },
+        {
+          "task_id": "jB",
+          "status": "completed",
+          "reason": null,
+          "attempts": [
+            {
+              "attempt": 1,
+              "start_tick": 1,
+              "end_tick": 2,
+              "outcome": "success",
+              "retry_at_tick": null
+            }
+          ]
+        }
+      ],
+      "stats": {
+        "submitted": 2,
+        "completed": 2,
+        "dead_lettered": 0,
+        "pending": 0,
+        "total_attempts": 3,
+        "total_ticks": 3,
+        "queue_drain_tick": 3
+      }
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ]
+  },
+  {
+    "name": "backoff_rounding",
+    "input": {
+      "config": {
+        "concurrency": 1,
+        "max_retries": 3,
+        "backoff_base_ticks": 1,
+        "backoff_factor": 1.6,
+        "max_backoff_ticks": 100,
+        "max_ticks": null
+      },
+      "tasks": [
+        {
+          "task_id": "t1",
+          "priority": 1,
+          "handler": "h",
+          "duration_ticks": 1,
+          "behavior": {
+            "always_fail": true
+          }
+        }
+      ]
+    },
+    "expected": {
+      "results": [
+        {
+          "task_id": "t1",
+          "status": "dead_lettered",
+          "reason": "max_retries_exceeded",
+          "attempts": [
+            {
+              "attempt": 1,
+              "start_tick": 0,
+              "end_tick": 1,
+              "outcome": "failure",
+              "retry_at_tick": 2
+            },
+            {
+              "attempt": 2,
+              "start_tick": 2,
+              "end_tick": 3,
+              "outcome": "failure",
+              "retry_at_tick": 5
+            },
+            {
+              "attempt": 3,
+              "start_tick": 5,
+              "end_tick": 6,
+              "outcome": "failure",
+              "retry_at_tick": 9
+            },
+            {
+              "attempt": 4,
+              "start_tick": 9,
+              "end_tick": 10,
+              "outcome": "failure",
+              "retry_at_tick": null
+            }
+          ]
+        }
+      ],
+      "stats": {
+        "submitted": 1,
+        "completed": 0,
+        "dead_lettered": 1,
+        "pending": 0,
+        "total_attempts": 4,
+        "total_ticks": 10,
+        "queue_drain_tick": 10
+      }
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ]
+  },
+  {
+    "name": "fail_first_n_equals_retries",
+    "input": {
+      "config": {
+        "concurrency": 1,
+        "max_retries": 3,
+        "backoff_base_ticks": 1,
+        "backoff_factor": 2.0,
+        "max_backoff_ticks": 100,
+        "max_ticks": null
+      },
+      "tasks": [
+        {
+          "task_id": "t1",
+          "priority": 1,
+          "handler": "h",
+          "duration_ticks": 1,
+          "behavior": {
+            "fail_first_n": 3
+          }
+        }
+      ]
+    },
+    "expected": {
+      "results": [
+        {
+          "task_id": "t1",
+          "status": "completed",
+          "reason": null,
+          "attempts": [
+            {
+              "attempt": 1,
+              "start_tick": 0,
+              "end_tick": 1,
+              "outcome": "failure",
+              "retry_at_tick": 2
+            },
+            {
+              "attempt": 2,
+              "start_tick": 2,
+              "end_tick": 3,
+              "outcome": "failure",
+              "retry_at_tick": 5
+            },
+            {
+              "attempt": 3,
+              "start_tick": 5,
+              "end_tick": 6,
+              "outcome": "failure",
+              "retry_at_tick": 10
+            },
+            {
+              "attempt": 4,
+              "start_tick": 10,
+              "end_tick": 11,
+              "outcome": "success",
+              "retry_at_tick": null
+            }
+          ]
+        }
+      ],
+      "stats": {
+        "submitted": 1,
+        "completed": 1,
+        "dead_lettered": 0,
+        "pending": 0,
+        "total_attempts": 4,
+        "total_ticks": 11,
+        "queue_drain_tick": 11
+      }
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ]
+  },
+  {
+    "name": "fail_first_n_exceeds_retries",
+    "input": {
+      "config": {
+        "concurrency": 1,
+        "max_retries": 2,
+        "backoff_base_ticks": 1,
+        "backoff_factor": 2.0,
+        "max_backoff_ticks": 100,
+        "max_ticks": null
+      },
+      "tasks": [
+        {
+          "task_id": "t1",
+          "priority": 1,
+          "handler": "h",
+          "duration_ticks": 1,
+          "behavior": {
+            "fail_first_n": 3
+          }
+        }
+      ]
+    },
+    "expected": {
+      "results": [
+        {
+          "task_id": "t1",
+          "status": "dead_lettered",
+          "reason": "max_retries_exceeded",
+          "attempts": [
+            {
+              "attempt": 1,
+              "start_tick": 0,
+              "end_tick": 1,
+              "outcome": "failure",
+              "retry_at_tick": 2
+            },
+            {
+              "attempt": 2,
+              "start_tick": 2,
+              "end_tick": 3,
+              "outcome": "failure",
+              "retry_at_tick": 5
+            },
+            {
+              "attempt": 3,
+              "start_tick": 5,
+              "end_tick": 6,
+              "outcome": "failure",
+              "retry_at_tick": null
+            }
+          ]
+        }
+      ],
+      "stats": {
+        "submitted": 1,
+        "completed": 0,
+        "dead_lettered": 1,
+        "pending": 0,
+        "total_attempts": 3,
+        "total_ticks": 6,
+        "queue_drain_tick": 6
+      }
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ]
+  },
+  {
+    "name": "zero_duration_sequential_ticks",
+    "input": {
+      "config": {
+        "concurrency": 1,
+        "max_retries": 0,
+        "backoff_base_ticks": 1,
+        "backoff_factor": 2.0,
+        "max_backoff_ticks": 10,
+        "max_ticks": null
+      },
+      "tasks": [
+        {
+          "task_id": "a",
+          "priority": 2,
+          "handler": "h",
+          "duration_ticks": 0
+        },
+        {
+          "task_id": "b",
+          "priority": 1,
+          "handler": "h",
+          "duration_ticks": 0
+        }
+      ]
+    },
+    "expected": {
+      "results": [
+        {
+          "task_id": "a",
+          "status": "completed",
+          "reason": null,
+          "attempts": [
+            {
+              "attempt": 1,
+              "start_tick": 1,
+              "end_tick": 2,
+              "outcome": "success",
+              "retry_at_tick": null
+            }
+          ]
+        },
+        {
+          "task_id": "b",
+          "status": "completed",
+          "reason": null,
+          "attempts": [
+            {
+              "attempt": 1,
+              "start_tick": 0,
+              "end_tick": 1,
+              "outcome": "success",
+              "retry_at_tick": null
+            }
+          ]
+        }
+      ],
+      "stats": {
+        "submitted": 2,
+        "completed": 2,
+        "dead_lettered": 0,
+        "pending": 0,
+        "total_attempts": 2,
+        "total_ticks": 2,
+        "queue_drain_tick": 2
+      }
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      }
+    ]
+  },
+  {
+    "name": "concurrency_parallel_execution",
+    "input": {
+      "config": {
+        "concurrency": 2,
+        "max_retries": 0,
+        "backoff_base_ticks": 1,
+        "backoff_factor": 2.0,
+        "max_backoff_ticks": 10,
+        "max_ticks": null
+      },
+      "tasks": [
+        {
+          "task_id": "p1",
+          "priority": 1,
+          "handler": "h",
+          "duration_ticks": 2
+        },
+        {
+          "task_id": "p2",
+          "priority": 2,
+          "handler": "h",
+          "duration_ticks": 2
+        }
+      ]
+    },
+    "expected": {
+      "results": [
+        {
+          "task_id": "p1",
+          "status": "completed",
+          "reason": null,
+          "attempts": [
+            {
+              "attempt": 1,
+              "start_tick": 0,
+              "end_tick": 2,
+              "outcome": "success",
+              "retry_at_tick": null
+            }
+          ]
+        },
+        {
+          "task_id": "p2",
+          "status": "completed",
+          "reason": null,
+          "attempts": [
+            {
+              "attempt": 1,
+              "start_tick": 0,
+              "end_tick": 2,
+              "outcome": "success",
+              "retry_at_tick": null
+            }
+          ]
+        }
+      ],
+      "stats": {
+        "submitted": 2,
+        "completed": 2,
+        "dead_lettered": 0,
+        "pending": 0,
+        "total_attempts": 2,
+        "total_ticks": 2,
+        "queue_drain_tick": 2
+      }
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      }
+    ]
+  },
+  {
+    "name": "max_ticks_deadline_pending",
+    "input": {
+      "config": {
+        "concurrency": 1,
+        "max_retries": 5,
+        "backoff_base_ticks": 1,
+        "backoff_factor": 2.0,
+        "max_backoff_ticks": 100,
+        "max_ticks": 3
+      },
+      "tasks": [
+        {
+          "task_id": "fast",
+          "priority": 1,
+          "handler": "h",
+          "duration_ticks": 1
+        },
+        {
+          "task_id": "slow",
+          "priority": 2,
+          "handler": "h",
+          "duration_ticks": 1,
+          "behavior": {
+            "fail_first_n": 1
+          }
+        }
+      ]
+    },
+    "expected": {
+      "results": [
+        {
+          "task_id": "fast",
+          "status": "completed",
+          "reason": null,
+          "attempts": [
+            {
+              "attempt": 1,
+              "start_tick": 0,
+              "end_tick": 1,
+              "outcome": "success",
+              "retry_at_tick": null
+            }
+          ]
+        },
+        {
+          "task_id": "slow",
+          "status": "pending",
+          "reason": "deadline_reached",
+          "attempts": [
+            {
+              "attempt": 1,
+              "start_tick": 1,
+              "end_tick": 2,
+              "outcome": "failure",
+              "retry_at_tick": 3
+            }
+          ]
+        }
+      ],
+      "stats": {
+        "submitted": 2,
+        "completed": 1,
+        "dead_lettered": 0,
+        "pending": 1,
+        "total_attempts": 2,
+        "total_ticks": 3,
+        "queue_drain_tick": null
+      }
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ]
+  },
+  {
+    "name": "err_max_retries_negative",
+    "input": {
+      "config": {
+        "concurrency": 1,
+        "max_retries": -1,
+        "backoff_base_ticks": 1,
+        "backoff_factor": 2.0,
+        "max_backoff_ticks": 10,
+        "max_ticks": null
+      },
+      "tasks": []
+    },
+    "expect_error": true,
+    "note": "Reject invalid input with ValueError.",
+    "requirements": [
+      "FR-01"
+    ]
+  },
+  {
+    "name": "err_backoff_factor_zero",
+    "input": {
+      "config": {
+        "concurrency": 1,
+        "max_retries": 1,
+        "backoff_base_ticks": 1,
+        "backoff_factor": 0.0,
+        "max_backoff_ticks": 10,
+        "max_ticks": null
+      },
+      "tasks": []
+    },
+    "expect_error": true,
+    "note": "Reject invalid input with ValueError.",
+    "requirements": [
+      "FR-01"
+    ]
+  },
+  {
+    "name": "err_missing_config_field",
+    "input": {
+      "config": {
+        "concurrency": 1,
+        "max_retries": 1,
+        "backoff_base_ticks": 1,
+        "backoff_factor": 2.0
+      },
+      "tasks": []
+    },
+    "expect_error": true,
+    "note": "Reject invalid input with ValueError.",
+    "requirements": [
+      "FR-01"
+    ]
+  },
+  {
+    "name": "err_empty_behavior_dict",
+    "input": {
+      "config": {
+        "concurrency": 1,
+        "max_retries": 1,
+        "backoff_base_ticks": 1,
+        "backoff_factor": 2.0,
+        "max_backoff_ticks": 10,
+        "max_ticks": null
+      },
+      "tasks": [
+        {
+          "task_id": "t",
+          "priority": 1,
+          "handler": "h",
+          "duration_ticks": 1,
+          "behavior": {}
+        }
+      ]
+    },
+    "expect_error": true,
+    "note": "Reject invalid input with ValueError.",
+    "requirements": [
+      "FR-04"
+    ]
+  },
+  {
+    "name": "err_negative_backoff_base",
+    "input": {
+      "config": {
+        "concurrency": 1,
+        "max_retries": 1,
+        "backoff_base_ticks": -2,
+        "backoff_factor": 2.0,
+        "max_backoff_ticks": 10,
+        "max_ticks": null
+      },
+      "tasks": []
+    },
+    "expect_error": true,
+    "note": "Reject invalid input with ValueError.",
+    "requirements": [
+      "FR-01"
+    ]
+  },
+  {
+    "name": "v2_zero_duration_one_tick",
+    "input": {
+      "config": {
+        "concurrency": 1,
+        "max_retries": 1,
+        "backoff_base_ticks": 0,
+        "backoff_factor": 2.5,
+        "max_backoff_ticks": 100
+      },
+      "tasks": [
+        {
+          "task_id": "a",
+          "priority": 1,
+          "handler": "informational",
+          "duration_ticks": 0
+        },
+        {
+          "task_id": "b",
+          "priority": 1,
+          "handler": "informational",
+          "duration_ticks": 0
+        }
+      ]
+    },
+    "expected": {
+      "results": [
+        {
+          "task_id": "a",
+          "status": "completed",
+          "reason": null,
+          "attempts": [
+            {
+              "attempt": 1,
+              "start_tick": 0,
+              "end_tick": 1,
+              "outcome": "success",
+              "retry_at_tick": null
+            }
+          ]
+        },
+        {
+          "task_id": "b",
+          "status": "completed",
+          "reason": null,
+          "attempts": [
+            {
+              "attempt": 1,
+              "start_tick": 1,
+              "end_tick": 2,
+              "outcome": "success",
+              "retry_at_tick": null
+            }
+          ]
+        }
+      ],
+      "stats": {
+        "submitted": 2,
+        "completed": 2,
+        "dead_lettered": 0,
+        "pending": 0,
+        "total_attempts": 2,
+        "total_ticks": 2,
+        "queue_drain_tick": 2
+      }
+    },
+    "checks": [
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_retry_original_fifo",
+    "input": {
+      "config": {
+        "concurrency": 1,
+        "max_retries": 1,
+        "backoff_base_ticks": 0,
+        "backoff_factor": 2.5,
+        "max_backoff_ticks": 100
+      },
+      "tasks": [
+        {
+          "task_id": "first",
+          "priority": 1,
+          "handler": "informational",
+          "duration_ticks": 1,
+          "behavior": {
+            "fail_first_n": 1
+          }
+        },
+        {
+          "task_id": "second",
+          "priority": 1,
+          "handler": "informational",
+          "duration_ticks": 1
+        }
+      ]
+    },
+    "expected": {
+      "results": [
+        {
+          "task_id": "first",
+          "status": "completed",
+          "reason": null,
+          "attempts": [
+            {
+              "attempt": 1,
+              "start_tick": 0,
+              "end_tick": 1,
+              "outcome": "failure",
+              "retry_at_tick": 1
+            },
+            {
+              "attempt": 2,
+              "start_tick": 1,
+              "end_tick": 2,
+              "outcome": "success",
+              "retry_at_tick": null
+            }
+          ]
+        },
+        {
+          "task_id": "second",
+          "status": "completed",
+          "reason": null,
+          "attempts": [
+            {
+              "attempt": 1,
+              "start_tick": 2,
+              "end_tick": 3,
+              "outcome": "success",
+              "retry_at_tick": null
+            }
+          ]
+        }
+      ],
+      "stats": {
+        "submitted": 2,
+        "completed": 2,
+        "dead_lettered": 0,
+        "pending": 0,
+        "total_attempts": 3,
+        "total_ticks": 3,
+        "queue_drain_tick": 3
+      }
+    },
+    "checks": [
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_finish_at_deadline",
+    "input": {
+      "config": {
+        "concurrency": 1,
+        "max_retries": 1,
+        "backoff_base_ticks": 0,
+        "backoff_factor": 2.5,
+        "max_backoff_ticks": 100,
+        "max_ticks": 2
+      },
+      "tasks": [
+        {
+          "task_id": "a",
+          "priority": 1,
+          "handler": "informational",
+          "duration_ticks": 2
+        }
+      ]
+    },
+    "expected": {
+      "results": [
+        {
+          "task_id": "a",
+          "status": "completed",
+          "reason": null,
+          "attempts": [
+            {
+              "attempt": 1,
+              "start_tick": 0,
+              "end_tick": 2,
+              "outcome": "success",
+              "retry_at_tick": null
+            }
+          ]
+        }
+      ],
+      "stats": {
+        "submitted": 1,
+        "completed": 1,
+        "dead_lettered": 0,
+        "pending": 0,
+        "total_attempts": 1,
+        "total_ticks": 2,
+        "queue_drain_tick": 2
+      }
+    },
+    "checks": [
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_interrupted_overrun",
+    "input": {
+      "config": {
+        "concurrency": 1,
+        "max_retries": 1,
+        "backoff_base_ticks": 0,
+        "backoff_factor": 2.5,
+        "max_backoff_ticks": 100,
+        "max_ticks": 2
+      },
+      "tasks": [
+        {
+          "task_id": "a",
+          "priority": 1,
+          "handler": "informational",
+          "duration_ticks": 3
+        }
+      ]
+    },
+    "expected": {
+      "results": [
+        {
+          "task_id": "a",
+          "status": "pending",
+          "reason": "deadline_reached",
+          "attempts": [
+            {
+              "attempt": 1,
+              "start_tick": 0,
+              "end_tick": 2,
+              "outcome": "interrupted",
+              "retry_at_tick": null
+            }
+          ]
+        }
+      ],
+      "stats": {
+        "submitted": 1,
+        "completed": 0,
+        "dead_lettered": 0,
+        "pending": 1,
+        "total_attempts": 1,
+        "total_ticks": 2,
+        "queue_drain_tick": null
+      }
+    },
+    "checks": [
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_empty_drain",
+    "input": {
+      "config": {
+        "concurrency": 1,
+        "max_retries": 1,
+        "backoff_base_ticks": 0,
+        "backoff_factor": 2.5,
+        "max_backoff_ticks": 100
+      },
+      "tasks": []
+    },
+    "expected": {
+      "results": [],
+      "stats": {
+        "submitted": 0,
+        "completed": 0,
+        "dead_lettered": 0,
+        "pending": 0,
+        "total_attempts": 0,
+        "total_ticks": 0,
+        "queue_drain_tick": 0
+      }
+    },
+    "checks": [
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_half_even_delay",
+    "input": {
+      "config": {
+        "concurrency": 1,
+        "max_retries": 3,
+        "backoff_base_ticks": 1,
+        "backoff_factor": 2.5,
+        "max_backoff_ticks": 100
+      },
+      "tasks": [
+        {
+          "task_id": "a",
+          "priority": 1,
+          "handler": "informational",
+          "duration_ticks": 1,
+          "behavior": {
+            "fail_first_n": 2
+          }
+        }
+      ]
+    },
+    "expected": {
+      "results": [
+        {
+          "task_id": "a",
+          "status": "completed",
+          "reason": null,
+          "attempts": [
+            {
+              "attempt": 1,
+              "start_tick": 0,
+              "end_tick": 1,
+              "outcome": "failure",
+              "retry_at_tick": 2
+            },
+            {
+              "attempt": 2,
+              "start_tick": 2,
+              "end_tick": 3,
+              "outcome": "failure",
+              "retry_at_tick": 5
+            },
+            {
+              "attempt": 3,
+              "start_tick": 5,
+              "end_tick": 6,
+              "outcome": "success",
+              "retry_at_tick": null
+            }
+          ]
+        }
+      ],
+      "stats": {
+        "submitted": 1,
+        "completed": 1,
+        "dead_lettered": 0,
+        "pending": 0,
+        "total_attempts": 3,
+        "total_ticks": 6,
+        "queue_drain_tick": 6
+      }
+    },
+    "checks": [
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_cap_before_overflow",
+    "input": {
+      "config": {
+        "concurrency": 1,
+        "max_retries": 4,
+        "backoff_base_ticks": 1,
+        "backoff_factor": 1e+308,
+        "max_backoff_ticks": 3
+      },
+      "tasks": [
+        {
+          "task_id": "a",
+          "priority": 1,
+          "handler": "informational",
+          "duration_ticks": 1,
+          "behavior": {
+            "always_fail": true
+          }
+        }
+      ]
+    },
+    "expected": {
+      "results": [
+        {
+          "task_id": "a",
+          "status": "dead_lettered",
+          "reason": "max_retries_exceeded",
+          "attempts": [
+            {
+              "attempt": 1,
+              "start_tick": 0,
+              "end_tick": 1,
+              "outcome": "failure",
+              "retry_at_tick": 2
+            },
+            {
+              "attempt": 2,
+              "start_tick": 2,
+              "end_tick": 3,
+              "outcome": "failure",
+              "retry_at_tick": 6
+            },
+            {
+              "attempt": 3,
+              "start_tick": 6,
+              "end_tick": 7,
+              "outcome": "failure",
+              "retry_at_tick": 10
+            },
+            {
+              "attempt": 4,
+              "start_tick": 10,
+              "end_tick": 11,
+              "outcome": "failure",
+              "retry_at_tick": 14
+            },
+            {
+              "attempt": 5,
+              "start_tick": 14,
+              "end_tick": 15,
+              "outcome": "failure",
+              "retry_at_tick": null
+            }
+          ]
+        }
+      ],
+      "stats": {
+        "submitted": 1,
+        "completed": 0,
+        "dead_lettered": 1,
+        "pending": 0,
+        "total_attempts": 5,
+        "total_ticks": 15,
+        "queue_drain_tick": 15
+      }
+    },
+    "checks": [
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_null_only_behavior",
+    "input": {
+      "config": {
+        "concurrency": 1,
+        "max_retries": 1,
+        "backoff_base_ticks": 0,
+        "backoff_factor": 2.5,
+        "max_backoff_ticks": 100
+      },
+      "tasks": [
+        {
+          "task_id": "a",
+          "priority": 1,
+          "handler": "informational",
+          "duration_ticks": 1,
+          "behavior": {
+            "fail_first_n": null
+          }
+        }
+      ]
+    },
+    "expect_error": true,
+    "requirements": [
+      "FR-04"
+    ],
+    "note": "Reject invalid input with ValueError."
+  },
+  {
+    "name": "v3_inactive_null_behavior_false",
+    "input": {
+      "config": {
+        "concurrency": 1,
+        "max_retries": 1,
+        "backoff_base_ticks": 0,
+        "backoff_factor": 1,
+        "max_backoff_ticks": 1
+      },
+      "tasks": [
+        {
+          "task_id": "t",
+          "priority": 1,
+          "handler": "h",
+          "duration_ticks": 0,
+          "behavior": {
+            "always_fail": false,
+            "fail_first_n": null
+          }
+        }
+      ]
+    },
+    "expected": {
+      "results": [
+        {
+          "task_id": "t",
+          "status": "completed",
+          "attempts": [
+            {
+              "outcome": "success"
+            }
+          ]
+        }
+      ],
+      "stats": {
+        "completed": 1,
+        "total_attempts": 1,
+        "total_ticks": 1
+      }
+    },
+    "note": "An inactive null is unset; false remains an active setting.",
+    "checks": [
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      }
+    ]
+  },
+  {
+    "name": "v3_inactive_null_behavior_retry",
+    "input": {
+      "config": {
+        "concurrency": 1,
+        "max_retries": 1,
+        "backoff_base_ticks": 0,
+        "backoff_factor": 1,
+        "max_backoff_ticks": 1
+      },
+      "tasks": [
+        {
+          "task_id": "t",
+          "priority": 1,
+          "handler": "h",
+          "duration_ticks": 0,
+          "behavior": {
+            "always_fail": null,
+            "fail_first_n": 1
+          }
+        }
+      ]
+    },
+    "expected": {
+      "results": [
+        {
+          "task_id": "t",
+          "status": "completed",
+          "attempts": [
+            {
+              "outcome": "failure"
+            },
+            {
+              "outcome": "success"
+            }
+          ]
+        }
+      ],
+      "stats": {
+        "completed": 1,
+        "total_attempts": 2,
+        "total_ticks": 2
+      }
+    },
+    "note": "An inactive null is unset; false remains an active setting.",
+    "checks": [
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_queue",
+        "id": "check_queue[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      }
+    ]
+  },
+  {
+    "name": "final_exact_large_base_half_even_backoff",
+    "input": {
+      "config": {
+        "concurrency": 1,
+        "max_retries": 3,
+        "backoff_base_ticks": 10000000000000000000000000000000000000000000000000000000000000000000000000000003,
+        "backoff_factor": 0.7,
+        "max_backoff_ticks": 1000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+      },
+      "tasks": [
+        {
+          "task_id": "a",
+          "handler": "informational",
+          "priority": 1,
+          "duration_ticks": 1,
+          "behavior": {
+            "fail_first_n": 3
+          }
+        }
+      ]
+    },
+    "expected": {
+      "results": [
+        {
+          "task_id": "a",
+          "status": "completed",
+          "reason": null,
+          "attempts": [
+            {
+              "attempt": 1,
+              "start_tick": 0,
+              "end_tick": 1,
+              "outcome": "failure",
+              "retry_at_tick": 10000000000000000000000000000000000000000000000000000000000000000000000000000004
+            },
+            {
+              "attempt": 2,
+              "start_tick": 10000000000000000000000000000000000000000000000000000000000000000000000000000004,
+              "end_tick": 10000000000000000000000000000000000000000000000000000000000000000000000000000005,
+              "outcome": "failure",
+              "retry_at_tick": 17000000000000000000000000000000000000000000000000000000000000000000000000000007
+            },
+            {
+              "attempt": 3,
+              "start_tick": 17000000000000000000000000000000000000000000000000000000000000000000000000000007,
+              "end_tick": 17000000000000000000000000000000000000000000000000000000000000000000000000000008,
+              "outcome": "failure",
+              "retry_at_tick": 21900000000000000000000000000000000000000000000000000000000000000000000000000009
+            },
+            {
+              "attempt": 4,
+              "start_tick": 21900000000000000000000000000000000000000000000000000000000000000000000000000009,
+              "end_tick": 21900000000000000000000000000000000000000000000000000000000000000000000000000010,
+              "outcome": "success",
+              "retry_at_tick": null
+            }
+          ]
+        }
+      ],
+      "stats": {
+        "submitted": 1,
+        "completed": 1,
+        "dead_lettered": 0,
+        "pending": 0,
+        "total_attempts": 4,
+        "total_ticks": 21900000000000000000000000000000000000000000000000000000000000000000000000000010,
+        "queue_drain_tick": 21900000000000000000000000000000000000000000000000000000000000000000000000000010
+      }
+    },
+    "note": "Hand-derived delays B,7*10**78+2,49*10**77+1; fixed Decimal precision80 incorrectly gives the third delay +1 tick. Only four event-boundary attempts are executed.",
+    "checks": [
+      {
+        "name": "check_queue",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        },
+        "id": "check_queue[FR-05]"
+      }
+    ]
+  }
+]

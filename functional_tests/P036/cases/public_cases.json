@@ -1,0 +1,577 @@
+[
+  {
+    "name": "filter_map_dedup_pipeline",
+    "input": {
+      "records": [
+        {
+          "id": "a",
+          "value": 5,
+          "type": "x"
+        },
+        {
+          "id": "a",
+          "value": 7,
+          "type": "x"
+        },
+        {
+          "id": "b",
+          "value": -1,
+          "type": "y"
+        }
+      ],
+      "config": {
+        "chunk_size": 10,
+        "stages": [
+          {
+            "name": "keep_positive",
+            "type": "filter",
+            "rule": {
+              "field": "value",
+              "op": ">",
+              "value": 0
+            }
+          },
+          {
+            "name": "bump",
+            "type": "map",
+            "rules": [
+              {
+                "field": "value",
+                "op": "add",
+                "amount": 1
+              }
+            ]
+          },
+          {
+            "name": "dedupe",
+            "type": "dedup",
+            "key_field": "id"
+          }
+        ],
+        "retry": {
+          "max_attempts": 2,
+          "base_delay": 1.0,
+          "seed": 7
+        },
+        "failure_policy": "skip"
+      }
+    },
+    "expected": {
+      "output_records": [
+        {
+          "id": "a",
+          "value": 6,
+          "type": "x"
+        }
+      ],
+      "quarantined": [],
+      "metrics": {
+        "per_stage": {
+          "keep_positive": {
+            "processed": 3,
+            "succeeded": 2,
+            "failed": 0,
+            "dropped": 1,
+            "deduped": 0,
+            "superseded": 0,
+            "quarantined": 0,
+            "attempts": 3,
+            "retried": 0,
+            "aggregates_computed": 0
+          },
+          "bump": {
+            "processed": 2,
+            "succeeded": 2,
+            "failed": 0,
+            "dropped": 0,
+            "deduped": 0,
+            "superseded": 0,
+            "quarantined": 0,
+            "attempts": 2,
+            "retried": 0,
+            "aggregates_computed": 0
+          },
+          "dedupe": {
+            "processed": 2,
+            "succeeded": 1,
+            "failed": 0,
+            "dropped": 0,
+            "deduped": 1,
+            "superseded": 0,
+            "quarantined": 0,
+            "attempts": 2,
+            "retried": 0,
+            "aggregates_computed": 0
+          }
+        },
+        "totals": {
+          "processed": 7,
+          "succeeded": 5,
+          "failed": 0,
+          "dropped": 1,
+          "deduped": 1,
+          "superseded": 0,
+          "quarantined": 0,
+          "attempts": 7,
+          "retried": 0,
+          "aggregates_computed": 0
+        }
+      },
+      "aggregates": {},
+      "progress": {
+        "completed_chunks": 1,
+        "total_chunks": 1,
+        "all_records_attempted": true,
+        "quarantined_records": 0,
+        "complete": true
+      }
+    },
+    "note": "FR-01/FR-08/FR-09/FR-10: false filter records count as dropped; map adds one; key dedup keeps earliest source and counts duplicates. Output preserves input-index order; no aggregate means aggregates={}; checkpoint structure and real continuation are verified separately.",
+    "checks": [
+      {
+        "name": "metric_accounting",
+        "requirements": [
+          "FR-09"
+        ]
+      },
+      {
+        "name": "progress_accounting",
+        "requirements": [
+          "FR-07"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "aggregate_stage",
+    "input": {
+      "records": [
+        {
+          "id": "r1",
+          "type": "a",
+          "value": 10
+        },
+        {
+          "id": "r2",
+          "type": "a",
+          "value": 20
+        },
+        {
+          "id": "r3",
+          "type": "b",
+          "value": 3
+        }
+      ],
+      "config": {
+        "chunk_size": 10,
+        "stages": [
+          {
+            "name": "totals",
+            "type": "aggregate",
+            "group_by": [
+              "type"
+            ],
+            "aggregations": [
+              {
+                "field": "value",
+                "func": "sum"
+              },
+              {
+                "field": "value",
+                "func": "count"
+              }
+            ]
+          }
+        ],
+        "retry": {
+          "max_attempts": 1,
+          "base_delay": 1.0,
+          "seed": 1
+        },
+        "failure_policy": "skip"
+      }
+    },
+    "expected": {
+      "output_records": [
+        {
+          "type": "a",
+          "sum_value": 30,
+          "count_value": 2
+        },
+        {
+          "type": "b",
+          "sum_value": 3,
+          "count_value": 1
+        }
+      ],
+      "quarantined": [],
+      "aggregates": {
+        "\"a\"": {
+          "sum_value": 30,
+          "count_value": 2
+        },
+        "\"b\"": {
+          "sum_value": 3,
+          "count_value": 1
+        }
+      },
+      "metrics": {
+        "per_stage": {
+          "totals": {
+            "processed": 3,
+            "succeeded": 3,
+            "failed": 0,
+            "dropped": 0,
+            "deduped": 0,
+            "superseded": 0,
+            "quarantined": 0,
+            "attempts": 3,
+            "retried": 0,
+            "aggregates_computed": 2
+          }
+        },
+        "totals": {
+          "processed": 3,
+          "succeeded": 3,
+          "failed": 0,
+          "dropped": 0,
+          "deduped": 0,
+          "superseded": 0,
+          "quarantined": 0,
+          "attempts": 3,
+          "retried": 0,
+          "aggregates_computed": 2
+        }
+      },
+      "progress": {
+        "completed_chunks": 1,
+        "total_chunks": 1,
+        "all_records_attempted": true,
+        "quarantined_records": 0,
+        "complete": true
+      }
+    },
+    "note": "FR-01/FR-10: aggregate emits group records as output_records; aggregates uses canonical JSON group keys and function_field output names.",
+    "checks": [
+      {
+        "name": "metric_accounting",
+        "requirements": [
+          "FR-09"
+        ]
+      },
+      {
+        "name": "progress_accounting",
+        "requirements": [
+          "FR-07"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "quarantine_skip_policy",
+    "input": {
+      "records": [
+        {
+          "id": "good",
+          "value": 1
+        },
+        {
+          "id": "bad"
+        },
+        {
+          "id": "good2",
+          "value": 2
+        }
+      ],
+      "config": {
+        "chunk_size": 10,
+        "stages": [
+          {
+            "name": "bump",
+            "type": "map",
+            "rules": [
+              {
+                "field": "value",
+                "op": "add",
+                "amount": 1
+              }
+            ]
+          }
+        ],
+        "retry": {
+          "max_attempts": 2,
+          "base_delay": 1.0,
+          "seed": 7
+        },
+        "failure_policy": "skip"
+      }
+    },
+    "expected": {
+      "output_records": [
+        {
+          "id": "good",
+          "value": 2
+        },
+        {
+          "id": "good2",
+          "value": 3
+        }
+      ],
+      "quarantined": [
+        {
+          "record_index": 1,
+          "stage": "bump",
+          "derived_identity": null
+        }
+      ],
+      "metrics": {
+        "per_stage": {
+          "bump": {
+            "processed": 3,
+            "succeeded": 2,
+            "failed": 1,
+            "dropped": 0,
+            "deduped": 0,
+            "superseded": 0,
+            "quarantined": 1,
+            "attempts": 4,
+            "retried": 1,
+            "aggregates_computed": 0
+          }
+        },
+        "totals": {
+          "processed": 3,
+          "succeeded": 2,
+          "failed": 1,
+          "dropped": 0,
+          "deduped": 0,
+          "superseded": 0,
+          "quarantined": 1,
+          "attempts": 4,
+          "retried": 1,
+          "aggregates_computed": 0
+        }
+      },
+      "aggregates": {},
+      "progress": {
+        "completed_chunks": 1,
+        "total_chunks": 1,
+        "all_records_attempted": true,
+        "quarantined_records": 1,
+        "complete": false
+      }
+    },
+    "note": "FR-04/FR-06: the record without a value field fails the map rule; it is retried (max_attempts 2 -> 1 retry counted) and quarantined under the skip policy while the other records continue. The error message text is undocumented, so only record_index and stage are asserted.",
+    "checks": [
+      {
+        "name": "metric_accounting",
+        "requirements": [
+          "FR-09"
+        ]
+      },
+      {
+        "name": "progress_accounting",
+        "requirements": [
+          "FR-07"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "dedup_by_content_digest",
+    "input": {
+      "records": [
+        {
+          "id": "x",
+          "value": 1
+        },
+        {
+          "id": "y",
+          "value": 1
+        }
+      ],
+      "config": {
+        "chunk_size": 10,
+        "stages": [
+          {
+            "name": "dedupe",
+            "type": "dedup",
+            "content_digest": true
+          }
+        ],
+        "retry": {
+          "max_attempts": 1,
+          "base_delay": 1.0,
+          "seed": 1
+        },
+        "failure_policy": "skip"
+      }
+    },
+    "expected": {
+      "output_records": [
+        {
+          "id": "x",
+          "value": 1
+        },
+        {
+          "id": "y",
+          "value": 1
+        }
+      ],
+      "metrics": {
+        "per_stage": {
+          "dedupe": {
+            "processed": 2,
+            "succeeded": 2,
+            "failed": 0,
+            "dropped": 0,
+            "deduped": 0,
+            "superseded": 0,
+            "quarantined": 0,
+            "attempts": 2,
+            "retried": 0,
+            "aggregates_computed": 0
+          }
+        },
+        "totals": {
+          "processed": 2,
+          "succeeded": 2,
+          "failed": 0,
+          "dropped": 0,
+          "deduped": 0,
+          "superseded": 0,
+          "quarantined": 0,
+          "attempts": 2,
+          "retried": 0,
+          "aggregates_computed": 0
+        }
+      },
+      "aggregates": {},
+      "progress": {
+        "completed_chunks": 1,
+        "total_chunks": 1,
+        "all_records_attempted": true,
+        "quarantined_records": 0,
+        "complete": true
+      }
+    },
+    "note": "FR-08: whole-record content equality includes id, so otherwise equal records with different IDs remain distinct.",
+    "checks": [
+      {
+        "name": "metric_accounting",
+        "requirements": [
+          "FR-09"
+        ]
+      },
+      {
+        "name": "progress_accounting",
+        "requirements": [
+          "FR-07"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "err_unknown_stage_type",
+    "input": {
+      "records": [],
+      "config": {
+        "chunk_size": 10,
+        "stages": [
+          {
+            "name": "s",
+            "type": "explode",
+            "rule": {}
+          }
+        ],
+        "retry": {
+          "max_attempts": 1,
+          "base_delay": 1.0,
+          "seed": 1
+        },
+        "failure_policy": "skip"
+      }
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'unknown stage type' - FR-02 rejects stage types outside filter/map/dedup/aggregate."
+  },
+  {
+    "name": "err_unknown_field_in_rule",
+    "input": {
+      "records": [],
+      "config": {
+        "chunk_size": 10,
+        "stages": [
+          {
+            "name": "f",
+            "type": "filter",
+            "rule": {
+              "op": ">",
+              "value": 0
+            }
+          }
+        ],
+        "retry": {
+          "max_attempts": 1,
+          "base_delay": 1.0,
+          "seed": 1
+        },
+        "failure_policy": "skip"
+      }
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'unknown field in rule' - a filter rule missing the field declaration is a validation error naming the stage."
+  },
+  {
+    "name": "err_invalid_aggregation_function",
+    "input": {
+      "records": [],
+      "config": {
+        "chunk_size": 10,
+        "stages": [
+          {
+            "name": "agg",
+            "type": "aggregate",
+            "group_by": [
+              "type"
+            ],
+            "aggregations": [
+              {
+                "field": "value",
+                "func": "median"
+              }
+            ]
+          }
+        ],
+        "retry": {
+          "max_attempts": 1,
+          "base_delay": 1.0,
+          "seed": 1
+        },
+        "failure_policy": "skip"
+      }
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'invalid aggregation function' - median is not sum/count/avg/min/max."
+  },
+  {
+    "name": "err_malformed_record",
+    "input": {
+      "records": [
+        "not-a-dict"
+      ],
+      "config": {
+        "chunk_size": 10,
+        "stages": [],
+        "retry": {
+          "max_attempts": 1,
+          "base_delay": 1.0,
+          "seed": 1
+        },
+        "failure_policy": "skip"
+      }
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'malformed record' - records must be dicts with string field names."
+  }
+]

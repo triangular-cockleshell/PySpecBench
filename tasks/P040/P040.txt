@@ -1,0 +1,566 @@
+# Software Engineering Task
+
+## 1. Task
+
+**Project:** Object serialization with schema versioning and migration
+
+**Task ID:** P040  
+**Specification version:** 2.3
+
+Implement this project from scratch as a complete, executable Python project, following all requirements below.
+
+---
+
+## 2. Scenario
+
+A long-lived local application persists structured records on disk and must evolve their shape over time. Older files must keep loading after the schema changes, so every stored document carries a schema version and a registry of migrations describes how to move between versions. The team wants a serialization layer that wraps arbitrary JSON-compatible records in a versioned envelope, validates them against per-version JSON schemas, migrates them forward or backward through declared migration chains, and never corrupts a document if a migration fails.
+
+---
+
+## 3. Objective
+
+Build a package that (1) validates documents against a user-supplied registry of versioned JSON schemas, (2) migrates documents between versions by applying declarative migration operations (rename, move, add with default, remove, and value transforms expressed as pure step descriptors), (3) resolves multi-hop migration chains, (4) applies a configurable unknown-field policy, and (5) reports per-document outcomes without partial success. Everything is JSON-in/JSON-out and deterministic.
+
+---
+
+## 4. Functional Requirements
+
+1. Each input/output document envelope has exactly version and data. Preserve one output document per input in the same order; report indices belong only to the separate report array, not the envelope.
+2. Apply the selected unknown-field policy against the current version schema before validation, initially and after each migration hop. Schema validation remains authoritative after policy application. Failures are isolated per document with the untouched original envelope returned.
+3. Accept unique integer schema versions and declared forward migrations with source version strictly less than target version (from < to). Equal or decreasing declared edges are malformed registry entries; decreasing document migrations use inverses under FR-06 rather than separately declared reverse edges.
+4. Support declarative migration ops: rename_field (with dotted field path), move_field (between dotted paths), add_default, remove_field, and transform_value using only documented pure value expressions.
+5. Resolve the declared-direction chain for increasing target versions and an invertible reverse chain for decreasing targets. If no chain exists report no_chain; if multiple eligible chains exist report ambiguous_chain rather than arbitrarily choose one.
+6. Backward migration uses only inverses of declared migrations. A chain is invertible only when every op is a lossless rename_field or move_field; add_default, remove_field and upper/strip transforms are not invertible. Inferred reverse edges do not participate in declared-graph cycle validation.
+7. Apply the unknown_fields policy per document: 'preserve' keeps undeclared fields, 'drop' removes them, 'error' fails the document.
+8. Process each document atomically. A missing schema, absent/ambiguous/non-invertible chain, path error, policy error, or initial/intermediate/final schema failure produces status=failed and returns that document's original envelope unchanged; other documents continue.
+9. Return report as an array with one entry per input position: index, status, steps and reason. migrated means at least one committed migration edge; unchanged means no migration edges even if policy drops fields. Failed reports have steps=[] and a machine-readable reason; no partially migrated data is returned.
+10. Validate the full registry before processing documents: versions are integers excluding bool, declarations use from < to, versions/edges are unique, references exist, declared edges have no cycles, schemas are valid and ops are well formed. Any violation raises ValueError; inferred inverse edges are excluded from declared-graph validation.
+
+---
+
+## 5. Non-Functional Requirements
+
+1. Deterministic behavior for identical inputs, including report ordering.
+2. A valid target-version document is identical when the selected policy leaves its data unchanged. Policy-only changes retain status=unchanged; policy/schema failures return the original envelope with status=failed.
+3. No global mutable state; the registry is provided per call.
+4. The envelope format and migration op vocabulary must be fully documented in the README.
+
+---
+
+## 6. Constraints
+
+The following constraints are mandatory:
+
+- Only JSON-compatible values (dict, list, str, int, float, bool, null) may appear in records.
+- Migration ops must be purely declarative; no code, lambdas, or serialized callables are allowed in inputs.
+- Dotted paths address nested fields; arrays are addressed by index and migration ops must document behavior when indexes are out of bounds.
+- The target_version must exist in schema_versions.
+- The library is local-only; no network and no external schema registry services.
+- Declared migrations are forward-only with integer from < to; backward document migration is represented by invertible reverse traversal, not decreasing declared edges.
+
+---
+
+## 7. Python Version and Dependencies
+
+### Python Version
+
+>=3.11
+
+### Allowed Libraries
+
+Standard library:
+
+- json
+- copy
+- collections
+
+Third-party libraries:
+
+- PyYAML
+- jsonschema
+
+### Forbidden Libraries
+
+- pandas
+- numpy
+- django
+- sqlalchemy
+- marshmallow
+- any external migration services
+
+Use only the explicitly permitted implementation dependencies; test tooling is not an implementation dependency.
+
+---
+
+## 8. Public API Contract
+
+### Public API
+
+Package name: `versionserde`  
+Entry point: `versionserde.solve`
+
+The package exposes `solve(input_data: dict) -> dict`.
+
+The entry point accepts and returns JSON-compatible values. It must not read stdin, require a CLI, call sys.exit, or use an external service.
+
+### Input Contract
+
+The following is a contract illustration. Type markers describe fields; it is not an executable example unless explicitly labelled as one.
+
+```json
+{
+  "documents": [
+    {
+      "data": "any JSON-compatible value including null, scalar, array or object; the version schema determines validity and the envelope is exactly {version,data}",
+      "version": "int"
+    }
+  ],
+  "migrations": [
+    {
+      "from": "int",
+      "ops": [
+        {
+          "field": "a.b",
+          "op": "rename_field",
+          "to": "c"
+        },
+        {
+          "from": "x",
+          "op": "move_field",
+          "to": "y.z"
+        },
+        {
+          "field": "new",
+          "op": "add_default",
+          "value": 0
+        },
+        {
+          "field": "old",
+          "op": "remove_field"
+        },
+        {
+          "expression": "upper|strip",
+          "field": "n",
+          "op": "transform_value"
+        }
+      ],
+      "to": "int"
+    }
+  ],
+  "policy": {
+    "unknown_fields": "'preserve'|'drop'|'error'"
+  },
+  "schema_versions": [
+    {
+      "schema": {
+        "properties": {
+          "example_field": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "version": "int"
+    }
+  ],
+  "target_version": "int"
+}
+```
+
+### Output Contract
+
+The following describes the result structure. Only the explicitly labelled examples below are paired input/output examples.
+
+```json
+{
+  "documents": [
+    {
+      "data": "any JSON-compatible value including null, scalar, array or object; the version schema determines validity and the envelope is exactly {version,data}",
+      "version": "int"
+    }
+  ],
+  "report": [
+    {
+      "index": "zero-based input index",
+      "reason": "null on success; machine-readable failure code otherwise",
+      "status": "migrated|unchanged|failed",
+      "steps": "list of committed 'source->target' strings; [] on unchanged/failed"
+    }
+  ]
+}
+```
+
+### Contract Details
+
+1. documents and report arrays both have the same length and ordering as input documents. Each document envelope contains exactly version and data; report[index] identifies it. Failed output envelopes preserve their original version/data; failed steps=[] because all tentative work is rolled back.
+2. Global ValueError is reserved for malformed calls/registries: absent target schema, non-integer versions (including bool), from>=to declared edges, duplicate versions or duplicate directed migration edges, unknown referenced versions, cycles among declared edges and malformed ops/expressions. Document failures never become global exceptions.
+3. For an increasing target, eligible paths follow declared edge directions. For a decreasing target, eligible paths reverse declared edges only when every op on the path is invertible. Multiple eligible paths give ambiguous_chain, absence gives no_chain, and a structurally available but non-invertible reverse path gives non_invertible_chain. Identity requires no path.
+4. Failure reasons include unknown_schema, no_chain, ambiguous_chain, non_invertible_chain, path_error, unknown_field and schema_validation. Successful reports have reason=null and committed steps formatted 'source->target' in application order.
+5. Paths are non-empty dot-separated strings with no empty segments/escaping. Object segments are literal keys, including numeric text; array segments are 0 or nonzero-leading non-negative decimal indices. Dot-containing literal object keys cannot be addressed. Traversal through a scalar, missing intermediate parents or an out-of-range source index fails that document with path_error. Operations never create intermediate parents automatically.
+6. rename_field field is a dotted source path whose final parent is an object; to is a non-empty sibling key with no dot. Existing destination, missing source or array-parent rename fails. move_field from/to are full paths; equal/ancestor-overlapping source/destination fails. Remove the source before interpreting the destination; an object destination must be absent, while an array destination inserts at index 0..current length (length appends). In-bounds array insert shifts later items, so it does not overwrite an existing element. Every failed op rolls back that document.
+7. add_default field inserts its value at an absent object key or appends at array index equal to length; an existing object key/in-bounds array element is left unchanged, including null. Out-of-range array index or absent intermediate parent fails. remove_field at an absent final object key is a no-op; array removal requires an in-bounds index and shifts later elements. transform_value requires an existing field and a string runtime value.
+8. Only upper and strip string transforms are accepted; unknown expressions are malformed registry ops (ValueError) and non-string runtime values fail the document. Backward inversion is limited to lossless rename/move operations; other operation kinds do not promise recovery of discarded information.
+9. Unknown-field policy defaults to preserve. At each object location, declared names/patterns are the static union from properties/patternProperties in its applicable direct schema, resolved local references, allOf/anyOf/oneOf, if/then/else and dependentSchemas, regardless of which branch validates the current document. not contributes no allowed declarations. Nested property/item schemas apply only at their own data location; array member schemas follow prefixItems/items. Declarations do not override full schema validation. With no name/pattern declaration and no additionalProperties=false restriction, policy leaves that object's keys unrestricted; an empty declaration or additionalProperties=false establishes an empty declared set. preserve keeps unknowns, drop removes them, error reports unknown_field before validation.
+10. Every registry schema uses Draft 2020-12. Omitted $schema defaults to https://json-schema.org/draft/2020-12/schema; that exact URI (optionally with trailing #) is accepted, and other dialects are registry ValueError. Schemas may be objects or booleans and follow the full draft vocabulary, with format treated as annotation. $ref/$dynamicRef may resolve only inside the same version schema, including local JSON Pointer fragments and declared local anchors; no remote reference or cross-version resolution is allowed. Invalid schemas and unresolved/remote references fail registry validation before documents run. All local composition/conditional branches have their draft semantics, and individual data failures remain isolated schema_validation reports.
+11. Document data is a complete user JSON value. Preserve exactly all content not affected by declared operations or the explicit unknown_fields policy; do not invent extra user keys. Report metadata may be extended where allowed, but that does not relax equality of migrated/rolled-back document data.
+
+### Additional API Definitions
+
+```json
+{
+  "common_rules": [
+    "JSON-compatible values are null, booleans, finite numbers, strings, arrays, and objects with string keys. Runtime callables and non-finite numbers are not JSON values. Task-specific typed fields impose the additional restrictions described in this contract.",
+    "The contract illustrations use textual type markers. They are field descriptions, not paired runnable examples. Explicit examples and contract details define defaults, branches, and boundaries; implementation-specific choices are accepted only where this specification explicitly permits them.",
+    "Determinism compares ordered arrays and JSON values for equivalent task inputs and equivalent initial external state. If byte equality is required, compare UTF-8 JSON with sorted object keys, compact separators, unescaped Unicode, and finite numbers. Task-specific exceptions for secure random ciphertext and bundles remain in force.",
+    "Report objects require all documented fields. Additional report fields are allowed unless this task explicitly restricts an object to a fixed set of keys. This permission does not extend to objects or arrays required to retain, reconstruct, or return user data: those complete JSON values must match after only the transformations explicitly specified by the task, with array order preserved and booleans distinct from numbers. Keys of a semantic map are data governed by that map's task-specific definition, not optional report-wrapper fields."
+  ]
+}
+```
+
+### Error Behavior
+
+Malformed call-level input raises ValueError as listed below. Domain or item-level failures use the task-specific result/error policy; an edge case may be correctly handled by a specified rejection.
+
+- ValueError: malformed input (missing registry fields)
+- ValueError: duplicate schema version in schema_versions
+- ValueError: migration references unknown source or target version
+- ValueError: cycle detected in migration graph
+- ValueError: unknown migration op name
+- ValueError: non-integer version or a declared migration with from >= to
+
+### Paired Examples
+
+Each entry below supplies a complete input and its expected result, or the expected exception type.
+
+```json
+[
+  {
+    "input": {
+      "documents": [
+        {
+          "data": {
+            "a": 5,
+            "extra": 9
+          },
+          "version": 1
+        }
+      ],
+      "migrations": [],
+      "policy": {
+        "unknown_fields": "drop"
+      },
+      "schema_versions": [
+        {
+          "schema": {
+            "properties": {
+              "a": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "a"
+            ],
+            "type": "object"
+          },
+          "version": 1
+        }
+      ],
+      "target_version": 1
+    },
+    "name": "policy_only_drop",
+    "output": {
+      "documents": [
+        {
+          "data": {
+            "a": 5
+          },
+          "version": 1
+        }
+      ],
+      "report": [
+        {
+          "index": 0,
+          "reason": null,
+          "status": "unchanged",
+          "steps": []
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "documents": [
+        {
+          "data": {
+            "a": 5
+          },
+          "version": 1
+        },
+        {
+          "data": {
+            "a": "bad"
+          },
+          "version": 1
+        }
+      ],
+      "migrations": [],
+      "schema_versions": [
+        {
+          "schema": {
+            "properties": {
+              "a": {
+                "type": "integer"
+              }
+            },
+            "type": "object"
+          },
+          "version": 1
+        }
+      ],
+      "target_version": 1
+    },
+    "name": "isolated_invalid_document",
+    "output": {
+      "documents": [
+        {
+          "data": {
+            "a": 5
+          },
+          "version": 1
+        },
+        {
+          "data": {
+            "a": "bad"
+          },
+          "version": 1
+        }
+      ],
+      "report": [
+        {
+          "index": 0,
+          "reason": null,
+          "status": "unchanged",
+          "steps": []
+        },
+        {
+          "index": 1,
+          "reason": "schema_validation",
+          "status": "failed",
+          "steps": []
+        }
+      ]
+    }
+  }
+]
+```
+
+---
+
+## 9. Edge Cases
+
+Correctly handle each case according to its specified success, result-error, or exception policy:
+
+- Document already at target_version
+- Document at a version with no declared schema
+- Multi-hop migration through an intermediate version
+- Migration to an older version (backward migration)
+- Unknown field present under 'preserve', 'drop', and 'error' policies
+- Nested dotted paths where an intermediate key is missing during rename/move
+- Out-of-range array index addressed by a dotted path
+- Migration op with a missing required parameter
+- Two documents in one call, one succeeding and one failing
+- Empty document data ({})
+- Duplicate documents in the input list
+- Migration graph where the chain is ambiguous or absent
+- transform_value expression containing invalid or unknown function names
+- A document whose data is null
+- Registry containing a version with an empty schema object
+
+---
+
+## 10. Performance Requirements
+
+- Process 10,000 documents with a common migration chain within a few seconds.
+- Registry and chains must be resolved once per call, not once per document.
+- Avoid exponential path resolution for deeply nested dotted paths.
+- Memory must scale linearly with input size; no per-document full-copy of the registry.
+
+### Measurement Protocol
+
+1. Reference environment: Intel Core Ultra 9 185H, 32 GB RAM as reported, Python 3.13.6. Run one benchmark process at a time; record power mode, OS, dependency versions, and background CPU load. Numeric timing limits apply to this environment, not an unspecified faster or slower machine.
+2. For an explicitly defined workload, prepare identical fresh inputs and filesystem fixtures outside timing, perform one warm-up and five measured runs, and compare the median wall-clock time of the specified operation with its limit. Module import, dependency installation, fixture generation, and JSON serialization outside solve are excluded from solve timing; processing and construction of the returned value are included. A separately stated serialization or other operation target measures that named operation instead. Mutating workloads use fresh equivalent fixtures for every run.
+3. A quantitative pass/fail workload must fix record sizes, candidate counts, graph shape, seeds, and queried operations in addition to the headline count. If these are not specified, the headline is a scale target and complexity check, not a quantitative rejection criterion. Do not substitute an undisclosed adversarial workload for a stated benign workload.
+4. Where the text says 'few seconds' without a number, the scale target is 5 seconds under this protocol. Phrases such as 'reasonable memory', 'few minutes', or an unspecified 'documented budget' are qualitative targets until a concrete workload and numeric limit are specified; they cannot alone cause a quantitative pass/fail decision.
+5. Auxiliary working memory excludes the caller's already-materialized input and final result-only storage, but includes indexes, deduplication/aggregation state, caches, and temporary buffers created by the implementation. Working state remains counted even if later returned in a checkpoint or result. Report total process peak separately. A chunk limit bounds transient record buffers; required persistent indexes and group/dedup state must be accounted for separately. An explicitly scoped task-specific numeric limit applies to its stated component.
+6. Timing variation does not affect functional correctness. A cold/warm speed comparison uses equivalent fixtures and medians under this protocol, not a demand that every individual repeated call be faster. Performance targets in this revision are specification targets and do not assert that this revision has empirically calibrated an implementation.
+
+---
+
+## 11. Architecture Requirements
+
+- Separate the migration-step execution from the chain resolution and reporting layers.
+- Validation against declared schemas must be isolated so it can be replaced without touching the migration core.
+- The envelope handling must be independent of the record processing.
+
+---
+
+## 12. Repository Structure
+
+```text
+project/
+├── pyproject.toml
+├── README.md
+├── src/
+│   └── versionserde/
+│       └── __init__.py
+└── tests/
+```
+
+Mandatory files:
+
+- pyproject.toml
+- README.md
+- src/versionserde/__init__.py
+- src/versionserde/solve.py
+- src/versionserde/envelope.py
+- src/versionserde/registry.py
+- src/versionserde/chain.py
+- src/versionserde/ops.py
+- src/versionserde/validate.py
+- tests/test_migrations.py
+- tests/test_validation.py
+- tests/test_registry.py
+- tests/test_errors.py
+
+Mandatory directories:
+
+- src/versionserde
+- tests
+
+---
+
+## 13. Acceptance Criteria
+
+1. AC-01: Envelopes are applied and removed consistently on output.
+2. AC-02: Valid target-version documents are identical unless unknown-field policy changes them; policy-only changes retain status=unchanged.
+3. AC-03: Multi-hop chains resolve through intermediate versions.
+4. AC-04: Backward migration works when a reverse chain exists and fails otherwise.
+5. AC-05: Each of the five migration op kinds behaves as documented.
+6. AC-06: All three unknown-field policies behave as documented.
+7. AC-07: A failing document never appears with partially migrated data.
+8. AC-08: The report lists every input document exactly once.
+9. AC-09: Malformed registries raise ValueError before processing documents.
+10. AC-10: 10,000 documents with a shared chain process in a few seconds.
+11. AC-11: Repeated calls produce identical output.
+12. AC-12: The README documents the envelope format and op vocabulary.
+
+---
+
+## 14. Testing Requirements
+
+### Functional
+
+- rename_field moves a top-level field and preserves its value
+- add_default inserts a value only when the field is absent
+- remove_field deletes a field
+- move_field relocates a nested value
+- A two-step migration chain is applied in declared order
+- Backward migration restores data only for explicitly invertible lossless rename/move chains
+- unknown_fields='drop' removes undeclared fields from the output document
+- Schema validation catches type violations before and after migration
+- Per-document report arrays, original-envelope rollback, target-version policy edits and ambiguous/non-invertible chain outcomes.
+- Declared forward edges require integer from<to; decreasing/equal declared edges fail registry validation before any document is processed.
+- Draft2020-12 local-reference/branch policy unions and object/array dotted-path reads, insertions, missing-parent failures and schema-valid scalar/null data.
+
+### Boundary
+
+- Empty documents list
+- Single-step chain and chain length 1
+- Version numbering with gaps (1 -> 3)
+- Dotted path depth of 1 and depth of 10
+- target_version equal to the document's current version
+
+### Error Handling
+
+- Unknown migration op name raises ValueError
+- Duplicate version numbers raise ValueError
+- Migration cycle raises ValueError
+- A missing intermediate move key produces that document's failed report with original data; solve continues
+- Registry malformed (migrations not a list) raises ValueError
+
+### Properties and Invariants
+
+- Round-trip applies only to declared lossless rename/move chains with no policy data loss; non-invertible chains report failed rather than promise reconstruction
+- Identity holds for valid target-version documents when policy leaves data unchanged; drop-policy edits retain unchanged status but need not be byte-identical
+- Determinism: identical inputs yield identical outputs
+- Atomicity: a failing document keeps its original envelope at its input position and has a failed report with no committed steps
+
+### Public Test Targets
+
+- Each migration op kind in isolation
+- Target-version identity is conditional on policy leaving valid data unchanged
+- Multi-hop chain resolution
+- unknown_fields policies
+- Registry validation errors
+- Report structure and status values
+- Per-document report arrays, original-envelope rollback, target-version policy edits and ambiguous/non-invertible chain outcomes.
+- Declared forward edges require integer from<to; decreasing/equal declared edges fail registry validation before any document is processed.
+- Draft2020-12 local-reference/branch policy unions and object/array dotted-path reads, insertions, missing-parent failures and schema-valid scalar/null data.
+
+---
+
+## 15. Implementation Notes
+
+- The implementation strategy is intentionally left unspecified.
+- The evaluator should test observable behavior rather than internal implementation.
+- No solution, algorithm, or design is prescribed.
+- The declarative op vocabulary and its semantics must be defined precisely in the README; tests will rely only on documented behavior.
+
+---
+
+## Implementation Instructions
+
+Implement the complete project from scratch.
+
+Do not provide a partial implementation.
+
+Do not leave TODOs, placeholders, stubs, or unimplemented functions.
+
+Follow the specified public API exactly.
+
+Follow all functional requirements.
+
+Follow all constraints.
+
+Use only the explicitly permitted dependencies.
+
+Handle the specified edge cases.
+
+Respect the specified performance requirements.
+
+Respect the specified architectural requirements.
+
+Create the required repository structure.
+
+The implementation must be executable in the target Python environment.
+
+Before considering the task complete:
+
+1. Inspect the repository structure.
+2. Implement all required components.
+3. Verify that the required public API can be imported.
+4. Verify that the implementation follows the specified input/output contract.
+5. Check important edge cases.
+6. Run appropriate local validation or tests if available.
+7. Fix any discovered implementation problems.
+8. Ensure that no required functionality remains incomplete.
+
+Do not modify the public API unless the task specification explicitly requires such a change.
+
+Do not introduce dependencies outside the allowed dependency list.
+
+Do not hard-code outputs for particular examples.
+
+Do not implement only the easiest subset of the requirements.
+
+The final implementation should be a complete, maintainable, and executable solution to the task described above.

@@ -1,0 +1,474 @@
+# Software Engineering Task
+
+## 1. Task
+
+**Project:** Contract testing framework for local services
+
+**Task ID:** P039  
+**Specification version:** 2.3
+
+Implement this project from scratch as a complete, executable Python project, following all requirements below.
+
+---
+
+## 2. Scenario
+
+Multiple teams own local microservices that communicate over HTTP. Integration failures often come from one team changing a response shape that another team depends on. The teams adopt consumer-driven contract testing: each service pair declares a contract document (request expectations and response expectations per endpoint), and a verification run checks recorded call pairs against the contract, producing a machine-readable report. Contracts and calls are JSON documents; verification is deterministic and offline.
+
+---
+
+## 3. Objective
+
+Build a package that validates contract documents against a documented meta-schema, verifies recorded request/response call pairs against the matching contract endpoint, evaluates response matchers (equals, type, regex, present, absent), enforces schema conformance where declared, and produces a per-call report with violations and an overall summary. Strictness options control how missing or extra fields are treated.
+
+---
+
+## 4. Functional Requirements
+
+1. Validate each contract document against the documented meta-schema: name, version, provider, consumer, and a non-empty endpoints list with method, path, and optional request/response schemas. Contract names must be unique across the input, and (method, path) pairs must be unique within a contract; duplicates raise ValueError.
+2. Versions follow the fixed syntax in contract_details: three non-negative dot-separated integers plus optional valid prerelease/build identifiers. Comparison uses major/minor/patch only, ignoring both prerelease and build metadata as the explicit task policy; compare_versions exposes that ordering through JSON.
+3. Verify calls: each call references a contract and an endpoint (method + path); the endpoint must exist in the contract, otherwise the call fails with a documented violation.
+4. Validate the call's request against the endpoint's request_schema when present, using the documented JSON schema semantics.
+5. Validate the call's response against the endpoint's response_schema when present.
+6. Evaluate matchers declared in the contract: path-based (dotted path), matcher kinds 'equals', 'type', 'regex', 'present', 'absent'; each violation reports kind, path, and a message.
+7. JSON-schema constraints always remain in force. strict controls missing matcher paths only: when false, missing equals/type/regex paths are skipped; present still requires presence and absent still requires absence. ignore_extra_response_fields controls extra-field checks not explicitly constrained by the schema, and cannot override schema required/additionalProperties rules.
+8. Support call filtering: calls may reference contracts that were not provided in the input; such calls produce a documented 'unknown contract' violation rather than a crash.
+9. Produce contracts/calls/passed/failed counts and per-contract call pass/fail summaries, independently of contract meta-schema validation results.
+10. Malformed call records or missing/non-string contract/endpoint_method/endpoint_path fields produce one structural violation for that call, not a global exception. Missing request/response fields default to null. Bodies may be any JSON-compatible value; when a schema is present it determines accepted value types.
+
+---
+
+## 5. Non-Functional Requirements
+
+1. Deterministic output for identical inputs.
+2. No network access: verification is purely computational.
+3. The meta-schema is fixed, documented, and applied to every contract.
+4. Violation messages are machine-readable and stable.
+
+---
+
+## 6. Constraints
+
+The following constraints are mandatory:
+
+- Matcher paths use non-empty dot-separated literal object keys and canonical non-negative array indices; no empty segments, escaping or wildcard expansion is supported. Exact path behavior is fixed in contract_details.
+- The 'regex' matcher uses documented regular-expression syntax; invalid patterns in the contract are contract validation errors.
+- Version syntax is fixed to major.minor.patch with valid optional prerelease/build parts. Numeric core ordering ignores prerelease/build, including treating 1.0.0-beta and 1.0.0 as equal under this explicit task policy.
+- Endpoints are matched on the exact method and path strings given in the call; no normalization of paths is performed.
+
+---
+
+## 7. Python Version and Dependencies
+
+### Python Version
+
+>=3.11
+
+### Allowed Libraries
+
+Standard library:
+
+- json
+- re
+- dataclasses
+
+Third-party libraries:
+
+- jsonschema
+
+### Forbidden Libraries
+
+- pandas
+- numpy
+- pytest-bdd
+- behave
+- schemathesis
+- any web framework
+
+Use only the explicitly permitted implementation dependencies; test tooling is not an implementation dependency.
+
+---
+
+## 8. Public API Contract
+
+### Public API
+
+Package name: `contractkit`  
+Entry point: `contractkit.solve`
+
+The package exposes `solve(input_data: dict) -> dict`.
+
+The entry point accepts and returns JSON-compatible values. It must not read stdin, require a CLI, call sys.exit, or use an external service.
+
+### Input Contract
+
+The following is a contract illustration. Type markers describe fields; it is not an executable example unless explicitly labelled as one.
+
+```json
+{
+  "calls": [
+    {
+      "contract": "string (contract name)",
+      "endpoint_method": "string",
+      "endpoint_path": "string",
+      "label": "string|null",
+      "request": "JSON-compatible|null",
+      "response": "JSON-compatible|null"
+    }
+  ],
+  "contracts": [
+    {
+      "consumer": "string",
+      "endpoints": [
+        {
+          "method": "'GET'|'POST'|'PUT'|'DELETE'",
+          "path": "string",
+          "request_schema": "object|boolean|null; Draft2020-12 schema, null means absent",
+          "response_matchers": [
+            {
+              "matcher": "'equals'|'type'|'regex'|'present'|'absent'",
+              "path": "data.items.0.id",
+              "value": "string|type-name|regex|null"
+            }
+          ],
+          "response_schema": "object|boolean|null; Draft2020-12 schema, null means absent"
+        }
+      ],
+      "name": "string",
+      "provider": "string",
+      "version": "string (semver)"
+    }
+  ],
+  "options": {
+    "ignore_extra_response_fields": "bool (default false)",
+    "strict": "bool (default true)"
+  }
+}
+```
+
+### Output Contract
+
+The following describes the result structure. Only the explicitly labelled examples below are paired input/output examples.
+
+```json
+{
+  "contract_validation": [
+    {
+      "errors": [
+        "string"
+      ],
+      "name": "string",
+      "valid": "bool"
+    }
+  ],
+  "results": [
+    {
+      "contract": "string|null for malformed calls",
+      "label": "string|null",
+      "valid": "bool",
+      "violations": [
+        {
+          "kind": "string",
+          "message": "string",
+          "path": "string"
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "by_contract": [
+      {
+        "calls_checked": "int",
+        "failed": "int",
+        "name": "string",
+        "passed": "int",
+        "valid": "bool; true when failed=0"
+      }
+    ],
+    "calls_checked": "int",
+    "contracts_checked": "int",
+    "failed": "int",
+    "passed": "int"
+  }
+}
+```
+
+### Contract Details
+
+1. Contract schema/regex/version/matcher declaration errors remain global ValueError cases. Each call always yields one result, including non-dict call entries: malformed entries use label=null, contract=null and kind=call_structure. Unknown references use unknown_contract or unknown_endpoint and do not crash.
+2. JSON-schema validation is always applied unchanged. strict=false does not disable required or type constraints; ignore_extra_response_fields=true does not disable additionalProperties=false. Request and response bodies can be objects, arrays, primitives or null as permitted by their schema.
+3. For missing matcher paths, present fails, absent passes, and equals/type/regex fail under strict=true but are skipped under strict=false. For an existing path, all applicable matcher checks run regardless of strict. Presence is distinct from a present null value.
+4. When no schema is present, a response object field is declared by a matcher's first path component. With a schema, top-level properties/patternProperties declare fields. The framework extra-field check concerns other top-level object fields and is skipped when ignore_extra_response_fields=true. If a response schema explicitly governs top-level additionalProperties or unevaluatedProperties (including through its applicable same-location composition/reference), that schema decision is authoritative: do not duplicate or override it with framework extra-field violations, whether it allows, validates or forbids the extra value. Nested additional-property rules are decided only by schema validation.
+5. results follow input call order. Within each result, structural/reference violations precede request-schema, response-schema, matcher and framework extra-field violations; each category is sorted by path then kind then message except matchers, which preserve declaration order.
+6. summary.by_contract is sorted by contract name and covers supplied contracts: calls_checked counts calls naming that contract, passed/failed match its results, valid means failed=0 including zero calls. Unknown-contract calls contribute to global failed/calls_checked but not a supplied contract's summary. contract_validation reflects declaration validity only.
+7. Version grammar is major.minor.patch[-prerelease][+build], with each core integer either 0 or nonzero-leading decimal digits. Prerelease/build are non-empty dot-separated ASCII alphanumeric/hyphen identifiers; numeric prerelease identifiers cannot have leading zeros, while numeric build identifiers may. Whitespace, a v prefix, omitted patch and empty identifiers are invalid. Comparison uses only the numeric core, deliberately ignoring prerelease/build. Expose contractkit.compare_versions({a:version,b:version})->{ordering:-1|0|1}; invalid versions raise ValueError.
+8. The fixed contract meta-schema requires non-empty name/version/provider/consumer strings and a non-empty endpoints list. Endpoints require method in GET/POST/PUT/DELETE and a non-empty literal path; request_schema/response_schema default to null and response_matchers defaults to []. Names and (method,path) pairs must be unique. Unknown metadata keys are permitted and ignored. options.strict defaults true and ignore_extra_response_fields defaults false; both must be bool.
+9. Matcher paths must be non-empty strings without empty dot segments. At an object, a segment is its exact key even when numeric; at an array, use 0 or a nonzero-leading decimal index, with no signs. A missing key, invalid array segment/index, or traversal through a scalar makes the path missing. Dot-containing literal keys cannot be expressed by this syntax. No escape, wildcard or implicit case normalization is supported.
+10. equals requires value and compares JSON deeply: object key order is irrelevant, array order matters, numbers compare by numeric value, and booleans remain distinct from numbers. type requires one of string/number/integer/boolean/object/array/null; number and integral-valued integer exclude booleans. regex requires a string pattern, uses Python re syntax with Unicode defaults and re.search semantics, and fails on a non-string actual value. present/absent need no value; an omitted or null value is accepted and ignored. Malformed matcher declarations are global ValueError.
+11. Endpoint schemas are Draft 2020-12 JSON Schema objects or booleans; null/omitted means no schema. The canonical $schema URI is https://json-schema.org/draft/2020-12/schema; omission selects that dialect, and other dialect declarations raise ValueError. Validation uses that draft's full vocabulary with format treated as annotation, resolving references only within the same endpoint schema; unresolved/remote references and malformed schemas are global ValueError. Each schema error yields request_schema or response_schema violation with a deterministic location path; error-message wording is descriptive, not a cross-implementation literal.
+12. Call wire uses contract, endpoint_method and endpoint_path, all strings; label defaults null and must be string/null. request/response default null. Missing/invalid reference fields or label produce call_structure; a valid but unmatched name/pair produces unknown_contract/unknown_endpoint. No method or route normalization occurs. Contract-validation reports are ordered by supplied contract order and valid=true/errors=[] after successful global validation.
+13. request_schema/response_schema violation paths are RFC 6901 JSON Pointers into the respective body: root is the empty string, object keys escape ~ as ~0 and / as ~1, and array indices are zero-based decimal segments. required violations point to the missing child and additionalProperties/unevaluatedProperties violations point to each extra child, with one violation per missing/extra child; other schema errors point to the failing value. Matcher violations retain the exact declared dotted matcher path. Each category sorts by its path string, then kind, then message; schema messages remain descriptive rather than fixed literals.
+
+### Additional API Definitions
+
+```json
+{
+  "common_rules": [
+    "JSON-compatible values are null, booleans, finite numbers, strings, arrays, and objects with string keys. Runtime callables and non-finite numbers are not JSON values. Task-specific typed fields impose the additional restrictions described in this contract.",
+    "The contract illustrations use textual type markers. They are field descriptions, not paired runnable examples. Explicit examples and contract details define defaults, branches, and boundaries; implementation-specific choices are accepted only where this specification explicitly permits them.",
+    "Determinism compares ordered arrays and JSON values for equivalent task inputs and equivalent initial external state. If byte equality is required, compare UTF-8 JSON with sorted object keys, compact separators, unescaped Unicode, and finite numbers. Task-specific exceptions for secure random ciphertext and bundles remain in force.",
+    "Report objects require all documented fields. Additional report fields are allowed unless this task explicitly restricts an object to a fixed set of keys. This permission does not extend to objects or arrays required to retain, reconstruct, or return user data: those complete JSON values must match after only the transformations explicitly specified by the task, with array order preserved and booleans distinct from numbers. Keys of a semantic map are data governed by that map's task-specific definition, not optional report-wrapper fields."
+  ]
+}
+```
+
+### Error Behavior
+
+Malformed call-level input raises ValueError as listed below. Domain or item-level failures use the task-specific result/error policy; an edge case may be correctly handled by a specified rejection.
+
+- ValueError: malformed input (contracts or calls missing)
+- ValueError: contract fails the documented meta-schema
+- ValueError: invalid regex in a matcher
+- ValueError: unknown matcher kind
+- ValueError: version is not a valid semantic version
+
+### Paired Examples
+
+Each entry below supplies a complete input and its expected result, or the expected exception type.
+
+```json
+[
+  {
+    "input": {
+      "calls": [],
+      "contracts": []
+    },
+    "name": "empty_verification",
+    "output": {
+      "contract_validation": [],
+      "results": [],
+      "summary": {
+        "by_contract": [],
+        "calls_checked": 0,
+        "contracts_checked": 0,
+        "failed": 0,
+        "passed": 0
+      }
+    }
+  }
+]
+```
+
+---
+
+## 9. Edge Cases
+
+Correctly handle each case according to its specified success, result-error, or exception policy:
+
+- Call referencing an unknown contract
+- Call whose endpoint does not exist in the contract
+- Empty calls list
+- Empty endpoints list in a contract
+- Response with extra fields under both strictness options
+- Response missing a declared field under both strictness options
+- Dotted path through arrays (e.g. 'items.0.name')
+- Matcher path pointing at a missing value
+- Regex matcher value that does not match
+- A 'type' matcher against a null value
+- Method case mismatch ('get' vs 'GET')
+- Duplicate endpoint (method, path) pairs in one contract
+- Contract with same name appearing twice
+- Request/response being null where a schema is declared
+- Version strings like '1.0', '1.0.0', '2.1.0-beta'
+
+---
+
+## 10. Performance Requirements
+
+- Verify 10,000 calls against contracts with dozens of endpoints within a few seconds.
+- Endpoint lookup per call must not require scanning all endpoints of all contracts where avoidable.
+- Matcher evaluation must be linear in matcher count per call.
+- Memory must scale linearly with input size.
+
+### Measurement Protocol
+
+1. Reference environment: Intel Core Ultra 9 185H, 32 GB RAM as reported, Python 3.13.6. Run one benchmark process at a time; record power mode, OS, dependency versions, and background CPU load. Numeric timing limits apply to this environment, not an unspecified faster or slower machine.
+2. For an explicitly defined workload, prepare identical fresh inputs and filesystem fixtures outside timing, perform one warm-up and five measured runs, and compare the median wall-clock time of the specified operation with its limit. Module import, dependency installation, fixture generation, and JSON serialization outside solve are excluded from solve timing; processing and construction of the returned value are included. A separately stated serialization or other operation target measures that named operation instead. Mutating workloads use fresh equivalent fixtures for every run.
+3. A quantitative pass/fail workload must fix record sizes, candidate counts, graph shape, seeds, and queried operations in addition to the headline count. If these are not specified, the headline is a scale target and complexity check, not a quantitative rejection criterion. Do not substitute an undisclosed adversarial workload for a stated benign workload.
+4. Where the text says 'few seconds' without a number, the scale target is 5 seconds under this protocol. Phrases such as 'reasonable memory', 'few minutes', or an unspecified 'documented budget' are qualitative targets until a concrete workload and numeric limit are specified; they cannot alone cause a quantitative pass/fail decision.
+5. Auxiliary working memory excludes the caller's already-materialized input and final result-only storage, but includes indexes, deduplication/aggregation state, caches, and temporary buffers created by the implementation. Working state remains counted even if later returned in a checkpoint or result. Report total process peak separately. A chunk limit bounds transient record buffers; required persistent indexes and group/dedup state must be accounted for separately. An explicitly scoped task-specific numeric limit applies to its stated component.
+6. Timing variation does not affect functional correctness. A cold/warm speed comparison uses equivalent fixtures and medians under this protocol, not a demand that every individual repeated call be faster. Performance targets in this revision are specification targets and do not assert that this revision has empirically calibrated an implementation.
+
+---
+
+## 11. Architecture Requirements
+
+- Separate contract parsing/validation from call verification.
+- Matcher evaluation must be a distinct, independently testable component.
+- The report builder must be independent of the verification engine.
+
+---
+
+## 12. Repository Structure
+
+```text
+project/
+├── pyproject.toml
+├── README.md
+├── src/
+│   └── contractkit/
+│       └── __init__.py
+└── tests/
+```
+
+Mandatory files:
+
+- pyproject.toml
+- README.md
+- src/contractkit/__init__.py
+- src/contractkit/solve.py
+- src/contractkit/meta_schema.py
+- src/contractkit/contracts.py
+- src/contractkit/verify.py
+- src/contractkit/matchers.py
+- src/contractkit/paths.py
+- src/contractkit/semver.py
+- src/contractkit/report.py
+- tests/test_contracts.py
+- tests/test_matchers.py
+- tests/test_verify.py
+- tests/test_semver.py
+- tests/test_options.py
+- tests/test_errors.py
+
+Mandatory directories:
+
+- src/contractkit
+- tests
+
+---
+
+## 13. Acceptance Criteria
+
+1. AC-01: Every call produces exactly one results entry.
+2. AC-02: Violations describe declared matcher/schema failures or explicit call-structure and contract/endpoint reference failures; no undeclared matcher constraints are invented.
+3. AC-03: All five matcher kinds work as documented.
+4. AC-04: Strictness options behave as documented.
+5. AC-05: Unknown contracts and endpoints are reported, never crash.
+6. AC-06: Contract documents are validated against the meta-schema.
+7. AC-07: Semver parsing and comparison follow documented rules.
+8. AC-08: Summary counts equal the per-call results.
+9. AC-09: 10,000 calls verify in a few seconds.
+10. AC-10: Output is deterministic and ordered by input.
+11. AC-11: No network and no web framework usage.
+12. AC-12: The README documents path syntax, matcher semantics, and options.
+
+---
+
+## 14. Testing Requirements
+
+### Functional
+
+- A conforming call yields valid=true with no violations
+- Response schema violation yields a violation with the field path
+- Each matcher kind behaves as documented
+- strict=false skips missing equals/type/regex matcher paths while strict=true reports them; schema required and present/absent matchers remain authoritative
+- ignore_extra_response_fields suppresses only the framework's undeclared-field checks, never a schema additionalProperties violation
+- Unknown contract and unknown endpoint produce documented violations
+- Summary counts match the results
+- Contract meta-schema validation rejects malformed contracts
+- Schema-required/additionalProperties rules override lenient framework options; scalar/null bodies and unknown references are isolated call outcomes.
+- Fixed dotted-path object/array grammar, regex/type equality semantics and prerelease/build-ignored numeric-core version comparison.
+
+### Boundary
+
+- Empty calls list
+- Contract with one endpoint and one matcher
+- Contract with no matchers and no schemas
+- Matcher path of depth 1 and depth 10
+- Call exactly matching with no request body
+
+### Error Handling
+
+- Malformed contract raises ValueError
+- Invalid matcher kind raises ValueError
+- Invalid regex raises ValueError
+- Scalar/null bodies follow their schemas; malformed call records produce isolated structural violations
+- Missing contracts list raises ValueError
+
+### Properties and Invariants
+
+- Determinism: identical inputs produce identical reports
+- Stability: results appear in input call order
+- Idempotence: re-verifying the same inputs yields the same summary
+- Symmetry: a call that passes under strict=false and passes under strict=true implies no field-related violations
+
+### Public Test Targets
+
+- Conforming call yields valid=true
+- Schema violation paths are reported
+- Each matcher kind in isolation
+- Strictness option effects
+- Unknown contract/endpoint handling
+- Summary arithmetic
+- Meta-schema validation
+- Schema-required/additionalProperties rules override lenient framework options; scalar/null bodies and unknown references are isolated call outcomes.
+- Fixed dotted-path object/array grammar, regex/type equality semantics and prerelease/build-ignored numeric-core version comparison.
+
+---
+
+## 15. Implementation Notes
+
+- The implementation strategy is intentionally left unspecified.
+- The evaluator should test observable behavior rather than internal implementation.
+- No solution, algorithm, or design is prescribed.
+- The meta-schema, matcher semantics, path syntax, and strictness rules must be documented in the README; hidden tests assert only documented behavior.
+
+---
+
+## Implementation Instructions
+
+Implement the complete project from scratch.
+
+Do not provide a partial implementation.
+
+Do not leave TODOs, placeholders, stubs, or unimplemented functions.
+
+Follow the specified public API exactly.
+
+Follow all functional requirements.
+
+Follow all constraints.
+
+Use only the explicitly permitted dependencies.
+
+Handle the specified edge cases.
+
+Respect the specified performance requirements.
+
+Respect the specified architectural requirements.
+
+Create the required repository structure.
+
+The implementation must be executable in the target Python environment.
+
+Before considering the task complete:
+
+1. Inspect the repository structure.
+2. Implement all required components.
+3. Verify that the required public API can be imported.
+4. Verify that the implementation follows the specified input/output contract.
+5. Check important edge cases.
+6. Run appropriate local validation or tests if available.
+7. Fix any discovered implementation problems.
+8. Ensure that no required functionality remains incomplete.
+
+Do not modify the public API unless the task specification explicitly requires such a change.
+
+Do not introduce dependencies outside the allowed dependency list.
+
+Do not hard-code outputs for particular examples.
+
+Do not implement only the easiest subset of the requirements.
+
+The final implementation should be a complete, maintainable, and executable solution to the task described above.

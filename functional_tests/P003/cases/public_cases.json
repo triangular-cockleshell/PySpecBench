@@ -1,0 +1,412 @@
+[
+  {
+    "name": "token_bucket_burst",
+    "input": {
+      "mode": "token_bucket",
+      "capacity": 3,
+      "refill_per_second": 1.0,
+      "burst": true,
+      "events": [
+        {
+          "id": "a",
+          "timestamp_ms": 0
+        },
+        {
+          "id": "b",
+          "timestamp_ms": 0
+        },
+        {
+          "id": "c",
+          "timestamp_ms": 0
+        },
+        {
+          "id": "d",
+          "timestamp_ms": 0
+        }
+      ]
+    },
+    "expected": {
+      "decisions": [
+        {
+          "id": "a",
+          "allowed": true,
+          "remaining": 2.0,
+          "retry_after": 0.0
+        },
+        {
+          "id": "b",
+          "allowed": true,
+          "remaining": 1.0,
+          "retry_after": 0.0
+        },
+        {
+          "id": "c",
+          "allowed": true,
+          "remaining": 0.0,
+          "retry_after": 0.0
+        },
+        {
+          "id": "d",
+          "allowed": false,
+          "remaining": 0.0,
+          "retry_after": 1.0
+        }
+      ],
+      "summary": {
+        "allowed": 3,
+        "denied": 1,
+        "keys": 1
+      }
+    },
+    "note": "FR-01 token bucket. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "limiter",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        },
+        "id": "limiter[FR-01]"
+      }
+    ],
+    "tolerances": {
+      "$.decisions[0].remaining": {
+        "absolute": 1e-09
+      },
+      "$.decisions[0].retry_after": {
+        "absolute": 1e-09
+      },
+      "$.decisions[1].remaining": {
+        "absolute": 1e-09
+      },
+      "$.decisions[1].retry_after": {
+        "absolute": 1e-09
+      },
+      "$.decisions[2].remaining": {
+        "absolute": 1e-09
+      },
+      "$.decisions[2].retry_after": {
+        "absolute": 1e-09
+      },
+      "$.decisions[3].remaining": {
+        "absolute": 1e-09
+      },
+      "$.decisions[3].retry_after": {
+        "absolute": 1e-09
+      }
+    }
+  },
+  {
+    "name": "sliding_window_enforcement",
+    "input": {
+      "mode": "sliding_window",
+      "window_seconds": 100,
+      "max_requests": 2,
+      "events": [
+        {
+          "id": "a",
+          "timestamp_ms": 1000
+        },
+        {
+          "id": "b",
+          "timestamp_ms": 1200
+        },
+        {
+          "id": "c",
+          "timestamp_ms": 1300
+        }
+      ]
+    },
+    "expected": {
+      "decisions": [
+        {
+          "id": "a",
+          "allowed": true,
+          "remaining": 1.0,
+          "retry_after": 0.0
+        },
+        {
+          "id": "b",
+          "allowed": true,
+          "remaining": 0.0,
+          "retry_after": 0.0
+        },
+        {
+          "id": "c",
+          "allowed": false,
+          "remaining": 0.0,
+          "retry_after": 99.7
+        }
+      ],
+      "summary": {
+        "allowed": 2,
+        "denied": 1,
+        "keys": 1
+      }
+    },
+    "note": "FR-02 sliding window. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "limiter",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        },
+        "id": "limiter[FR-02]"
+      }
+    ],
+    "tolerances": {
+      "$.decisions[0].remaining": {
+        "absolute": 1e-09
+      },
+      "$.decisions[0].retry_after": {
+        "absolute": 1e-09
+      },
+      "$.decisions[1].remaining": {
+        "absolute": 1e-09
+      },
+      "$.decisions[1].retry_after": {
+        "absolute": 1e-09
+      },
+      "$.decisions[2].remaining": {
+        "absolute": 1e-09
+      },
+      "$.decisions[2].retry_after": {
+        "absolute": 1e-09
+      }
+    }
+  },
+  {
+    "name": "per_key_isolation",
+    "input": {
+      "mode": "token_bucket",
+      "capacity": 1,
+      "refill_per_second": 1.0,
+      "burst": true,
+      "events": [
+        {
+          "id": "a",
+          "timestamp_ms": 1000,
+          "key": "user1"
+        },
+        {
+          "id": "b",
+          "timestamp_ms": 1000,
+          "key": "user2"
+        },
+        {
+          "id": "c",
+          "timestamp_ms": 2000,
+          "key": "user1"
+        }
+      ]
+    },
+    "expected": {
+      "decisions": [
+        {
+          "id": "a",
+          "allowed": true,
+          "remaining": 0.0,
+          "retry_after": 0.0
+        },
+        {
+          "id": "b",
+          "allowed": true,
+          "remaining": 0.0,
+          "retry_after": 0.0
+        },
+        {
+          "id": "c",
+          "allowed": true,
+          "remaining": 0.0,
+          "retry_after": 0.0
+        }
+      ],
+      "summary": {
+        "allowed": 3,
+        "denied": 0,
+        "keys": 2
+      }
+    },
+    "note": "FR-03 per-key isolation. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "limiter",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        },
+        "id": "limiter[FR-03]"
+      }
+    ],
+    "tolerances": {
+      "$.decisions[0].remaining": {
+        "absolute": 1e-09
+      },
+      "$.decisions[0].retry_after": {
+        "absolute": 1e-09
+      },
+      "$.decisions[1].remaining": {
+        "absolute": 1e-09
+      },
+      "$.decisions[1].retry_after": {
+        "absolute": 1e-09
+      },
+      "$.decisions[2].remaining": {
+        "absolute": 1e-09
+      },
+      "$.decisions[2].retry_after": {
+        "absolute": 1e-09
+      }
+    }
+  },
+  {
+    "name": "out_of_order_reordering",
+    "input": {
+      "mode": "sliding_window",
+      "window_seconds": 1,
+      "max_requests": 1,
+      "events": [
+        {
+          "id": "a",
+          "timestamp_ms": 2999
+        },
+        {
+          "id": "b",
+          "timestamp_ms": 1000
+        },
+        {
+          "id": "c",
+          "timestamp_ms": 2000
+        }
+      ]
+    },
+    "expected": {
+      "decisions": [
+        {
+          "id": "b",
+          "allowed": true,
+          "remaining": 0.0,
+          "retry_after": 0.0
+        },
+        {
+          "id": "c",
+          "allowed": true,
+          "remaining": 0.0,
+          "retry_after": 0.0
+        },
+        {
+          "id": "a",
+          "allowed": false,
+          "remaining": 0.0,
+          "retry_after": 0.001
+        }
+      ],
+      "summary": {
+        "allowed": 2,
+        "denied": 1,
+        "keys": 1
+      }
+    },
+    "note": "FR-05. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "limiter",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        },
+        "id": "limiter[FR-05]"
+      }
+    ],
+    "tolerances": {
+      "$.decisions[0].remaining": {
+        "absolute": 1e-09
+      },
+      "$.decisions[0].retry_after": {
+        "absolute": 1e-09
+      },
+      "$.decisions[1].remaining": {
+        "absolute": 1e-09
+      },
+      "$.decisions[1].retry_after": {
+        "absolute": 1e-09
+      },
+      "$.decisions[2].remaining": {
+        "absolute": 1e-09
+      },
+      "$.decisions[2].retry_after": {
+        "absolute": 1e-09
+      }
+    }
+  },
+  {
+    "name": "empty_event_list",
+    "input": {
+      "mode": "token_bucket",
+      "capacity": 10,
+      "refill_per_second": 1.0,
+      "burst": true,
+      "events": []
+    },
+    "expected": {
+      "decisions": [],
+      "summary": {
+        "allowed": 0,
+        "denied": 0,
+        "keys": 0
+      }
+    },
+    "note": "Boundary. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "limiter",
+        "requirements": [],
+        "args": {}
+      }
+    ]
+  },
+  {
+    "name": "err_unknown_mode",
+    "input": {
+      "mode": "leaky_bucket",
+      "capacity": 10,
+      "refill_per_second": 1.0,
+      "burst": true,
+      "events": []
+    },
+    "expect_error": true,
+    "note": "public_api.errors. Exact contract values and the named independent semantic checker determine acceptance."
+  },
+  {
+    "name": "err_zero_capacity",
+    "input": {
+      "mode": "token_bucket",
+      "capacity": 0,
+      "refill_per_second": 1.0,
+      "burst": true,
+      "events": []
+    },
+    "expect_error": true,
+    "note": "public_api.errors. Exact contract values and the named independent semantic checker determine acceptance."
+  },
+  {
+    "name": "err_non_positive_window",
+    "input": {
+      "mode": "sliding_window",
+      "window_seconds": 0,
+      "max_requests": 5,
+      "events": []
+    },
+    "expect_error": true,
+    "note": "public_api.errors. Exact contract values and the named independent semantic checker determine acceptance."
+  }
+]

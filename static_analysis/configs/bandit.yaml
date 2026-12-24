@@ -1,0 +1,4 @@
+# Execute the pinned built-in tests, including diagnostic-only rules.
+exclude_dirs: []
+include: ["*.py", "*.pY", "*.Py", "*.PY"]
+

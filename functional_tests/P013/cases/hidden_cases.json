@@ -1,0 +1,680 @@
+[
+  {
+    "name": "numeric_boundary_comparisons",
+    "input": {
+      "definitions": {
+        "tier": {
+          "enabled": true,
+          "default": false,
+          "rules": [
+            {
+              "id": "r1",
+              "conditions": [
+                {
+                  "attr": "score",
+                  "op": "gt",
+                  "value": 100
+                }
+              ],
+              "value": true
+            },
+            {
+              "id": "r2",
+              "conditions": [
+                {
+                  "attr": "score",
+                  "op": "ge",
+                  "value": 100
+                }
+              ],
+              "value": false
+            }
+          ]
+        }
+      },
+      "contexts": [
+        {
+          "user_id": 1,
+          "score": 100
+        },
+        {
+          "user_id": 2,
+          "score": 101
+        },
+        {
+          "user_id": 3,
+          "score": 99
+        }
+      ],
+      "fallback": false
+    },
+    "expected": {
+      "evaluations": [
+        {
+          "context_index": 0,
+          "flag": "tier",
+          "value": false,
+          "matched_rule": "r2"
+        },
+        {
+          "context_index": 1,
+          "flag": "tier",
+          "value": true,
+          "matched_rule": "r1"
+        },
+        {
+          "context_index": 2,
+          "flag": "tier",
+          "value": false,
+          "matched_rule": null
+        }
+      ],
+      "audit": [
+        {
+          "context_index": 0,
+          "flag": "tier",
+          "value": false,
+          "matched_rule": "r2",
+          "context_hash": "84ef29343064e1fcc03a967330ff6304ce7980ae106ad8ebeeb7adc42105e90d"
+        },
+        {
+          "context_index": 1,
+          "flag": "tier",
+          "value": true,
+          "matched_rule": "r1",
+          "context_hash": "23da17bb3d2d579b59bd48bec82383468217e2c4e41d94f153544f294879ca0c"
+        },
+        {
+          "context_index": 2,
+          "flag": "tier",
+          "value": false,
+          "matched_rule": null,
+          "context_hash": "70f6b0303c76d7a0260fe1178b750c295cb178370300911697ae5ccb4c1f923f"
+        }
+      ]
+    },
+    "note": "Check output order and the semantics of the returned fields.",
+    "checks": [
+      {
+        "name": "flags",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        },
+        "id": "flags[FR-05]"
+      }
+    ]
+  },
+  {
+    "name": "contains_operator",
+    "input": {
+      "definitions": {
+        "corp": {
+          "enabled": true,
+          "default": false,
+          "rules": [
+            {
+              "id": "r1",
+              "conditions": [
+                {
+                  "attr": "email",
+                  "op": "contains",
+                  "value": "@corp.com"
+                }
+              ],
+              "value": true
+            }
+          ]
+        }
+      },
+      "contexts": [
+        {
+          "email": "alice@corp.com"
+        },
+        {
+          "email": "bob@other.org"
+        }
+      ],
+      "fallback": false
+    },
+    "expected": {
+      "evaluations": [
+        {
+          "context_index": 0,
+          "flag": "corp",
+          "value": true,
+          "matched_rule": "r1"
+        },
+        {
+          "context_index": 1,
+          "flag": "corp",
+          "value": false,
+          "matched_rule": null
+        }
+      ],
+      "audit": [
+        {
+          "context_index": 0,
+          "flag": "corp",
+          "value": true,
+          "matched_rule": "r1",
+          "context_hash": "92a490c156a834c91350b955449caf517ce533cb9f785d6bf72d1bf80746da64"
+        },
+        {
+          "context_index": 1,
+          "flag": "corp",
+          "value": false,
+          "matched_rule": null,
+          "context_hash": "cec24aecfe2b88f41a43662915d56b2ee88514034bb0a45fa79becee440180af"
+        }
+      ]
+    },
+    "note": "Check output order and the semantics of the returned fields.",
+    "checks": [
+      {
+        "name": "flags",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        },
+        "id": "flags[FR-05]"
+      }
+    ]
+  },
+  {
+    "name": "date_range_inclusion",
+    "input": {
+      "definitions": {
+        "seasonal": {
+          "enabled": true,
+          "default": false,
+          "rules": [
+            {
+              "id": "r1",
+              "conditions": [
+                {
+                  "attr": "joined",
+                  "op": "in_date_range",
+                  "value": [
+                    "2026-01-01",
+                    "2026-12-31"
+                  ]
+                }
+              ],
+              "value": true
+            }
+          ]
+        }
+      },
+      "contexts": [
+        {
+          "joined": "2026-06-15"
+        },
+        {
+          "joined": "2025-12-31"
+        }
+      ],
+      "fallback": false
+    },
+    "expected": {
+      "evaluations": [
+        {
+          "context_index": 0,
+          "flag": "seasonal",
+          "value": true,
+          "matched_rule": "r1"
+        },
+        {
+          "context_index": 1,
+          "flag": "seasonal",
+          "value": false,
+          "matched_rule": null
+        }
+      ],
+      "audit": [
+        {
+          "context_index": 0,
+          "flag": "seasonal",
+          "value": true,
+          "matched_rule": "r1",
+          "context_hash": "11d726f0bd38b009e9f7e4da9d13b30e4348cff50aa4732b8d66c2dfd03f8ecd"
+        },
+        {
+          "context_index": 1,
+          "flag": "seasonal",
+          "value": false,
+          "matched_rule": null,
+          "context_hash": "de62d3a2e5e336ce8046625a1da661cb6553964ff2166d3807b857556b57cfe5"
+        }
+      ]
+    },
+    "note": "Check output order and the semantics of the returned fields.",
+    "checks": [
+      {
+        "name": "flags",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        },
+        "id": "flags[FR-05]"
+      }
+    ]
+  },
+  {
+    "name": "rollout_percentage_zero",
+    "input": {
+      "definitions": {
+        "f": {
+          "enabled": true,
+          "default": false,
+          "rules": [
+            {
+              "id": "r1",
+              "conditions": [],
+              "value": true,
+              "rollout_percentage": 0
+            }
+          ]
+        }
+      },
+      "contexts": [
+        {
+          "user_id": 1
+        },
+        {
+          "user_id": 2
+        }
+      ],
+      "fallback": false
+    },
+    "expected": {
+      "evaluations": [
+        {
+          "context_index": 0,
+          "flag": "f",
+          "value": false,
+          "matched_rule": null
+        },
+        {
+          "context_index": 1,
+          "flag": "f",
+          "value": false,
+          "matched_rule": null
+        }
+      ],
+      "audit": [
+        {
+          "context_index": 0,
+          "flag": "f",
+          "value": false,
+          "matched_rule": null,
+          "context_hash": "b545f7930bcd74b06e0db18e1df27c9abdce54b57e8d5a8b59bb2ab3d2322cf6"
+        },
+        {
+          "context_index": 1,
+          "flag": "f",
+          "value": false,
+          "matched_rule": null,
+          "context_hash": "81663f765fd56dd37dce3b1f19d0b2b1dd5b809d9f1141fe8c047058e11a6d6d"
+        }
+      ]
+    },
+    "note": "Check output order and the semantics of the returned fields.",
+    "checks": [
+      {
+        "name": "flags",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        },
+        "id": "flags[FR-07]"
+      }
+    ]
+  },
+  {
+    "name": "rollout_percentage_hundred",
+    "input": {
+      "definitions": {
+        "f": {
+          "enabled": true,
+          "default": false,
+          "rules": [
+            {
+              "id": "r1",
+              "conditions": [],
+              "value": true,
+              "rollout_percentage": 100
+            }
+          ]
+        }
+      },
+      "contexts": [
+        {
+          "user_id": 7
+        },
+        {
+          "user_id": 8
+        }
+      ],
+      "fallback": false
+    },
+    "expected": {
+      "evaluations": [
+        {
+          "context_index": 0,
+          "flag": "f",
+          "value": true,
+          "matched_rule": "r1"
+        },
+        {
+          "context_index": 1,
+          "flag": "f",
+          "value": true,
+          "matched_rule": "r1"
+        }
+      ],
+      "audit": [
+        {
+          "context_index": 0,
+          "flag": "f",
+          "value": true,
+          "matched_rule": "r1",
+          "context_hash": "2820d74979efad7d71d9e6fb6c5d53c7f5c8eeed822a63f19a6b01081d2d6837"
+        },
+        {
+          "context_index": 1,
+          "flag": "f",
+          "value": true,
+          "matched_rule": "r1",
+          "context_hash": "cde457fc91c0717d62fb097af49a03d47aad3f89f22500c0f572c5107f2dd582"
+        }
+      ]
+    },
+    "note": "Check output order and the semantics of the returned fields.",
+    "checks": [
+      {
+        "name": "flags",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        },
+        "id": "flags[FR-07]"
+      }
+    ]
+  },
+  {
+    "name": "empty_definitions_with_contexts",
+    "input": {
+      "definitions": {},
+      "contexts": [
+        {
+          "user_id": 1
+        },
+        {
+          "user_id": 2
+        }
+      ],
+      "fallback": false
+    },
+    "expected": {
+      "evaluations": [],
+      "audit": []
+    },
+    "note": "Check output order and the semantics of the returned fields.",
+    "checks": [
+      {
+        "name": "flags",
+        "requirements": [],
+        "args": {}
+      }
+    ]
+  },
+  {
+    "name": "missing_context_attribute_no_match",
+    "input": {
+      "definitions": {
+        "f": {
+          "enabled": true,
+          "default": true,
+          "rules": [
+            {
+              "id": "r1",
+              "conditions": [
+                {
+                  "attr": "plan",
+                  "op": "eq",
+                  "value": "gold"
+                }
+              ],
+              "value": false
+            }
+          ]
+        }
+      },
+      "contexts": [
+        {
+          "user_id": 3
+        }
+      ],
+      "fallback": false
+    },
+    "expected": {
+      "evaluations": [
+        {
+          "context_index": 0,
+          "flag": "f",
+          "value": true,
+          "matched_rule": null
+        }
+      ],
+      "audit": [
+        {
+          "context_index": 0,
+          "flag": "f",
+          "value": true,
+          "matched_rule": null,
+          "context_hash": "2a92fa307149c5fb46fbad7b37a5fb0efd97e67c0a946d714391c8c19146dd4e"
+        }
+      ]
+    },
+    "note": "Check output order and the semantics of the returned fields.",
+    "checks": [
+      {
+        "name": "flags",
+        "requirements": [],
+        "args": {}
+      }
+    ]
+  },
+  {
+    "name": "null_context_attribute_equality",
+    "input": {
+      "definitions": {
+        "f": {
+          "enabled": true,
+          "default": false,
+          "rules": [
+            {
+              "id": "r1",
+              "conditions": [
+                {
+                  "attr": "trial",
+                  "op": "eq",
+                  "value": null
+                }
+              ],
+              "value": true
+            }
+          ]
+        }
+      },
+      "contexts": [
+        {
+          "trial": null
+        }
+      ],
+      "fallback": false
+    },
+    "expected": {
+      "evaluations": [
+        {
+          "context_index": 0,
+          "flag": "f",
+          "value": true,
+          "matched_rule": "r1"
+        }
+      ],
+      "audit": [
+        {
+          "context_index": 0,
+          "flag": "f",
+          "value": true,
+          "matched_rule": "r1",
+          "context_hash": "46231557656647cd4d8590409d0e9d077e5ea6de065d6fe71f3e67ed056c3b97"
+        }
+      ]
+    },
+    "note": "Check output order and the semantics of the returned fields.",
+    "checks": [
+      {
+        "name": "flags",
+        "requirements": [],
+        "args": {}
+      }
+    ]
+  },
+  {
+    "name": "negative_numeric_comparisons",
+    "input": {
+      "definitions": {
+        "f": {
+          "enabled": true,
+          "default": true,
+          "rules": [
+            {
+              "id": "r1",
+              "conditions": [
+                {
+                  "attr": "balance",
+                  "op": "lt",
+                  "value": 0
+                }
+              ],
+              "value": false
+            }
+          ]
+        }
+      },
+      "contexts": [
+        {
+          "balance": -5
+        },
+        {
+          "balance": 0
+        }
+      ],
+      "fallback": false
+    },
+    "expected": {
+      "evaluations": [
+        {
+          "context_index": 0,
+          "flag": "f",
+          "value": false,
+          "matched_rule": "r1"
+        },
+        {
+          "context_index": 1,
+          "flag": "f",
+          "value": true,
+          "matched_rule": null
+        }
+      ],
+      "audit": [
+        {
+          "context_index": 0,
+          "flag": "f",
+          "value": false,
+          "matched_rule": "r1",
+          "context_hash": "5ceb406e15e8cf1463d52f36bad023434c9608e1013652c557316c8b71c6e809"
+        },
+        {
+          "context_index": 1,
+          "flag": "f",
+          "value": true,
+          "matched_rule": null,
+          "context_hash": "039a9a7d9e915b364d966acc294f5d2af04daec0cc4e65ddec574d209cd17b26"
+        }
+      ]
+    },
+    "note": "Check output order and the semantics of the returned fields.",
+    "checks": [
+      {
+        "name": "flags",
+        "requirements": [],
+        "args": {}
+      }
+    ]
+  },
+  {
+    "name": "err_duplicate_yaml_flag_names",
+    "input": {
+      "definitions": "dup: {enabled: true, default: false}\ndup: {enabled: false, default: true}\n",
+      "contexts": [
+        {
+          "user_id": 1
+        }
+      ],
+      "fallback": false
+    },
+    "expect_error": true,
+    "note": "FR-10: duplicate outer YAML mapping names are rejected before parsing loses them."
+  },
+  {
+    "name": "err_negative_percentage",
+    "input": {
+      "definitions": {
+        "f": {
+          "enabled": true,
+          "default": false,
+          "rules": [
+            {
+              "id": "r1",
+              "conditions": [],
+              "value": true,
+              "rollout_percentage": -1
+            }
+          ]
+        }
+      },
+      "contexts": [
+        {
+          "user_id": 1
+        }
+      ],
+      "fallback": false
+    },
+    "expect_error": true,
+    "note": "Error handling 'invalid percentage values': negative rollout percentages are rejected with ValueError."
+  },
+  {
+    "name": "err_malformed_yaml_variant",
+    "input": {
+      "definitions": "\tbad: yaml: [\n",
+      "contexts": [],
+      "fallback": false
+    },
+    "expect_error": true,
+    "note": "Error handling 'malformed YAML string': a YAML string with invalid indentation/flow syntax raises ValueError."
+  }
+]

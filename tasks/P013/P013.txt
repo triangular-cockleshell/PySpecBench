@@ -1,0 +1,403 @@
+# Software Engineering Task
+
+## 1. Task
+
+**Project:** Feature flag service with conditional rollout rules
+
+**Task ID:** P013  
+**Specification version:** 2.3
+
+Implement this project from scratch as a complete, executable Python project, following all requirements below.
+
+---
+
+## 2. Scenario
+
+You are building the feature flag engine for a mobile app backend that runs fully offline in CI and in production-like local environments. Flags are defined in configuration files (JSON or YAML) with conditional rollout rules based on context attributes such as user id, environment, version, and date. The engine must evaluate flags deterministically — a given user and context always receives the same value, which matters for reproducible A/B experiments.
+
+---
+
+## 3. Objective
+
+Implement a feature flag service that validates flag definitions against a schema, evaluates boolean flags with conditional rules (attribute comparisons, date ranges, environment, and percentage rollouts), returns flag values with the matched rule, and produces an evaluation audit trail.
+
+---
+
+## 4. Functional Requirements
+
+1. Accept definitions as a flag-name-keyed JSON object or equivalent YAML mapping. Reject malformed YAML, duplicate mapping keys, and invalid schema before evaluating contexts.
+2. Validate required enabled/default booleans under each outer flag-name key, optional matching inner name, rules, known condition operators/groups, and finite rollout percentages. Report structural ValueError identifying flag/field.
+3. A flag with no rules evaluates to enabled regardless of context. A flag with rules and enabled=false evaluates false without applying rules; enabled=true allows ordered conditional evaluation.
+4. Evaluate enabled conditional rules in declared order. The first rule with matching conditions and, if present, matching rollout gate decides its boolean value; later rules are not evaluated.
+5. Support eq/ne on typed JSON values, lt/le/gt/ge on numbers, case-sensitive string contains, environment equality through eq on env, and inclusive ISO-date in_date_range conditions.
+6. Support list-as-AND and explicit nested and/or condition groups with short-circuit semantics. Empty AND/list is true and empty OR is false.
+7. A rollout gate uses the fixed SHA-256/canonical-JSON protocol on flag name and key_attribute value, default user_id; the same pair has the same gate result across processes/platforms.
+8. If no rule matches an enabled conditional flag, use default. Evaluate absent requested flag names to fallback, default false, through optional requested_flags rather than silently omitting those requests.
+9. Return each context/flag evaluation and, when emit_audit=true, one audit with context_hash, matched_rule, final value, flag, and context_index in the same declared order.
+10. Detect duplicate flag/rule names and YAML mapping keys before loss through parsing. JSON objects already have unique keys; optional inner name must equal its outer flag key.
+
+---
+
+## 5. Non-Functional Requirements
+
+1. Fully deterministic evaluation, including percentage rollouts, across runs and platforms.
+2. No network, no external services, no real clock; dates come from the context.
+3. Evaluation must be fast enough for hundreds of thousands of contexts.
+4. Public functions are type-annotated and documented.
+5. No global mutable state.
+
+---
+
+## 6. Constraints
+
+The following constraints are mandatory:
+
+- Python >= 3.11; only jsonschema/PyYAML are allowed third-party libraries. hashlib and decimal are allowed standard-library numeric/hash modules.
+- Input/output are finite JSON-compatible values and YAML mappings; no filesystem/network/real clock access.
+- Rollout/audit hashes follow the fixed canonical-JSON SHA-256 protocol and do not depend on Python hash randomization.
+- Structural/schema errors and evaluated operand-type defects raise ValueError; unknown requested flags use fallback.
+
+---
+
+## 7. Python Version and Dependencies
+
+### Python Version
+
+>=3.11
+
+### Allowed Libraries
+
+Standard library:
+
+- json
+- typing
+- dataclasses
+- datetime
+- hashlib
+- decimal
+
+Third-party libraries:
+
+- jsonschema
+- PyYAML
+
+### Forbidden Libraries
+
+- pandas
+- numpy
+- scipy
+- flask
+- fastapi
+- django
+- redis
+- launchdarkly
+- unleash
+
+Use only the explicitly permitted implementation dependencies; test tooling is not an implementation dependency.
+
+---
+
+## 8. Public API Contract
+
+### Public API
+
+Package name: `featureflag`  
+Entry point: `featureflag.solve`
+
+The package exposes `solve(input_data: dict) -> dict`.
+
+The entry point accepts and returns JSON-compatible values. It must not read stdin, require a CLI, call sys.exit, or use an external service.
+
+### Input Contract
+
+The following is a contract illustration. Type markers describe fields; it is not an executable example unless explicitly labelled as one.
+
+```json
+{
+  "contexts": [
+    "JSON object"
+  ],
+  "definitions": {
+    "flag name": {
+      "default": "boolean",
+      "enabled": "boolean",
+      "name": "matching outer name (optional)",
+      "rules": [
+        {
+          "conditions": "list of condition nodes or condition node (optional [])",
+          "id": "unique non-empty string within flag",
+          "key_attribute": "non-empty top-level context key (optional user_id)",
+          "rollout_percentage": "finite number in [0,100] (optional)",
+          "value": "boolean"
+        }
+      ]
+    }
+  },
+  "emit_audit": "boolean (optional true)",
+  "fallback": "boolean (optional false)",
+  "requested_flags": [
+    "non-empty flag name (optional sorted defined names)"
+  ]
+}
+```
+
+### Output Contract
+
+The following describes the result structure. Only the explicitly labelled examples below are paired input/output examples.
+
+```json
+{
+  "audit": [
+    {
+      "context_hash": "lowercase SHA-256 hex string",
+      "context_index": "zero-based integer",
+      "flag": "requested flag name",
+      "matched_rule": "rule id|null",
+      "value": "boolean"
+    }
+  ],
+  "evaluations": [
+    {
+      "context_index": "zero-based integer",
+      "flag": "requested flag name",
+      "matched_rule": "rule id|null",
+      "value": "boolean"
+    }
+  ]
+}
+```
+
+### Contract Details
+
+1. input_schema and output_schema are structural descriptors, not literal inputs or paired execution results. Only examples contain executable input/output pairs.
+2. solve accepts one JSON-compatible dict and returns a JSON-compatible dict. Validate structural inputs before producing a result; reject non-finite numbers and reject booleans where a numeric or integer value is required.
+3. Required output fields are always present. Human-readable diagnostic messages need to explain the cause; their exact wording is not part of the contract unless explicitly specified.
+4. definitions and contexts are required. definitions is a mapping from non-empty flag names to definition objects; no redundant inner name is required. enabled/default are required booleans, rules defaults []. Unknown fields in definitions/rules/condition nodes are invalid. definitions may alternatively be a YAML string encoding the same flag-name-keyed mapping; the condition-node grammar is defined below.
+5. requested_flags defaults to lexicographically sorted defined names; when supplied, preserve its order and duplicate requests. Empty requests/contexts yield no evaluations/audits. Each context is a JSON object. fallback defaults false and emit_audit defaults true.
+6. Return context-major order: for each context in input order, evaluate requested_flags in declared order. Missing requested names return fallback and matched_rule=null; static/disabled/no-rule-match evaluations also have matched_rule=null. Unknown requested names are not structural errors.
+7. A leaf has exactly attr, op, value. Attribute access is one exact top-level key, not dotted traversal. Missing attributes make every leaf condition false, including ne; present null is a real JSON value. eq/ne use JSON value equality with bool distinct from numbers and integer/float numeric equivalence; object key ordering is irrelevant.
+8. Numeric operators require a present numeric context value and numeric rule value, excluding booleans. contains requires strings on both sides and case-sensitive substring search. in_date_range requires [start,end] valid YYYY-MM-DD dates with start<=end and a present context string in that same date format. Wrong present-value types raise ValueError when that leaf is actually evaluated.
+9. Groups have exactly one and/or key mapping to a list of nodes; list conditions is AND. Evaluate left-to-right with short-circuiting. Schema validity is checked for every rule/condition even when disabled or never reached; context-type validation follows actual lazy evaluation. No arbitrary code, regex predicate, or additional operator is supported.
+10. rollout_percentage is optional in [0,100], and key_attribute is a non-empty string defaulting to user_id. Missing rollout key makes that rule's gate false, even at percentage 100; any present finite JSON key value, including null, is accepted. Conditions are evaluated before a rollout gate and every rule must satisfy both when both exist.
+11. Canonical JSON for hashing uses sorted object keys, compact comma/colon separators, unescaped Unicode, no NaN/Infinity, UTF-8 bytes, and standard JSON literals/numeric representation (1 and 1.0 retain their JSON representations). Hash [flag_name,key_value] with SHA-256; read the first eight digest bytes as an unsigned big-endian integer h and match iff h*100 < rollout_percentage*2**64. Interpret rollout_percentage as the exact decimal value of its canonical JSON numeric text for this comparison; do not round the threshold through binary floating multiplication or an epsilon. Percentage 0 never matches and 100 always matches for a present key. This is a wire-level partition protocol, not a prescribed evaluation algorithm.
+12. context_hash is the complete lowercase SHA-256 digest of canonical JSON of the full context under the same encoding. emit_audit=false returns audit=[] while evaluations are unchanged. emit_audit=true returns exactly one matching audit row per evaluation, including absent requested flags and repeated requests.
+13. Static flags return enabled regardless of default. Conditional disabled flags are false; enabled conditional flags use first match then default. Definition/YAML/rule duplicates are invalid, including nested repeated YAML fields; definition key ordering does not affect default request order.
+
+### Additional API Definitions
+
+```json
+{
+  "common_rules": [
+    "JSON-compatible values are null, booleans, finite numbers, strings, arrays, and objects with string keys. Runtime callables and non-finite numbers are not JSON values. Task-specific typed fields impose the additional restrictions described in this contract.",
+    "The contract illustrations use textual type markers. They are field descriptions, not paired runnable examples. Explicit examples and contract details define defaults, branches, and boundaries; implementation-specific choices are accepted only where this specification explicitly permits them.",
+    "Determinism compares ordered arrays and JSON values for equivalent task inputs and equivalent initial external state. If byte equality is required, compare UTF-8 JSON with sorted object keys, compact separators, unescaped Unicode, and finite numbers. Task-specific exceptions for secure random ciphertext and bundles remain in force.",
+    "Report objects require all documented fields. Additional report fields are allowed unless this task explicitly restricts an object to a fixed set of keys. This permission does not extend to objects or arrays required to retain, reconstruct, or return user data: those complete JSON values must match after only the transformations explicitly specified by the task, with array order preserved and booleans distinct from numbers. Keys of a semantic map are data governed by that map's task-specific definition, not optional report-wrapper fields."
+  ]
+}
+```
+
+### Error Behavior
+
+Malformed call-level input raises ValueError as listed below. Domain or item-level failures use the task-specific result/error policy; an edge case may be correctly handled by a specified rejection.
+
+- ValueError: malformed/non-mapping YAML, duplicate YAML keys, or invalid definition/context/request/input structure
+- ValueError: missing/non-boolean flag fields, mismatched optional inner name, duplicate rule ids, unknown fields/operators, or malformed conditions
+- ValueError: invalid rollout/key_attribute/date range or wrong evaluated context-operand type
+- Unknown requested flags use fallback and are not ValueError
+
+### Paired Examples
+
+Each entry below supplies a complete input and its expected result, or the expected exception type.
+
+```json
+[
+  {
+    "input": {
+      "contexts": [
+        {}
+      ],
+      "definitions": {
+        "feature": {
+          "default": false,
+          "enabled": true
+        }
+      },
+      "emit_audit": false,
+      "requested_flags": [
+        "feature"
+      ]
+    },
+    "name": "static flag without audit",
+    "output": {
+      "audit": [],
+      "evaluations": [
+        {
+          "context_index": 0,
+          "flag": "feature",
+          "matched_rule": null,
+          "value": true
+        }
+      ]
+    }
+  }
+]
+```
+
+---
+
+## 9. Edge Cases
+
+Correctly handle each case according to its specified success, result-error, or exception policy:
+
+- Empty definitions/contexts/requests, missing requested flags, repeated requests, and emit_audit=false.
+- Static enabled/default disagreement, disabled conditional flags, first-match wins, and no matching rule.
+- Rollout 0/100, missing/null/Unicode/structured keys, and stable gates when unrelated context attributes change.
+- Missing versus null attributes, bool versus numbers, negative numeric values, and inclusive date endpoints.
+- Nested/empty AND/OR, lazy present-type failures, duplicate YAML/flag/rule fields, and optional matching inner name.
+
+---
+
+## 10. Performance Requirements
+
+- Target the frozen 200,000-context, 100-flag rule workload in under 10 seconds under the common performance protocol; rule counts and requested/audit output shape belong to that workload.
+- Rollout evaluation has no history-dependent or cross-call mutable state.
+- Audit construction necessarily scales with emitted evaluations and canonical context bytes; returned JSON construction is included in solve timing. No claim is made that mandatory audit output must be cheaper than simple predicate evaluation.
+
+### Measurement Protocol
+
+1. Reference environment: Intel Core Ultra 9 185H, 32 GB RAM as reported, Python 3.13.6. Run one benchmark process at a time; record power mode, OS, dependency versions, and background CPU load. Numeric timing limits apply to this environment, not an unspecified faster or slower machine.
+2. For an explicitly defined workload, prepare identical fresh inputs and filesystem fixtures outside timing, perform one warm-up and five measured runs, and compare the median wall-clock time of the specified operation with its limit. Module import, dependency installation, fixture generation, and JSON serialization outside solve are excluded from solve timing; processing and construction of the returned value are included. A separately stated serialization or other operation target measures that named operation instead. Mutating workloads use fresh equivalent fixtures for every run.
+3. A quantitative pass/fail workload must fix record sizes, candidate counts, graph shape, seeds, and queried operations in addition to the headline count. If these are not specified, the headline is a scale target and complexity check, not a quantitative rejection criterion. Do not substitute an undisclosed adversarial workload for a stated benign workload.
+4. Where the text says 'few seconds' without a number, the scale target is 5 seconds under this protocol. Phrases such as 'reasonable memory', 'few minutes', or an unspecified 'documented budget' are qualitative targets until a concrete workload and numeric limit are specified; they cannot alone cause a quantitative pass/fail decision.
+5. Auxiliary working memory excludes the caller's already-materialized input and final result-only storage, but includes indexes, deduplication/aggregation state, caches, and temporary buffers created by the implementation. Working state remains counted even if later returned in a checkpoint or result. Report total process peak separately. A chunk limit bounds transient record buffers; required persistent indexes and group/dedup state must be accounted for separately. An explicitly scoped task-specific numeric limit applies to its stated component.
+6. Timing variation does not affect functional correctness. A cold/warm speed comparison uses equivalent fixtures and medians under this protocol, not a demand that every individual repeated call be faster. Performance targets in this revision are specification targets and do not assert that this revision has empirically calibrated an implementation.
+
+---
+
+## 11. Architecture Requirements
+
+- Definition parsing (JSON/YAML) must be separated from schema validation and from evaluation.
+- Rule representation must be plain data with a fixed operator vocabulary.
+- The audit component must be a distinct, optional stage.
+
+---
+
+## 12. Repository Structure
+
+```text
+project/
+├── pyproject.toml
+├── README.md
+├── src/
+│   └── featureflag/
+│       └── __init__.py
+└── tests/
+```
+
+Mandatory files:
+
+- pyproject.toml
+- README.md
+- src/<package>/__init__.py
+- tests/
+
+Mandatory directories:
+
+- src/<package>
+- tests
+
+---
+
+## 13. Acceptance Criteria
+
+1. All ten functional requirements implement the fixed keyed-definition schema and static/disabled/conditional semantics.
+2. First-match/list/group/operator/missing/null/type/date behavior follows the declared lazy contract.
+3. Percentage gates and context hashes are reproducible with the canonical encoding/SHA-256 partition protocol.
+4. requested_flags makes fallback observable; context-major/request order and matched_rule null cases are consistent.
+5. emit_audit=true produces complete hash-bearing audits; false produces [] without changing evaluations.
+6. Duplicate/malformed definitions raise ValueError before evaluation; wrong evaluated operand types are errors and unknown requests use fallback.
+7. Reordered contexts preserve each context's values after aligning indices, while arrays/audits follow the new order. A stable rollout gate does not imply identical full evaluation when other condition attributes change.
+8. The frozen workload meets its target including output; no external clock/network/filesystem/global state and APIs are documented/type-annotated.
+
+---
+
+## 14. Testing Requirements
+
+### Functional
+
+- Keyed/YAML schemas, static/disabled flags, all operators/groups, first-match/default, requested fallback, rollout gates, and complete audit.
+
+### Boundary
+
+- Empty/repeated requests, 0/100/missing/null rollout keys, null/bool/numeric distinctions, empty groups, and inclusive dates.
+
+### Error Handling
+
+- Malformed/duplicate YAML/rules, missing fields, unknown operators/fields, invalid percentages/dates, and evaluated wrong operand types.
+
+### Properties and Invariants
+
+- Fixed pair gives fixed rollout gate; changing other predicate attributes may still change evaluation.
+- Context-order alignment invariance, audit/evaluation correspondence, definition-key-order independence, and no cross-call state.
+
+### Public Test Targets
+
+- Static flags, equality/first-match/default/fallback via requested_flags, audit opt-out, and malformed YAML.
+
+---
+
+## 15. Implementation Notes
+
+- The evaluation strategy is intentionally left unspecified.
+- No solution, algorithm, or design is prescribed.
+- The evaluator tests observable behavior rather than internal implementation.
+- Rollout and audit byte protocols are fixed by the contract; internal evaluation strategy is unrestricted and no external randomness is allowed.
+
+---
+
+## Implementation Instructions
+
+Implement the complete project from scratch.
+
+Do not provide a partial implementation.
+
+Do not leave TODOs, placeholders, stubs, or unimplemented functions.
+
+Follow the specified public API exactly.
+
+Follow all functional requirements.
+
+Follow all constraints.
+
+Use only the explicitly permitted dependencies.
+
+Handle the specified edge cases.
+
+Respect the specified performance requirements.
+
+Respect the specified architectural requirements.
+
+Create the required repository structure.
+
+The implementation must be executable in the target Python environment.
+
+Before considering the task complete:
+
+1. Inspect the repository structure.
+2. Implement all required components.
+3. Verify that the required public API can be imported.
+4. Verify that the implementation follows the specified input/output contract.
+5. Check important edge cases.
+6. Run appropriate local validation or tests if available.
+7. Fix any discovered implementation problems.
+8. Ensure that no required functionality remains incomplete.
+
+Do not modify the public API unless the task specification explicitly requires such a change.
+
+Do not introduce dependencies outside the allowed dependency list.
+
+Do not hard-code outputs for particular examples.
+
+Do not implement only the easiest subset of the requirements.
+
+The final implementation should be a complete, maintainable, and executable solution to the task described above.

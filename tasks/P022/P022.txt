@@ -1,0 +1,369 @@
+# Software Engineering Task
+
+## 1. Task
+
+**Project:** JSON schema validator implemented from scratch
+
+**Task ID:** P022  
+**Specification version:** 2.3
+
+Implement this project from scratch as a complete, executable Python project, following all requirements below.
+
+---
+
+## 2. Scenario
+
+A platform team ingests JSON payloads from many internal producers and must validate them against published contract schemas before storing them. Because the environment is air-gapped and the team wants full control over error semantics, they cannot use an existing schema-validation library: the validator must be implemented within the project. Validators must report precise, deterministic errors (keyword and JSON pointer), support collecting multiple errors, and validate a fixed, documented subset of JSON Schema keywords.
+
+---
+
+## 3. Objective
+
+Build a from-scratch JSON schema validator supporting a documented keyword subset, with schema meta-validation, deterministic all-errors or first-error reporting, JSON-pointer error paths, and a strict, JSON-in/JSON-out interface.
+
+---
+
+## 4. Functional Requirements
+
+1. Meta-validate every schema node before any instance: schemas are objects or booleans; reject unsupported keywords, malformed keyword values and patterns outside the declared v2 support scope with ValueError naming the keyword/path. Logically contradictory but well-formed bounds are valid schemas that may accept no instances.
+2. Support the 'type' keyword with values object, array, string, number, integer, boolean, null, and a list of types (any-of-types).
+3. Support object keywords: properties, required, additionalProperties (boolean or schema), minProperties, maxProperties.
+4. Support array keywords: items (single schema), minItems, maxItems, uniqueItems.
+5. Support minLength,maxLength (Unicode code-point counts) and pattern (unanchored search unless anchors are present) within the explicit v2 regular-expression scope in contract_details. Outside-scope or malformed patterns are schema errors, not instance-validation failures.
+6. Support finite numeric minimum,maximum,exclusiveMinimum,exclusiveMaximum and positive multipleOf. Exclusive bounds are numeric thresholds, not draft-4 boolean flags. multipleOf uses exact decimal values of finite JSON numbers, without an arbitrary floating tolerance.
+7. enum and const use deep JSON equality: object key order is irrelevant, array order matters, numeric 1 and 1.0 are equal, and booleans are unequal to numbers. enum must be a nonempty list with no deep-equal duplicate members; const may be any JSON value.
+8. anyOf and oneOf are nonempty schema lists. Emit one error at the combinator node if anyOf matches zero alternatives or oneOf matches other than exactly one; do not append failing alternative diagnostics as independent top-level violations.
+9. Errors include JSON Pointer path (root is ''), failed keyword and deterministic descriptive message. Sort paths hierarchically by object keys in Unicode lexicographic order and array indices numerically, parent before descendants; ties at a path use the fixed keyword order in contract_details. Escape '~' as '~0' and '/' as '~1'.
+10. mode defaults to all_errors. all_errors returns every applicable error under the stated aggregation rules; first_error returns the first error in that same canonical ordering. Each result has valid=true exactly when its errors list is empty.
+
+---
+
+## 5. Non-Functional Requirements
+
+1. Fully deterministic error ordering and messages.
+2. No third-party validation library; the validator is implemented within the project.
+3. JSON-in/JSON-out interface; errors from validation are returned as data, while malformed schemas or invalid input structure raise ValueError.
+4. Validation of one instance must not mutate the schema or any shared state.
+
+---
+
+## 6. Constraints
+
+The following constraints are mandatory:
+
+- The task uses a fixed v2 dialect: supported keywords follow draft-7 semantics, except integer explicitly requires an int JSON representation (1.0 is not integer); booleans never satisfy number/integer. Numeric enum/const/uniqueItems equality still identifies 1 and 1.0.
+- Only the listed validation keywords are accepted; refs, format, conditionals, annotations, tuple items and other keywords are unsupported and raise ValueError.
+- Patterns use the declared bounded regular-language subset and must avoid catastrophic matching; excluded regular expressions are outside v2 scope, not necessarily unsafe.
+- Schema and instance container nesting has maximum depth 64 (root container depth 1); a deeper input raises ValueError before any instance result. Finite JSON values and string object keys are required throughout.
+
+---
+
+## 7. Python Version and Dependencies
+
+### Python Version
+
+>=3.11
+
+### Allowed Libraries
+
+Standard library:
+
+- json
+- re
+- math
+- collections
+- decimal
+- fractions
+
+Third-party libraries:
+
+None.
+
+### Forbidden Libraries
+
+- jsonschema
+- pydantic
+- fastjsonschema
+- jschon
+
+Use only the explicitly permitted implementation dependencies; test tooling is not an implementation dependency.
+
+---
+
+## 8. Public API Contract
+
+### Public API
+
+Package name: `schema_checker`  
+Entry point: `schema_checker.solve`
+
+The package exposes `solve(input_data: dict) -> dict`.
+
+The entry point accepts and returns JSON-compatible values. It must not read stdin, require a CLI, call sys.exit, or use an external service.
+
+### Input Contract
+
+The following is a contract illustration. Type markers describe fields; it is not an executable example unless explicitly labelled as one.
+
+```json
+{
+  "instances": [
+    "any supported JSON value"
+  ],
+  "mode": "first_error|all_errors (default all_errors)",
+  "schema": "supported schema object|bool"
+}
+```
+
+### Output Contract
+
+The following describes the result structure. Only the explicitly labelled examples below are paired input/output examples.
+
+```json
+{
+  "results": [
+    {
+      "errors": [
+        {
+          "keyword": "supported keyword string",
+          "message": "descriptive string",
+          "path": "JSON Pointer string"
+        }
+      ],
+      "valid": "bool (true iff errors is empty)"
+    }
+  ]
+}
+```
+
+### Contract Details
+
+1. type is a supported type string or a nonempty unique list of them. properties is a string-keyed schema map; required is a unique string list (possibly empty); additionalProperties is a schema or bool, default true. items is one schema. uniqueItems is bool, default false. Length/item/property counts are non-negative integers; bool is not an integer keyword value.
+2. Keywords apply only to their instance type; a type mismatch does not prevent independent enum/const/combinator errors, but object/array/string/numeric keywords are ignored on other types. Missing required properties each create one required error at the missing property's pointer; extra properties create one additionalProperties error at each extra-property pointer.
+3. For false schemas, emit keyword='falseSchema' at that node; true schemas emit none. Duplicate uniqueItems values create one uniqueItems error at the array path. Any applicable length/count/bound error creates one record; errors in additionalProperties/items/property schemas use the child pointer.
+4. Canonical keyword order is falseSchema,type,enum,const,required,additionalProperties,minProperties,maxProperties,minItems,maxItems,uniqueItems,minLength,maxLength,pattern,minimum,maximum,exclusiveMinimum,exclusiveMaximum,multipleOf,anyOf,oneOf. Messages are deterministic within an implementation; exact English prose is not a cross-implementation oracle.
+5. Supported pattern syntax is literals, escaped metacharacters and \d/\D/\w/\W/\s/\S classes, character classes/ranges/negation, dot, anchors ^/$, unquantified capture/noncapture groups and alternation. Quantifiers ?,*,+,{m},{m,},{m,n} may apply only to a single literal/class/dot atom, never a group or another quantifier. Backreferences, look-around, conditionals, inline flags and lazy/possessive quantifiers are unsupported. Patterns contain at most 256 Unicode code points; finite quantifier bounds are at most 10000; strings evaluated by pattern contain at most 1048576 code points.
+6. Pattern behavior otherwise uses Python Unicode regular-expression search semantics with no flags. Supported-pattern matching must avoid pathological growth; no particular matching algorithm is prescribed. A string longer than the pattern limit raises ValueError before results if an applicable schema pattern would inspect it, including alternatives.
+7. Deep equality and uniqueItems must handle nested values; numeric multipleOf is based on exact finite decimal input values. Schema/instance inputs cannot be mutated. Results preserve instance input order; instances=[] returns results=[].
+8. Exact decimal multipleOf applies to every finite JSON numeric magnitude allowed by the contract, including large integers and very small/large scientific-notation floats. Arithmetic context precision must not truncate values, produce a rounding tolerance, or turn a valid numeric instance into an evaluator/runtime error.
+
+### Additional API Definitions
+
+```json
+{
+  "common_rules": [
+    "JSON-compatible values are null, booleans, finite numbers, strings, arrays, and objects with string keys. Runtime callables and non-finite numbers are not JSON values. Task-specific typed fields impose the additional restrictions described in this contract.",
+    "The contract illustrations use textual type markers. They are field descriptions, not paired runnable examples. Explicit examples and contract details define defaults, branches, and boundaries; implementation-specific choices are accepted only where this specification explicitly permits them.",
+    "Determinism compares ordered arrays and JSON values for equivalent task inputs and equivalent initial external state. If byte equality is required, compare UTF-8 JSON with sorted object keys, compact separators, unescaped Unicode, and finite numbers. Task-specific exceptions for secure random ciphertext and bundles remain in force.",
+    "Report objects require all documented fields. Additional report fields are allowed unless this task explicitly restricts an object to a fixed set of keys. This permission does not extend to objects or arrays required to retain, reconstruct, or return user data: those complete JSON values must match after only the transformations explicitly specified by the task, with array order preserved and booleans distinct from numbers. Keys of a semantic map are data governed by that map's task-specific definition, not optional report-wrapper fields."
+  ]
+}
+```
+
+### Error Behavior
+
+Malformed call-level input raises ValueError as listed below. Domain or item-level failures use the task-specific result/error policy; an edge case may be correctly handled by a specified rejection.
+
+- ValueError: invalid schema
+- ValueError: malformed input
+- ValueError: unknown keyword in schema
+- ValueError: unsupported/malformed pattern or exceeded pattern input bound
+- ValueError: non-finite/non-JSON value or nesting exceeds 64
+- ValueError: invalid mode or malformed keyword value
+
+### Paired Examples
+
+Each entry below supplies a complete input and its expected result, or the expected exception type.
+
+```json
+[
+  {
+    "input": {
+      "instances": [
+        1
+      ],
+      "schema": {}
+    },
+    "name": "empty_schema",
+    "output": {
+      "results": [
+        {
+          "errors": [],
+          "valid": true
+        }
+      ]
+    }
+  }
+]
+```
+
+---
+
+## 9. Edge Cases
+
+Correctly handle each case according to its specified success, result-error, or exception policy:
+
+- Empty schema {} which validates anything
+- Schema that is only a boolean or only a type keyword
+- Instance missing a required property
+- additionalProperties false with an extra property
+- uniqueItems with objects, lists, and mixed-type values
+- multipleOf with fractional values such as 0.1
+- Enum with objects compared by deep equality
+- oneOf where exactly two alternatives match
+- Nested errors several levels deep in an array of objects
+- Empty string against minLength and pattern
+- Number versus integer typing (e.g. 1.0 vs 1)
+- null values against property schemas
+- 10MB JSON values within declared nesting/pattern bounds, and explicit rejection just beyond depth 64.
+
+---
+
+## 10. Performance Requirements
+
+- Validate 10,000 small-to-medium instances against a moderately complex schema in under 15 seconds.
+- Pattern matching on the declared supported subset must avoid pathological slowdowns; report growth for a frozen pattern/string family under the common protocol, without assuming every Python regular expression is supported.
+- Report instance-size growth separately from schema/combinator size and returned diagnostic size; fixed-schema validation and error collection must not introduce avoidable super-linear traversal work.
+
+### Measurement Protocol
+
+1. Reference environment: Intel Core Ultra 9 185H, 32 GB RAM as reported, Python 3.13.6. Run one benchmark process at a time; record power mode, OS, dependency versions, and background CPU load. Numeric timing limits apply to this environment, not an unspecified faster or slower machine.
+2. For an explicitly defined workload, prepare identical fresh inputs and filesystem fixtures outside timing, perform one warm-up and five measured runs, and compare the median wall-clock time of the specified operation with its limit. Module import, dependency installation, fixture generation, and JSON serialization outside solve are excluded from solve timing; processing and construction of the returned value are included. A separately stated serialization or other operation target measures that named operation instead. Mutating workloads use fresh equivalent fixtures for every run.
+3. A quantitative pass/fail workload must fix record sizes, candidate counts, graph shape, seeds, and queried operations in addition to the headline count. If these are not specified, the headline is a scale target and complexity check, not a quantitative rejection criterion. Do not substitute an undisclosed adversarial workload for a stated benign workload.
+4. Where the text says 'few seconds' without a number, the scale target is 5 seconds under this protocol. Phrases such as 'reasonable memory', 'few minutes', or an unspecified 'documented budget' are qualitative targets until a concrete workload and numeric limit are specified; they cannot alone cause a quantitative pass/fail decision.
+5. Auxiliary working memory excludes the caller's already-materialized input and final result-only storage, but includes indexes, deduplication/aggregation state, caches, and temporary buffers created by the implementation. Working state remains counted even if later returned in a checkpoint or result. Report total process peak separately. A chunk limit bounds transient record buffers; required persistent indexes and group/dedup state must be accounted for separately. An explicitly scoped task-specific numeric limit applies to its stated component.
+6. Timing variation does not affect functional correctness. A cold/warm speed comparison uses equivalent fixtures and medians under this protocol, not a demand that every individual repeated call be faster. Performance targets in this revision are specification targets and do not assert that this revision has empirically calibrated an implementation.
+
+---
+
+## 11. Architecture Requirements
+
+- Separate schema parsing/preprocessing from instance validation so that schema problems are caught before any instance is validated.
+- The validator must support replacing the error-rendering layer without changing validation semantics.
+- No global registry or mutable state; each call is self-contained.
+
+---
+
+## 12. Repository Structure
+
+```text
+project/
+├── pyproject.toml
+├── README.md
+├── src/
+│   └── schema_checker/
+│       └── __init__.py
+└── tests/
+```
+
+Mandatory files:
+
+- pyproject.toml
+- README.md
+- src/schema_checker/__init__.py
+- tests/
+
+Mandatory directories:
+
+- src/schema_checker
+- tests
+
+---
+
+## 13. Acceptance Criteria
+
+1. AC-01: Meta-validation rejects unknown keywords and malformed keyword values.
+2. AC-02: All supported type values validate correctly, including type lists.
+3. AC-03: required and additionalProperties behave per spec semantics.
+4. AC-04: uniqueItems detects duplicates by the declared deep JSON equality, distinguishing booleans from numbers.
+5. AC-05: oneOf fails when zero or more than one alternative matches.
+6. AC-06: Errors include a JSON pointer path and the failing keyword.
+7. AC-07: all_errors returns the defined violations/combinator summaries; first_error returns the first canonical record.
+8. AC-08: Schema preprocessing errors raise ValueError before any instance is processed.
+9. AC-09: A nested 5-level instance produces correctly rooted error paths.
+10. AC-10: The 10,000-instance benchmark meets the stated time budget.
+
+---
+
+## 14. Testing Requirements
+
+### Functional
+
+- Every supported keyword, boolean schemas and explicit dialect semantics.
+- Canonical error ordering/pointers and first_error/all_errors consistency.
+
+### Boundary
+
+- Exact numeric/count/length limits, 1 versus 1.0 versus true, nested equality.
+- Multiple matching oneOf branches, missing/extra properties and regex support boundaries.
+
+### Error Handling
+
+- Unknown/malformed keywords, invalid mode, unsupported patterns and declared depth/string limits.
+
+### Properties and Invariants
+
+- No mutation, deterministic diagnostics and instance-order preservation.
+- first_error is the canonical all_errors prefix; valid iff errors is empty.
+
+### Public Test Targets
+
+- Every supported keyword, boolean schemas and explicit dialect semantics.
+- Canonical error ordering/pointers and first_error/all_errors consistency.
+
+---
+
+## 15. Implementation Notes
+
+- The validation strategy is intentionally left unspecified; any approach satisfying the observable requirements is acceptable.
+- The evaluator tests observable behavior (valid/error results, paths, messages, ordering) rather than internal design.
+- No specific algorithm or data structure is prescribed.
+
+---
+
+## Implementation Instructions
+
+Implement the complete project from scratch.
+
+Do not provide a partial implementation.
+
+Do not leave TODOs, placeholders, stubs, or unimplemented functions.
+
+Follow the specified public API exactly.
+
+Follow all functional requirements.
+
+Follow all constraints.
+
+Use only the explicitly permitted dependencies.
+
+Handle the specified edge cases.
+
+Respect the specified performance requirements.
+
+Respect the specified architectural requirements.
+
+Create the required repository structure.
+
+The implementation must be executable in the target Python environment.
+
+Before considering the task complete:
+
+1. Inspect the repository structure.
+2. Implement all required components.
+3. Verify that the required public API can be imported.
+4. Verify that the implementation follows the specified input/output contract.
+5. Check important edge cases.
+6. Run appropriate local validation or tests if available.
+7. Fix any discovered implementation problems.
+8. Ensure that no required functionality remains incomplete.
+
+Do not modify the public API unless the task specification explicitly requires such a change.
+
+Do not introduce dependencies outside the allowed dependency list.
+
+Do not hard-code outputs for particular examples.
+
+Do not implement only the easiest subset of the requirements.
+
+The final implementation should be a complete, maintainable, and executable solution to the task described above.

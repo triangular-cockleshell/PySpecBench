@@ -1,0 +1,701 @@
+[
+  {
+    "name": "object_required_properties",
+    "input": {
+      "schema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "instances": [
+        {},
+        {
+          "name": ""
+        },
+        {
+          "name": "ok"
+        },
+        {
+          "name": "ok",
+          "extra": 1
+        }
+      ],
+      "mode": "all_errors"
+    },
+    "expected": {
+      "results": [
+        {
+          "valid": false,
+          "errors": [
+            {
+              "path": "/name",
+              "keyword": "required"
+            }
+          ]
+        },
+        {
+          "valid": false,
+          "errors": [
+            {
+              "path": "/name",
+              "keyword": "minLength"
+            }
+          ]
+        },
+        {
+          "valid": true,
+          "errors": []
+        },
+        {
+          "valid": false,
+          "errors": [
+            {
+              "path": "/extra",
+              "keyword": "additionalProperties"
+            }
+          ]
+        }
+      ]
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_validation",
+        "id": "check_validation[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_validation",
+        "id": "check_validation[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_validation",
+        "id": "check_validation[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_validation",
+        "id": "check_validation[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_validation",
+        "id": "check_validation[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_validation",
+        "id": "check_validation[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ]
+  },
+  {
+    "name": "type_keyword_all_types",
+    "input": {
+      "schema": {
+        "type": "string"
+      },
+      "instances": [
+        1,
+        "a",
+        [
+          1
+        ],
+        {
+          "x": 1
+        },
+        null,
+        true,
+        1.5
+      ],
+      "mode": "all_errors"
+    },
+    "expected": {
+      "results": [
+        {
+          "valid": false,
+          "errors": [
+            {
+              "path": "",
+              "keyword": "type"
+            }
+          ]
+        },
+        {
+          "valid": true,
+          "errors": []
+        },
+        {
+          "valid": false,
+          "errors": [
+            {
+              "path": "",
+              "keyword": "type"
+            }
+          ]
+        },
+        {
+          "valid": false,
+          "errors": [
+            {
+              "path": "",
+              "keyword": "type"
+            }
+          ]
+        },
+        {
+          "valid": false,
+          "errors": [
+            {
+              "path": "",
+              "keyword": "type"
+            }
+          ]
+        },
+        {
+          "valid": false,
+          "errors": [
+            {
+              "path": "",
+              "keyword": "type"
+            }
+          ]
+        },
+        {
+          "valid": false,
+          "errors": [
+            {
+              "path": "",
+              "keyword": "type"
+            }
+          ]
+        }
+      ]
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_validation",
+        "id": "check_validation[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_validation",
+        "id": "check_validation[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_validation",
+        "id": "check_validation[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_validation",
+        "id": "check_validation[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ]
+  },
+  {
+    "name": "type_integer_vs_number",
+    "input": {
+      "schema": {
+        "type": "integer"
+      },
+      "instances": [
+        1,
+        1.0,
+        1.5
+      ],
+      "mode": "all_errors"
+    },
+    "expected": {
+      "results": [
+        {
+          "valid": true,
+          "errors": []
+        },
+        {
+          "valid": false,
+          "errors": [
+            {
+              "path": "",
+              "keyword": "type"
+            }
+          ]
+        },
+        {
+          "valid": false,
+          "errors": [
+            {
+              "path": "",
+              "keyword": "type"
+            }
+          ]
+        }
+      ]
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_validation",
+        "id": "check_validation[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_validation",
+        "id": "check_validation[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_validation",
+        "id": "check_validation[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_validation",
+        "id": "check_validation[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ]
+  },
+  {
+    "name": "enum_and_const",
+    "input": {
+      "schema": {
+        "enum": [
+          1,
+          "a",
+          [
+            1,
+            2
+          ],
+          {
+            "k": 1
+          }
+        ]
+      },
+      "instances": [
+        1,
+        "a",
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          1
+        ],
+        {
+          "k": 1
+        },
+        {
+          "k": 2
+        },
+        "b"
+      ],
+      "mode": "all_errors"
+    },
+    "expected": {
+      "results": [
+        {
+          "valid": true,
+          "errors": []
+        },
+        {
+          "valid": true,
+          "errors": []
+        },
+        {
+          "valid": true,
+          "errors": []
+        },
+        {
+          "valid": false,
+          "errors": [
+            {
+              "path": "",
+              "keyword": "enum"
+            }
+          ]
+        },
+        {
+          "valid": true,
+          "errors": []
+        },
+        {
+          "valid": false,
+          "errors": [
+            {
+              "path": "",
+              "keyword": "enum"
+            }
+          ]
+        },
+        {
+          "valid": false,
+          "errors": [
+            {
+              "path": "",
+              "keyword": "enum"
+            }
+          ]
+        }
+      ]
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_validation",
+        "id": "check_validation[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_validation",
+        "id": "check_validation[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_validation",
+        "id": "check_validation[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_validation",
+        "id": "check_validation[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ]
+  },
+  {
+    "name": "string_and_array_bounds",
+    "input": {
+      "schema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 4
+          },
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 3
+          }
+        },
+        "required": [
+          "name",
+          "items"
+        ]
+      },
+      "instances": [
+        {
+          "name": "a",
+          "items": []
+        },
+        {
+          "name": "abcd",
+          "items": [
+            1,
+            2,
+            3,
+            4
+          ]
+        },
+        {
+          "name": "ab",
+          "items": [
+            1
+          ]
+        },
+        {
+          "name": "abcd",
+          "items": [
+            1,
+            2,
+            3
+          ]
+        }
+      ],
+      "mode": "all_errors"
+    },
+    "expected": {
+      "results": [
+        {
+          "valid": false,
+          "errors": [
+            {
+              "path": "/items",
+              "keyword": "minItems"
+            },
+            {
+              "path": "/name",
+              "keyword": "minLength"
+            }
+          ]
+        },
+        {
+          "valid": false,
+          "errors": [
+            {
+              "path": "/items",
+              "keyword": "maxItems"
+            }
+          ]
+        },
+        {
+          "valid": true,
+          "errors": []
+        },
+        {
+          "valid": true,
+          "errors": []
+        }
+      ]
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_validation",
+        "id": "check_validation[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_validation",
+        "id": "check_validation[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_validation",
+        "id": "check_validation[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_validation",
+        "id": "check_validation[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_validation",
+        "id": "check_validation[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_validation",
+        "id": "check_validation[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_validation",
+        "id": "check_validation[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ]
+  },
+  {
+    "name": "err_unknown_keyword",
+    "input": {
+      "schema": {
+        "type": "object",
+        "minLenght": 3
+      },
+      "instances": [
+        {}
+      ],
+      "mode": "all_errors"
+    },
+    "expect_error": true,
+    "note": "Reject invalid input with ValueError.",
+    "requirements": [
+      "FR-01"
+    ]
+  },
+  {
+    "name": "err_malformed_keyword_value",
+    "input": {
+      "schema": {
+        "type": 5
+      },
+      "instances": [
+        {}
+      ],
+      "mode": "all_errors"
+    },
+    "expect_error": true,
+    "note": "Reject invalid input with ValueError.",
+    "requirements": [
+      "FR-01"
+    ]
+  },
+  {
+    "name": "err_required_non_string",
+    "input": {
+      "schema": {
+        "type": "object",
+        "required": [
+          "a",
+          5
+        ]
+      },
+      "instances": [
+        {}
+      ],
+      "mode": "all_errors"
+    },
+    "expect_error": true,
+    "note": "Reject invalid input with ValueError.",
+    "requirements": [
+      "FR-01"
+    ]
+  },
+  {
+    "name": "err_missing_instances_key",
+    "input": {
+      "schema": {
+        "type": "object"
+      },
+      "mode": "all_errors"
+    },
+    "expect_error": true,
+    "note": "Reject invalid input with ValueError.",
+    "requirements": [
+      "FR-01"
+    ]
+  }
+]

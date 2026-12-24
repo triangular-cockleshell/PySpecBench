@@ -1,0 +1,782 @@
+[
+  {
+    "name": "epoch_ms_timestamps",
+    "input": {
+      "dataset": [
+        {
+          "id": "m1",
+          "series": "s1",
+          "start": 1780358400000,
+          "end": 1780362000000,
+          "value": 5
+        },
+        {
+          "id": "m2",
+          "series": "s1",
+          "start": 1780360200000,
+          "end": 1780365600000,
+          "value": 7
+        }
+      ],
+      "options": {
+        "merge_overlaps": false,
+        "default_value": null
+      },
+      "queries": [
+        {
+          "id": "p1",
+          "type": "point",
+          "series": "s1",
+          "at": 1780361000000
+        },
+        {
+          "id": "w1",
+          "type": "window",
+          "series": "s1",
+          "start": 1780358400000,
+          "end": 1780362000000
+        }
+      ]
+    },
+    "expected": {
+      "results": [
+        {
+          "id": "p1",
+          "type": "point",
+          "series": "s1",
+          "data": [
+            {
+              "id": "m1"
+            },
+            {
+              "id": "m2"
+            }
+          ],
+          "error": null
+        },
+        {
+          "id": "w1",
+          "type": "window",
+          "series": "s1",
+          "data": [
+            {
+              "id": "m1"
+            },
+            {
+              "id": "m2"
+            }
+          ],
+          "error": null
+        }
+      ],
+      "summary": {
+        "intervals_ingested": 2,
+        "series_count": 1
+      }
+    },
+    "note": "Hidden target 'epoch-millisecond integer timestamps': int timestamps are supported consistently per dataset. m1 spans 1780358400000-1780362000000 (1h) and m2 1780360200000-1780365600000; both cover the point 1780361000000 and overlap the window. Output start/end representations for epoch datasets are implementation-shaped, so only the ids are asserted.",
+    "checks": [
+      {
+        "name": "window_answers",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {}
+      },
+      {
+        "name": "point_answers",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {}
+      },
+      {
+        "name": "canonical_timestamps",
+        "requirements": [
+          "FR-10"
+        ]
+      },
+      {
+        "name": "ingestion_counts",
+        "requirements": [
+          "FR-01"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "timezone_aware_normalization",
+    "input": {
+      "dataset": [
+        {
+          "id": "t1",
+          "series": "s1",
+          "start": "2026-08-01T10:00:00+02:00",
+          "end": "2026-08-01T11:00:00+02:00",
+          "value": 1
+        },
+        {
+          "id": "t2",
+          "series": "s1",
+          "start": "2026-08-01T09:00:00Z",
+          "end": "2026-08-01T10:00:00Z",
+          "value": 2
+        }
+      ],
+      "options": {
+        "merge_overlaps": false,
+        "default_value": null
+      },
+      "queries": [
+        {
+          "id": "q1",
+          "type": "point",
+          "series": "s1",
+          "at": "2026-08-01T08:30:00Z"
+        }
+      ]
+    },
+    "expected": {
+      "results": [
+        {
+          "id": "q1",
+          "type": "point",
+          "series": "s1",
+          "data": [
+            {
+              "id": "t1"
+            }
+          ],
+          "error": null
+        }
+      ],
+      "summary": {
+        "intervals_ingested": 2,
+        "series_count": 1
+      }
+    },
+    "note": "FR-10 hidden target 'naive vs timezone-aware equivalence': t1 (+02:00) normalizes to [08:00Z, 09:00Z) and t2 spans [09:00Z, 10:00Z); the point 08:30Z is covered by t1. Timezone-aware inputs are normalized to UTC.",
+    "checks": [
+      {
+        "name": "point_answers",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {}
+      },
+      {
+        "name": "canonical_timestamps",
+        "requirements": [
+          "FR-10"
+        ]
+      },
+      {
+        "name": "ingestion_counts",
+        "requirements": [
+          "FR-01"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "unknown_series_empty_results",
+    "input": {
+      "dataset": [
+        {
+          "id": "i1",
+          "series": "known",
+          "start": "2026-08-01T10:00:00",
+          "end": "2026-08-01T11:00:00",
+          "value": 1
+        }
+      ],
+      "options": {
+        "merge_overlaps": false,
+        "default_value": null
+      },
+      "queries": [
+        {
+          "id": "q1",
+          "type": "point",
+          "series": "ghost",
+          "at": "2026-08-01T10:30:00"
+        },
+        {
+          "id": "q2",
+          "type": "coverage",
+          "series": "ghost",
+          "start": "2026-08-01T10:00:00",
+          "end": "2026-08-01T11:00:00"
+        },
+        {
+          "id": "q3",
+          "type": "gaps",
+          "series": "ghost",
+          "start": "2026-08-01T10:00:00",
+          "end": "2026-08-01T11:00:00"
+        },
+        {
+          "id": "q4",
+          "type": "aggregate",
+          "series": "ghost",
+          "start": "2026-08-01T10:00:00",
+          "end": "2026-08-01T11:00:00",
+          "op": "avg"
+        }
+      ]
+    },
+    "expected": {
+      "results": [
+        {
+          "id": "q1",
+          "type": "point",
+          "series": "ghost",
+          "data": [],
+          "error": null
+        },
+        {
+          "id": "q2",
+          "type": "coverage",
+          "series": "ghost",
+          "covered_duration": 0.0,
+          "coverage_ratio": 0.0,
+          "error": null
+        },
+        {
+          "id": "q3",
+          "type": "gaps",
+          "series": "ghost",
+          "gaps": [
+            {
+              "start": "2026-08-01T10:00:00.000000Z",
+              "end": "2026-08-01T11:00:00.000000Z",
+              "duration": 3600.0
+            }
+          ],
+          "error": null
+        },
+        {
+          "id": "q4",
+          "type": "aggregate",
+          "series": "ghost",
+          "value": null,
+          "count": 0,
+          "error": null
+        }
+      ],
+      "summary": {
+        "intervals_ingested": 1,
+        "series_count": 1
+      }
+    },
+    "note": "Hidden target 'unknown series': every query type answers empty results for a series that does not exist (a full-window gap, zero coverage, null aggregate).",
+    "checks": [
+      {
+        "name": "coverage_answers",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {}
+      },
+      {
+        "name": "gap_answers",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {}
+      },
+      {
+        "name": "aggregate_answers",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {}
+      },
+      {
+        "name": "point_answers",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {}
+      },
+      {
+        "name": "canonical_timestamps",
+        "requirements": [
+          "FR-10"
+        ]
+      },
+      {
+        "name": "ingestion_counts",
+        "requirements": [
+          "FR-01"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "default_value_empty_aggregate",
+    "input": {
+      "dataset": [],
+      "options": {
+        "merge_overlaps": false,
+        "default_value": -1
+      },
+      "queries": [
+        {
+          "id": "d1",
+          "type": "aggregate",
+          "series": "s1",
+          "start": "2026-08-01T10:00:00",
+          "end": "2026-08-01T11:00:00",
+          "op": "avg"
+        }
+      ]
+    },
+    "expected": {
+      "results": [
+        {
+          "id": "d1",
+          "type": "aggregate",
+          "series": "s1",
+          "value": -1,
+          "count": 0,
+          "error": null
+        }
+      ],
+      "summary": {
+        "intervals_ingested": 0,
+        "series_count": 0
+      }
+    },
+    "note": "options.default_value: an aggregate over an empty result set returns the configured default value instead of null (count still 0).",
+    "checks": [
+      {
+        "name": "aggregate_answers",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {}
+      },
+      {
+        "name": "canonical_timestamps",
+        "requirements": [
+          "FR-10"
+        ]
+      },
+      {
+        "name": "ingestion_counts",
+        "requirements": [
+          "FR-01"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "zero_and_negative_values",
+    "input": {
+      "dataset": [
+        {
+          "id": "z1",
+          "series": "s1",
+          "start": "2026-08-01T10:00:00",
+          "end": "2026-08-01T11:00:00",
+          "value": 0
+        },
+        {
+          "id": "z2",
+          "series": "s1",
+          "start": "2026-08-01T10:30:00",
+          "end": "2026-08-01T11:30:00",
+          "value": -5
+        }
+      ],
+      "options": {
+        "merge_overlaps": false,
+        "default_value": null
+      },
+      "queries": [
+        {
+          "id": "z1",
+          "type": "aggregate",
+          "series": "s1",
+          "start": "2026-08-01T10:00:00",
+          "end": "2026-08-01T12:00:00",
+          "op": "sum"
+        },
+        {
+          "id": "z2",
+          "type": "aggregate",
+          "series": "s1",
+          "start": "2026-08-01T10:00:00",
+          "end": "2026-08-01T12:00:00",
+          "op": "min"
+        }
+      ]
+    },
+    "expected": {
+      "results": [
+        {
+          "id": "z1",
+          "type": "aggregate",
+          "series": "s1",
+          "value": -5,
+          "count": 2,
+          "error": null
+        },
+        {
+          "id": "z2",
+          "type": "aggregate",
+          "series": "s1",
+          "value": -5,
+          "count": 2,
+          "error": null
+        }
+      ],
+      "summary": {
+        "intervals_ingested": 2,
+        "series_count": 1
+      }
+    },
+    "note": "Edge case 'value 0 or negative values': zero and negative values are valid numbers; sum 0 + -5 = -5 and min is -5.",
+    "checks": [
+      {
+        "name": "aggregate_answers",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {}
+      },
+      {
+        "name": "canonical_timestamps",
+        "requirements": [
+          "FR-10"
+        ]
+      },
+      {
+        "name": "ingestion_counts",
+        "requirements": [
+          "FR-01"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "identical_query_ids_answered_independently",
+    "input": {
+      "dataset": [
+        {
+          "id": "i1",
+          "series": "s1",
+          "start": "2026-08-01T10:00:00",
+          "end": "2026-08-01T11:00:00",
+          "value": 1
+        }
+      ],
+      "options": {
+        "merge_overlaps": false,
+        "default_value": null
+      },
+      "queries": [
+        {
+          "id": "same",
+          "type": "point",
+          "series": "s1",
+          "at": "2026-08-01T10:30:00"
+        },
+        {
+          "id": "same",
+          "type": "coverage",
+          "series": "s1",
+          "start": "2026-08-01T10:00:00",
+          "end": "2026-08-01T11:00:00"
+        }
+      ]
+    },
+    "expected": {
+      "results": [
+        {
+          "id": "same",
+          "type": "point",
+          "series": "s1",
+          "data": [
+            {
+              "id": "i1"
+            }
+          ],
+          "error": null
+        },
+        {
+          "id": "same",
+          "type": "coverage",
+          "series": "s1",
+          "covered_duration": 3600.0,
+          "coverage_ratio": 1.0,
+          "error": null
+        }
+      ],
+      "summary": {
+        "intervals_ingested": 1,
+        "series_count": 1
+      }
+    },
+    "note": "Edge case 'two queries in the same request with identical ids': both queries are answered independently in input order with the caller's id preserved.",
+    "checks": [
+      {
+        "name": "coverage_answers",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {}
+      },
+      {
+        "name": "point_answers",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {}
+      },
+      {
+        "name": "canonical_timestamps",
+        "requirements": [
+          "FR-10"
+        ]
+      },
+      {
+        "name": "ingestion_counts",
+        "requirements": [
+          "FR-01"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "err_missing_dataset_key",
+    "input": {
+      "options": {},
+      "queries": []
+    },
+    "expect_error": true,
+    "note": "public_api.errors: \"malformed input: expected 'dataset' key\" - the dataset key is required."
+  },
+  {
+    "name": "interval_spanning_window_both_sides",
+    "input": {
+      "dataset": [
+        {
+          "id": "big",
+          "series": "s1",
+          "start": "2026-08-01T09:00:00",
+          "end": "2026-08-01T13:00:00",
+          "value": 1
+        }
+      ],
+      "options": {
+        "merge_overlaps": false,
+        "default_value": null
+      },
+      "queries": [
+        {
+          "id": "w1",
+          "type": "window",
+          "series": "s1",
+          "start": "2026-08-01T10:00:00",
+          "end": "2026-08-01T12:00:00"
+        },
+        {
+          "id": "c1",
+          "type": "coverage",
+          "series": "s1",
+          "start": "2026-08-01T10:00:00",
+          "end": "2026-08-01T12:00:00"
+        }
+      ]
+    },
+    "expected": {
+      "results": [
+        {
+          "id": "w1",
+          "type": "window",
+          "series": "s1",
+          "data": [
+            {
+              "id": "big"
+            }
+          ],
+          "error": null
+        },
+        {
+          "id": "c1",
+          "type": "coverage",
+          "series": "s1",
+          "covered_duration": 7200.0,
+          "coverage_ratio": 1.0,
+          "error": null
+        }
+      ],
+      "summary": {
+        "intervals_ingested": 1,
+        "series_count": 1
+      }
+    },
+    "note": "Edge case interval spanning the window on both sides: it overlaps and fully covers the window (coverage bounded by the window).",
+    "checks": [
+      {
+        "name": "coverage_answers",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {}
+      },
+      {
+        "name": "window_answers",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {}
+      },
+      {
+        "name": "canonical_timestamps",
+        "requirements": [
+          "FR-10"
+        ]
+      },
+      {
+        "name": "ingestion_counts",
+        "requirements": [
+          "FR-01"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "same_start_sorted_by_id",
+    "input": {
+      "dataset": [
+        {
+          "id": "z9",
+          "series": "s1",
+          "start": "2026-08-01T10:00:00",
+          "end": "2026-08-01T11:00:00",
+          "value": 1
+        },
+        {
+          "id": "a1",
+          "series": "s1",
+          "start": "2026-08-01T10:00:00",
+          "end": "2026-08-01T11:00:00",
+          "value": 2
+        }
+      ],
+      "options": {
+        "merge_overlaps": false,
+        "default_value": null
+      },
+      "queries": [
+        {
+          "id": "q",
+          "type": "point",
+          "series": "s1",
+          "at": "2026-08-01T10:30:00"
+        }
+      ]
+    },
+    "expected": {
+      "results": [
+        {
+          "id": "q",
+          "type": "point",
+          "series": "s1",
+          "data": [
+            {
+              "id": "a1"
+            },
+            {
+              "id": "z9"
+            }
+          ],
+          "error": null
+        }
+      ],
+      "summary": {
+        "intervals_ingested": 2,
+        "series_count": 1
+      }
+    },
+    "note": "FR-03 hidden target deterministic tie-breaks by interval id: intervals sharing a start sort by id (a1 before z9).",
+    "checks": [
+      {
+        "name": "point_answers",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {}
+      },
+      {
+        "name": "canonical_timestamps",
+        "requirements": [
+          "FR-10"
+        ]
+      },
+      {
+        "name": "ingestion_counts",
+        "requirements": [
+          "FR-01"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "err_inverted_window_gaps_query",
+    "input": {
+      "dataset": [],
+      "options": {},
+      "queries": [
+        {
+          "id": "q",
+          "type": "gaps",
+          "series": "s1",
+          "start": "2026-08-01T12:00:00",
+          "end": "2026-08-01T10:00:00"
+        }
+      ]
+    },
+    "note": "FR-09: inverted gaps window returns isolated invalid_window rather than a dataset ValueError.",
+    "expected": {
+      "results": [
+        {
+          "id": "q",
+          "type": "gaps",
+          "series": "s1",
+          "error": {
+            "code": "invalid_window"
+          }
+        }
+      ],
+      "summary": {
+        "intervals_ingested": 0,
+        "series_count": 0
+      }
+    },
+    "checks": [
+      {
+        "name": "gap_answers",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {}
+      },
+      {
+        "name": "canonical_timestamps",
+        "requirements": [
+          "FR-10"
+        ]
+      },
+      {
+        "name": "ingestion_counts",
+        "requirements": [
+          "FR-01"
+        ]
+      }
+    ]
+  }
+]

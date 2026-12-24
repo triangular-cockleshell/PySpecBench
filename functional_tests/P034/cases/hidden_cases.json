@@ -1,0 +1,670 @@
+[
+  {
+    "name": "empty_input_file",
+    "input": {
+      "input_file": "empty.txt",
+      "output_file": "out.txt",
+      "key_spec": {
+        "kind": "line",
+        "path": null,
+        "delimiter": null,
+        "field_index": null,
+        "key_type": "string"
+      },
+      "memory_budget_bytes": 1048576,
+      "options": {
+        "on_bad_record": "error"
+      }
+    },
+    "files": {
+      "empty.txt": ""
+    },
+    "expected": {
+      "output_file": "out.txt",
+      "verification": "passed",
+      "stats": {
+        "records_read": 0,
+        "records_written": 0,
+        "records_skipped": 0
+      }
+    },
+    "note": "Boundary 'empty file': zero records produce an empty verified output.",
+    "checks": [
+      {
+        "name": "record_multiset",
+        "requirements": [
+          "FR-01"
+        ]
+      },
+      {
+        "name": "sort_order",
+        "requirements": [
+          "FR-02"
+        ]
+      },
+      {
+        "name": "output_file_format",
+        "requirements": [
+          "FR-09"
+        ]
+      },
+      {
+        "name": "file_stats",
+        "requirements": [
+          "FR-10"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "single_record_file",
+    "input": {
+      "input_file": "one.txt",
+      "output_file": "out.txt",
+      "key_spec": {
+        "kind": "line",
+        "path": null,
+        "delimiter": null,
+        "field_index": null,
+        "key_type": "string"
+      },
+      "memory_budget_bytes": 1048576,
+      "options": {
+        "on_bad_record": "error"
+      }
+    },
+    "files": {
+      "one.txt": "only\n"
+    },
+    "expected": {
+      "output_file": "out.txt",
+      "verification": "passed",
+      "stats": {
+        "records_read": 1,
+        "records_written": 1,
+        "records_skipped": 0
+      }
+    },
+    "note": "Boundary 'single-record file': one record and a verified output. Run/pass counts depend on the permitted strategy; a separate FR-10 observer check verifies the independently observable run-count lower bound.",
+    "checks": [
+      {
+        "name": "record_multiset",
+        "requirements": [
+          "FR-01"
+        ]
+      },
+      {
+        "name": "sort_order",
+        "requirements": [
+          "FR-02"
+        ]
+      },
+      {
+        "name": "output_file_format",
+        "requirements": [
+          "FR-09"
+        ]
+      },
+      {
+        "name": "file_stats",
+        "requirements": [
+          "FR-10"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "dedup_exact",
+    "input": {
+      "input_file": "data.txt",
+      "output_file": "out.txt",
+      "key_spec": {
+        "kind": "line",
+        "path": null,
+        "delimiter": null,
+        "field_index": null,
+        "key_type": "string"
+      },
+      "memory_budget_bytes": 1048576,
+      "options": {
+        "dedup": "exact",
+        "on_bad_record": "error"
+      }
+    },
+    "files": {
+      "data.txt": "b\nb\na\nb\n"
+    },
+    "expected": {
+      "output_file": "out.txt",
+      "verification": "passed",
+      "stats": {
+        "records_read": 4,
+        "records_written": 2,
+        "records_skipped": 0
+      }
+    },
+    "note": "FR-06 hidden target 'duplicates with dedup exact': only full-record duplicates collapse, so three b lines plus one a line become two records. Run/pass counts depend on the permitted strategy; a separate FR-10 observer check verifies the independently observable run-count lower bound.",
+    "checks": [
+      {
+        "name": "record_multiset",
+        "requirements": [
+          "FR-01"
+        ]
+      },
+      {
+        "name": "sort_order",
+        "requirements": [
+          "FR-02"
+        ]
+      },
+      {
+        "name": "output_file_format",
+        "requirements": [
+          "FR-09"
+        ]
+      },
+      {
+        "name": "file_stats",
+        "requirements": [
+          "FR-10"
+        ]
+      },
+      {
+        "name": "exact_dedup",
+        "requirements": [
+          "FR-06"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "json_nested_key_path",
+    "input": {
+      "input_file": "data.txt",
+      "output_file": "out.txt",
+      "key_spec": {
+        "kind": "json",
+        "path": [
+          "user",
+          "name"
+        ],
+        "delimiter": null,
+        "field_index": null,
+        "key_type": "string"
+      },
+      "memory_budget_bytes": 1048576,
+      "options": {
+        "on_bad_record": "error"
+      }
+    },
+    "files": {
+      "data.txt": "{\"user\": {\"name\": \"zeta\"}}\n{\"user\": {\"name\": \"alpha\"}}\n"
+    },
+    "expected": {
+      "output_file": "out.txt",
+      "verification": "passed",
+      "stats": {
+        "records_read": 2,
+        "records_written": 2,
+        "records_skipped": 0
+      }
+    },
+    "note": "FR-01 hidden target 'JSON-mode sort by nested key path': the dotted path descends into the object; test_properties.py re-reads the output asserting alpha before zeta. Run/pass counts depend on the permitted strategy; a separate FR-10 observer check verifies the independently observable run-count lower bound.",
+    "checks": [
+      {
+        "name": "record_multiset",
+        "requirements": [
+          "FR-01"
+        ]
+      },
+      {
+        "name": "sort_order",
+        "requirements": [
+          "FR-02"
+        ]
+      },
+      {
+        "name": "output_file_format",
+        "requirements": [
+          "FR-09"
+        ]
+      },
+      {
+        "name": "file_stats",
+        "requirements": [
+          "FR-10"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "numeric_keys_signs_and_floats",
+    "input": {
+      "input_file": "data.txt",
+      "output_file": "out.txt",
+      "key_spec": {
+        "kind": "json",
+        "path": [
+          "v"
+        ],
+        "delimiter": null,
+        "field_index": null,
+        "key_type": "number"
+      },
+      "memory_budget_bytes": 1048576,
+      "options": {
+        "on_bad_record": "error"
+      }
+    },
+    "files": {
+      "data.txt": "{\"v\": -2.5}\n{\"v\": 0}\n{\"v\": 10}\n{\"v\": -10}\n"
+    },
+    "expected": {
+      "output_file": "out.txt",
+      "verification": "passed",
+      "stats": {
+        "records_read": 4,
+        "records_written": 4,
+        "records_skipped": 0
+      }
+    },
+    "note": "Hidden target 'numeric keys with signs and floats': numeric comparison orders -10, -2.5, 0, 10 (verified by test_properties.py re-reading the output). Run/pass counts depend on the permitted strategy; a separate FR-10 observer check verifies the independently observable run-count lower bound.",
+    "checks": [
+      {
+        "name": "record_multiset",
+        "requirements": [
+          "FR-01"
+        ]
+      },
+      {
+        "name": "sort_order",
+        "requirements": [
+          "FR-02"
+        ]
+      },
+      {
+        "name": "output_file_format",
+        "requirements": [
+          "FR-09"
+        ]
+      },
+      {
+        "name": "file_stats",
+        "requirements": [
+          "FR-10"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "err_traversal_output_path",
+    "input": {
+      "input_file": "data.txt",
+      "output_file": "../escape.txt",
+      "key_spec": {
+        "kind": "line",
+        "path": null,
+        "delimiter": null,
+        "field_index": null,
+        "key_type": "string"
+      },
+      "memory_budget_bytes": 1048576,
+      "options": {}
+    },
+    "files": {
+      "data.txt": "a\n"
+    },
+    "expect_error": true,
+    "note": "Error handling path traversal: an output path escaping the working directory raises ValueError."
+  },
+  {
+    "name": "err_malformed_json_error_policy",
+    "input": {
+      "input_file": "data.txt",
+      "output_file": "out.txt",
+      "key_spec": {
+        "kind": "json",
+        "path": [
+          "k"
+        ],
+        "delimiter": null,
+        "field_index": null,
+        "key_type": "string"
+      },
+      "memory_budget_bytes": 1048576,
+      "options": {
+        "on_bad_record": "error"
+      }
+    },
+    "files": {
+      "data.txt": "{\"k\": 1} trailing garbage\n"
+    },
+    "expect_error": true,
+    "note": "Error handling malformed JSON: trailing garbage after the JSON value raises ValueError under the error policy."
+  },
+  {
+    "name": "err_key_spec_missing_field_index",
+    "input": {
+      "input_file": "data.txt",
+      "output_file": "out.txt",
+      "key_spec": {
+        "kind": "line",
+        "path": null,
+        "delimiter": ",",
+        "field_index": null,
+        "key_type": "string"
+      },
+      "memory_budget_bytes": 1048576,
+      "options": {}
+    },
+    "files": {
+      "data.txt": "a,b\n"
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'key_spec is invalid (empty path, missing field_index)' - a delimiter without a field_index is invalid."
+  },
+  {
+    "name": "case_insensitive_keys",
+    "input": {
+      "input_file": "data.txt",
+      "output_file": "out.txt",
+      "key_spec": {
+        "kind": "line",
+        "path": null,
+        "delimiter": null,
+        "field_index": null,
+        "key_type": "string"
+      },
+      "memory_budget_bytes": 1048576,
+      "options": {
+        "case_sensitive": false,
+        "on_bad_record": "error"
+      }
+    },
+    "files": {
+      "data.txt": "Banana\napple\nCherry\n"
+    },
+    "expected": {
+      "output_file": "out.txt",
+      "verification": "passed",
+      "stats": {
+        "records_read": 3,
+        "records_written": 3,
+        "records_skipped": 0
+      }
+    },
+    "note": "Hidden target 'case-only differences with case_sensitive=false': comparison folds case, so apple sorts before Banana before Cherry; test_properties.py re-reads the output asserting the folded ordering. Run/pass counts depend on the permitted strategy; a separate FR-10 observer check verifies the independently observable run-count lower bound.",
+    "checks": [
+      {
+        "name": "record_multiset",
+        "requirements": [
+          "FR-01"
+        ]
+      },
+      {
+        "name": "sort_order",
+        "requirements": [
+          "FR-02"
+        ]
+      },
+      {
+        "name": "output_file_format",
+        "requirements": [
+          "FR-09"
+        ]
+      },
+      {
+        "name": "file_stats",
+        "requirements": [
+          "FR-10"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "whitespace_preserved_keys",
+    "input": {
+      "input_file": "data.txt",
+      "output_file": "out.txt",
+      "key_spec": {
+        "kind": "line",
+        "path": null,
+        "delimiter": null,
+        "field_index": null,
+        "key_type": "string"
+      },
+      "memory_budget_bytes": 1048576,
+      "options": {
+        "on_bad_record": "error"
+      }
+    },
+    "files": {
+      "data.txt": "  spaced\nplain\n\t tabbed\n"
+    },
+    "expected": {
+      "output_file": "out.txt",
+      "verification": "passed",
+      "stats": {
+        "records_read": 3,
+        "records_written": 3,
+        "records_skipped": 0
+      }
+    },
+    "note": "Edge case 'records with leading/trailing whitespace': whole-line keys compare raw bytes, preserving whitespace; output contains the three records verbatim (re-verified by test_properties.py). Run/pass counts depend on the permitted strategy; a separate FR-10 observer check verifies the independently observable run-count lower bound.",
+    "checks": [
+      {
+        "name": "record_multiset",
+        "requirements": [
+          "FR-01"
+        ]
+      },
+      {
+        "name": "sort_order",
+        "requirements": [
+          "FR-02"
+        ]
+      },
+      {
+        "name": "output_file_format",
+        "requirements": [
+          "FR-09"
+        ]
+      },
+      {
+        "name": "file_stats",
+        "requirements": [
+          "FR-10"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "unicode_line_separator_is_record_content",
+    "input": {
+      "input_file": "data.txt",
+      "output_file": "out.txt",
+      "key_spec": {
+        "kind": "line",
+        "key_type": "string"
+      },
+      "memory_budget_bytes": 1048576,
+      "options": {
+        "stable": true,
+        "compression": "none",
+        "on_bad_record": "error"
+      }
+    },
+    "files": {
+      "data.txt": "z a\nb\n"
+    },
+    "expected": {
+      "output_file": "out.txt",
+      "verification": "passed",
+      "stats": {
+        "records_read": 2,
+        "records_written": 2,
+        "records_skipped": 0,
+        "bytes_written": 8
+      }
+    },
+    "note": "FR-01/FR-02/FR-09/FR-10: frozen LF framing is verified against the real UTF-8 file, with exact preserved record contents and byte counts. Run/pass counts depend on the permitted strategy; a separate FR-10 observer check verifies the independently observable run-count lower bound.",
+    "checks": [
+      {
+        "name": "record_multiset",
+        "requirements": [
+          "FR-01"
+        ]
+      },
+      {
+        "name": "sort_order",
+        "requirements": [
+          "FR-02"
+        ]
+      },
+      {
+        "name": "stable_order",
+        "requirements": [
+          "FR-05"
+        ]
+      },
+      {
+        "name": "output_file_format",
+        "requirements": [
+          "FR-09"
+        ]
+      },
+      {
+        "name": "file_stats",
+        "requirements": [
+          "FR-10"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "crlf_and_unterminated_carriage_return",
+    "input": {
+      "input_file": "data.txt",
+      "output_file": "out.txt",
+      "key_spec": {
+        "kind": "line",
+        "key_type": "string"
+      },
+      "memory_budget_bytes": 1048576,
+      "options": {
+        "stable": true,
+        "compression": "none",
+        "on_bad_record": "error"
+      }
+    },
+    "files": {
+      "data.txt": "b\r\na\r"
+    },
+    "expected": {
+      "output_file": "out.txt",
+      "verification": "passed",
+      "stats": {
+        "records_read": 2,
+        "records_written": 2,
+        "records_skipped": 0,
+        "bytes_written": 5
+      }
+    },
+    "note": "FR-01/FR-02/FR-09/FR-10: frozen LF framing is verified against the real UTF-8 file, with exact preserved record contents and byte counts. Run/pass counts depend on the permitted strategy; a separate FR-10 observer check verifies the independently observable run-count lower bound.",
+    "checks": [
+      {
+        "name": "record_multiset",
+        "requirements": [
+          "FR-01"
+        ]
+      },
+      {
+        "name": "sort_order",
+        "requirements": [
+          "FR-02"
+        ]
+      },
+      {
+        "name": "stable_order",
+        "requirements": [
+          "FR-05"
+        ]
+      },
+      {
+        "name": "output_file_format",
+        "requirements": [
+          "FR-09"
+        ]
+      },
+      {
+        "name": "file_stats",
+        "requirements": [
+          "FR-10"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "consecutive_lf_preserves_empty_record",
+    "input": {
+      "input_file": "data.txt",
+      "output_file": "out.txt",
+      "key_spec": {
+        "kind": "line",
+        "key_type": "string"
+      },
+      "memory_budget_bytes": 1048576,
+      "options": {
+        "stable": true,
+        "compression": "none",
+        "on_bad_record": "error"
+      }
+    },
+    "files": {
+      "data.txt": "b\n\n"
+    },
+    "expected": {
+      "output_file": "out.txt",
+      "verification": "passed",
+      "stats": {
+        "records_read": 2,
+        "records_written": 2,
+        "records_skipped": 0,
+        "bytes_written": 3
+      }
+    },
+    "note": "FR-01/FR-02/FR-09/FR-10: frozen LF framing is verified against the real UTF-8 file, with exact preserved record contents and byte counts. Run/pass counts depend on the permitted strategy; a separate FR-10 observer check verifies the independently observable run-count lower bound.",
+    "checks": [
+      {
+        "name": "record_multiset",
+        "requirements": [
+          "FR-01"
+        ]
+      },
+      {
+        "name": "sort_order",
+        "requirements": [
+          "FR-02"
+        ]
+      },
+      {
+        "name": "stable_order",
+        "requirements": [
+          "FR-05"
+        ]
+      },
+      {
+        "name": "output_file_format",
+        "requirements": [
+          "FR-09"
+        ]
+      },
+      {
+        "name": "file_stats",
+        "requirements": [
+          "FR-10"
+        ]
+      }
+    ]
+  }
+]

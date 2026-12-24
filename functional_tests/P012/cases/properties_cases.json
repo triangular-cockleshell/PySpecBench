@@ -1,0 +1,479 @@
+{
+  "FR-01": [
+    {
+      "name": "err_unknown_severity",
+      "input": {
+        "logs": [
+          {
+            "log_id": "l1",
+            "trace_id": "t",
+            "parent_id": null,
+            "timestamp": "2026-08-01T10:00:00Z",
+            "event": "a",
+            "severity": "VERBOSE",
+            "service": "s",
+            "attributes": {}
+          }
+        ],
+        "options": {
+          "max_gap_seconds": 60
+        }
+      },
+      "expect_error": true,
+      "note": "Check the expected output and the case-specific semantics."
+    },
+    {
+      "name": "attributes_every_json_value",
+      "input": {
+        "logs": [
+          {
+            "log_id": "root",
+            "trace_id": "trace",
+            "timestamp": "2026-01-01T00:00:00",
+            "parent_id": null,
+            "event": "e",
+            "service": "s",
+            "severity": "INFO",
+            "attributes": [
+              null,
+              true,
+              3,
+              {
+                "界": "值"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "FR-02": [
+    {
+      "name": "id_and_trace_namespaces_independent",
+      "input": {
+        "logs": [
+          {
+            "log_id": "same",
+            "trace_id": "same",
+            "timestamp": "2026-01-01T00:00:00Z",
+            "parent_id": null,
+            "event": "e",
+            "service": "s",
+            "severity": "INFO"
+          },
+          {
+            "log_id": "child",
+            "trace_id": "other",
+            "timestamp": "2026-01-01T00:00:01Z",
+            "parent_id": "same",
+            "event": "e",
+            "service": "s",
+            "severity": "INFO"
+          }
+        ]
+      }
+    }
+  ],
+  "FR-03": [
+    {
+      "name": "utc_tie_input_order_fields_preserved",
+      "input": {
+        "logs": [
+          {
+            "log_id": "a",
+            "trace_id": "trace",
+            "timestamp": "2026-01-01T01:00:00+01:00",
+            "parent_id": null,
+            "event": "e",
+            "service": "s",
+            "severity": "INFO",
+            "attributes": {
+              "x": [
+                1,
+                false
+              ]
+            }
+          },
+          {
+            "log_id": "b",
+            "trace_id": "trace",
+            "timestamp": "2026-01-01T00:00:00",
+            "parent_id": "a",
+            "event": "e",
+            "service": "s",
+            "severity": "INFO",
+            "attributes": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "attributes_nested_json_exact",
+      "input": {
+        "logs": [
+          {
+            "log_id": "a",
+            "trace_id": "t",
+            "timestamp": "2026-01-01T00:00:00Z",
+            "event": "root",
+            "severity": "INFO",
+            "service": "s",
+            "attributes": {
+              "empty": {},
+              "nested": [
+                {
+                  "value": 1
+                },
+                false,
+                null
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "arbitrary_precision_event_attributes",
+      "input": {
+        "logs": [
+          {
+            "log_id": "a",
+            "trace_id": "t",
+            "timestamp": "2026-01-01T00:00:00Z",
+            "event": "root",
+            "severity": "INFO",
+            "service": "s",
+            "attributes": {
+              "n": 10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000,
+              "values": [
+                10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001,
+                false,
+                null
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "FR-04": [
+    {
+      "name": "duration_half_up_five_microseconds",
+      "input": {
+        "logs": [
+          {
+            "log_id": "a",
+            "trace_id": "trace",
+            "timestamp": "2026-01-01T00:00:00Z",
+            "parent_id": null,
+            "event": "e",
+            "service": "s",
+            "severity": "INFO"
+          },
+          {
+            "log_id": "b",
+            "trace_id": "trace",
+            "timestamp": "2026-01-01T00:00:00.000005Z",
+            "parent_id": "a",
+            "event": "e",
+            "service": "s",
+            "severity": "INFO"
+          }
+        ]
+      }
+    }
+  ],
+  "FR-05": [
+    {
+      "name": "later_parent_causal_anomaly_no_input_descent",
+      "input": {
+        "logs": [
+          {
+            "log_id": "child",
+            "trace_id": "trace",
+            "timestamp": "2026-01-01T00:00:00Z",
+            "parent_id": "parent",
+            "event": "e",
+            "service": "s",
+            "severity": "INFO"
+          },
+          {
+            "log_id": "parent",
+            "trace_id": "trace",
+            "timestamp": "2026-01-01T00:00:01Z",
+            "parent_id": null,
+            "event": "e",
+            "service": "s",
+            "severity": "INFO"
+          }
+        ]
+      }
+    },
+    {
+      "name": "out_of_order_precedes_orphan_incomplete",
+      "input": {
+        "logs": [
+          {
+            "log_id": "a",
+            "trace_id": "trace",
+            "timestamp": "2026-01-01T00:00:02Z",
+            "parent_id": "foreign",
+            "event": "e",
+            "service": "s",
+            "severity": "INFO"
+          },
+          {
+            "log_id": "b",
+            "trace_id": "trace",
+            "timestamp": "2026-01-01T00:00:01Z",
+            "parent_id": null,
+            "event": "e",
+            "service": "s",
+            "severity": "INFO"
+          }
+        ]
+      }
+    },
+    {
+      "name": "cycle_not_extra_graph_classification",
+      "input": {
+        "logs": [
+          {
+            "log_id": "r",
+            "trace_id": "trace",
+            "timestamp": "2026-01-01T00:00:00Z",
+            "parent_id": null,
+            "event": "e",
+            "service": "s",
+            "severity": "INFO"
+          },
+          {
+            "log_id": "a",
+            "trace_id": "trace",
+            "timestamp": "2026-01-01T00:00:00Z",
+            "parent_id": "b",
+            "event": "e",
+            "service": "s",
+            "severity": "INFO"
+          },
+          {
+            "log_id": "b",
+            "trace_id": "trace",
+            "timestamp": "2026-01-01T00:00:00Z",
+            "parent_id": "a",
+            "event": "e",
+            "service": "s",
+            "severity": "INFO"
+          }
+        ]
+      }
+    }
+  ],
+  "FR-06": [
+    {
+      "name": "gap_then_orphan_warning_semantics",
+      "input": {
+        "logs": [
+          {
+            "log_id": "z",
+            "trace_id": "trace",
+            "timestamp": "2026-01-01T00:00:00Z",
+            "parent_id": "absent",
+            "event": "e",
+            "service": "s",
+            "severity": "INFO"
+          },
+          {
+            "log_id": "a",
+            "trace_id": "trace",
+            "timestamp": "2026-01-01T00:01:01Z",
+            "parent_id": "foreign",
+            "event": "e",
+            "service": "s",
+            "severity": "INFO"
+          }
+        ],
+        "options": {
+          "max_gap_seconds": 60
+        }
+      }
+    },
+    {
+      "name": "gap_boundary_exact_no_warning",
+      "input": {
+        "logs": [
+          {
+            "log_id": "b1",
+            "trace_id": "t-b",
+            "parent_id": null,
+            "timestamp": "2026-08-01T10:00:00Z",
+            "event": "a",
+            "severity": "INFO",
+            "service": "s",
+            "attributes": {}
+          },
+          {
+            "log_id": "b2",
+            "trace_id": "t-b",
+            "parent_id": "b1",
+            "timestamp": "2026-08-01T10:01:00Z",
+            "event": "b",
+            "severity": "INFO",
+            "service": "s",
+            "attributes": {}
+          }
+        ],
+        "options": {
+          "max_gap_seconds": 60
+        }
+      },
+      "note": "Check the expected output and the case-specific semantics."
+    }
+  ],
+  "FR-07": [
+    {
+      "name": "cross_trace_parent_reference",
+      "input": {
+        "logs": [
+          {
+            "log_id": "a1",
+            "trace_id": "t-a",
+            "parent_id": null,
+            "timestamp": "2026-08-01T10:00:00Z",
+            "event": "root-a",
+            "severity": "INFO",
+            "service": "s",
+            "attributes": {}
+          },
+          {
+            "log_id": "b1",
+            "trace_id": "t-b",
+            "parent_id": "a1",
+            "timestamp": "2026-08-01T10:00:01Z",
+            "event": "child-of-a",
+            "severity": "INFO",
+            "service": "s",
+            "attributes": {}
+          }
+        ],
+        "options": {
+          "max_gap_seconds": 60
+        }
+      },
+      "note": "Check the expected output and the case-specific semantics."
+    }
+  ],
+  "FR-08": [
+    {
+      "name": "grouping_interleaved_input",
+      "input": {
+        "logs": [
+          {
+            "log_id": "b1",
+            "trace_id": "t-b",
+            "parent_id": null,
+            "timestamp": "2026-08-01T10:00:00Z",
+            "event": "start",
+            "severity": "INFO",
+            "service": "api",
+            "attributes": {}
+          },
+          {
+            "log_id": "a1",
+            "trace_id": "t-a",
+            "parent_id": null,
+            "timestamp": "2026-08-01T10:00:01Z",
+            "event": "start",
+            "severity": "INFO",
+            "service": "api",
+            "attributes": {}
+          },
+          {
+            "log_id": "a2",
+            "trace_id": "t-a",
+            "parent_id": "a1",
+            "timestamp": "2026-08-01T10:00:02Z",
+            "event": "work",
+            "severity": "DEBUG",
+            "service": "worker",
+            "attributes": {}
+          },
+          {
+            "log_id": "b2",
+            "trace_id": "t-b",
+            "parent_id": "b1",
+            "timestamp": "2026-08-01T10:00:05Z",
+            "event": "done",
+            "severity": "INFO",
+            "service": "api",
+            "attributes": {}
+          }
+        ],
+        "options": {
+          "max_gap_seconds": 60
+        }
+      },
+      "note": "Check the expected output and the case-specific semantics."
+    },
+    {
+      "name": "orphan_single_reference",
+      "input": {
+        "logs": [
+          {
+            "log_id": "o1",
+            "trace_id": "t-o",
+            "parent_id": null,
+            "timestamp": "2026-08-01T10:00:00Z",
+            "event": "root",
+            "severity": "INFO",
+            "service": "s",
+            "attributes": {}
+          },
+          {
+            "log_id": "o2",
+            "trace_id": "t-o",
+            "parent_id": "ghost",
+            "timestamp": "2026-08-01T10:00:01Z",
+            "event": "child",
+            "severity": "INFO",
+            "service": "s",
+            "attributes": {}
+          }
+        ],
+        "options": {
+          "max_gap_seconds": 60
+        }
+      },
+      "note": "Check the expected output and the case-specific semantics."
+    }
+  ],
+  "FR-09": [
+    {
+      "name": "empty_logs_zeroed_stats",
+      "input": {
+        "logs": [],
+        "options": {
+          "max_gap_seconds": 60
+        }
+      },
+      "note": "Check the expected output and the case-specific semantics."
+    },
+    {
+      "name": "reject_submicrosecond_precision",
+      "input": {
+        "logs": [
+          {
+            "log_id": "a",
+            "trace_id": "trace",
+            "timestamp": "2026-01-01T00:00:00.0000001Z",
+            "parent_id": null,
+            "event": "e",
+            "service": "s",
+            "severity": "INFO"
+          }
+        ]
+      },
+      "expect_error": true
+    }
+  ]
+}

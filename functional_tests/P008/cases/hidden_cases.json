@@ -1,0 +1,944 @@
+[
+  {
+    "name": "max_attempts_one",
+    "input": {
+      "policy": {
+        "max_attempts": 1,
+        "backoff": "fixed",
+        "base_delay_seconds": 1.0,
+        "max_delay_seconds": 10.0,
+        "retryable_errors": [
+          "timeout"
+        ]
+      },
+      "circuit": {
+        "failure_threshold": 10,
+        "cooldown_seconds": 60.0,
+        "half_open_max_probes": 1
+      },
+      "operations": [
+        {
+          "id": "op1",
+          "circuit_key": "k",
+          "outcomes": [
+            {
+              "result": "error:timeout"
+            }
+          ]
+        },
+        {
+          "id": "op2",
+          "circuit_key": "k",
+          "outcomes": [
+            {
+              "result": "success"
+            }
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "operations": [
+        {
+          "id": "op1",
+          "status": "exhausted",
+          "attempts": [
+            {
+              "index": 1,
+              "time": 0.0,
+              "outcome": "error:timeout",
+              "delay": 0.0
+            }
+          ]
+        },
+        {
+          "id": "op2",
+          "status": "success",
+          "attempts": [
+            {
+              "index": 1,
+              "time": 0.0,
+              "outcome": "success",
+              "delay": 0.0
+            }
+          ]
+        }
+      ],
+      "circuit_log": []
+    },
+    "note": "Boundary 'max_attempts = 1'. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "retries",
+        "requirements": [],
+        "args": {}
+      }
+    ],
+    "tolerances": {
+      "$.operations[0].attempts[0].time": {
+        "absolute": 1e-09
+      },
+      "$.operations[0].attempts[0].delay": {
+        "absolute": 1e-09
+      },
+      "$.operations[1].attempts[0].time": {
+        "absolute": 1e-09
+      },
+      "$.operations[1].attempts[0].delay": {
+        "absolute": 1e-09
+      }
+    }
+  },
+  {
+    "name": "success_exactly_on_last_attempt",
+    "input": {
+      "policy": {
+        "max_attempts": 3,
+        "backoff": "exponential",
+        "base_delay_seconds": 1.0,
+        "max_delay_seconds": 10.0,
+        "retryable_errors": [
+          "timeout"
+        ]
+      },
+      "circuit": {
+        "failure_threshold": 10,
+        "cooldown_seconds": 60.0,
+        "half_open_max_probes": 1
+      },
+      "operations": [
+        {
+          "id": "op1",
+          "circuit_key": "k",
+          "outcomes": [
+            {
+              "result": "error:timeout"
+            },
+            {
+              "result": "error:timeout"
+            },
+            {
+              "result": "success"
+            }
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "operations": [
+        {
+          "id": "op1",
+          "status": "success",
+          "attempts": [
+            {
+              "index": 1,
+              "time": 0.0,
+              "outcome": "error:timeout",
+              "delay": 0.0
+            },
+            {
+              "index": 2,
+              "time": 1.0,
+              "outcome": "error:timeout",
+              "delay": 1.0
+            },
+            {
+              "index": 3,
+              "time": 3.0,
+              "outcome": "success",
+              "delay": 2.0
+            }
+          ]
+        }
+      ],
+      "circuit_log": []
+    },
+    "note": "Boundary 'success exactly on the last allowed attempt'. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "retries",
+        "requirements": [],
+        "args": {}
+      }
+    ],
+    "tolerances": {
+      "$.operations[0].attempts[0].time": {
+        "absolute": 1e-09
+      },
+      "$.operations[0].attempts[0].delay": {
+        "absolute": 1e-09
+      },
+      "$.operations[0].attempts[1].time": {
+        "absolute": 1e-09
+      },
+      "$.operations[0].attempts[1].delay": {
+        "absolute": 1e-09
+      },
+      "$.operations[0].attempts[2].time": {
+        "absolute": 1e-09
+      },
+      "$.operations[0].attempts[2].delay": {
+        "absolute": 1e-09
+      }
+    }
+  },
+  {
+    "name": "retry_after_zero_no_override",
+    "input": {
+      "policy": {
+        "max_attempts": 3,
+        "backoff": "fixed",
+        "base_delay_seconds": 1.0,
+        "max_delay_seconds": 10.0,
+        "retryable_errors": [
+          "timeout"
+        ]
+      },
+      "circuit": {
+        "failure_threshold": 10,
+        "cooldown_seconds": 60.0,
+        "half_open_max_probes": 1
+      },
+      "operations": [
+        {
+          "id": "op1",
+          "circuit_key": "k",
+          "outcomes": [
+            {
+              "result": "error:timeout",
+              "retry_after_seconds": 0.0
+            },
+            {
+              "result": "success"
+            }
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "operations": [
+        {
+          "id": "op1",
+          "status": "success",
+          "attempts": [
+            {
+              "index": 1,
+              "time": 0.0,
+              "outcome": "error:timeout",
+              "delay": 0.0
+            },
+            {
+              "index": 2,
+              "time": 1.0,
+              "outcome": "success",
+              "delay": 1.0
+            }
+          ]
+        }
+      ],
+      "circuit_log": []
+    },
+    "note": "Edge case 'zero retry-after values'. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "retries",
+        "requirements": [],
+        "args": {}
+      }
+    ],
+    "tolerances": {
+      "$.operations[0].attempts[0].time": {
+        "absolute": 1e-09
+      },
+      "$.operations[0].attempts[0].delay": {
+        "absolute": 1e-09
+      },
+      "$.operations[0].attempts[1].time": {
+        "absolute": 1e-09
+      },
+      "$.operations[0].attempts[1].delay": {
+        "absolute": 1e-09
+      }
+    }
+  },
+  {
+    "name": "half_open_probe_success_closes",
+    "input": {
+      "policy": {
+        "max_attempts": 2,
+        "backoff": "fixed",
+        "base_delay_seconds": 1.0,
+        "max_delay_seconds": 10.0,
+        "retryable_errors": [
+          "timeout"
+        ]
+      },
+      "circuit": {
+        "failure_threshold": 2,
+        "cooldown_seconds": 0.0,
+        "half_open_max_probes": 1
+      },
+      "operations": [
+        {
+          "id": "op1",
+          "circuit_key": "cb",
+          "outcomes": [
+            {
+              "result": "error:timeout"
+            },
+            {
+              "result": "error:timeout"
+            }
+          ]
+        },
+        {
+          "id": "op2",
+          "circuit_key": "cb",
+          "outcomes": [
+            {
+              "result": "success"
+            }
+          ]
+        },
+        {
+          "id": "op3",
+          "circuit_key": "cb",
+          "outcomes": [
+            {
+              "result": "success"
+            }
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "operations": [
+        {
+          "id": "op1",
+          "status": "circuit_open",
+          "attempts": [
+            {
+              "index": 1,
+              "time": 0.0,
+              "outcome": "error:timeout",
+              "delay": 0.0
+            },
+            {
+              "index": 2,
+              "time": 1.0,
+              "outcome": "error:timeout",
+              "delay": 1.0
+            }
+          ]
+        },
+        {
+          "id": "op2",
+          "status": "success",
+          "attempts": [
+            {
+              "index": 1,
+              "time": 1.0,
+              "outcome": "success",
+              "delay": 0.0
+            }
+          ]
+        },
+        {
+          "id": "op3",
+          "status": "success",
+          "attempts": [
+            {
+              "index": 1,
+              "time": 1.0,
+              "outcome": "success",
+              "delay": 0.0
+            }
+          ]
+        }
+      ],
+      "circuit_log": [
+        {
+          "time": 1.0,
+          "key": "cb",
+          "event": "open",
+          "operation": "op1"
+        },
+        {
+          "time": 1.0,
+          "key": "cb",
+          "event": "half-open",
+          "operation": "op2"
+        },
+        {
+          "time": 1.0,
+          "key": "cb",
+          "event": "close",
+          "operation": "op2"
+        }
+      ]
+    },
+    "note": "FR-07 half-open probe success. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "retries",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        },
+        "id": "retries[FR-07]"
+      }
+    ],
+    "tolerances": {
+      "$.operations[0].attempts[0].time": {
+        "absolute": 1e-09
+      },
+      "$.operations[0].attempts[0].delay": {
+        "absolute": 1e-09
+      },
+      "$.operations[0].attempts[1].time": {
+        "absolute": 1e-09
+      },
+      "$.operations[0].attempts[1].delay": {
+        "absolute": 1e-09
+      },
+      "$.operations[1].attempts[0].time": {
+        "absolute": 1e-09
+      },
+      "$.operations[1].attempts[0].delay": {
+        "absolute": 1e-09
+      },
+      "$.operations[2].attempts[0].time": {
+        "absolute": 1e-09
+      },
+      "$.operations[2].attempts[0].delay": {
+        "absolute": 1e-09
+      },
+      "$.circuit_log[0].time": {
+        "absolute": 1e-09
+      },
+      "$.circuit_log[1].time": {
+        "absolute": 1e-09
+      },
+      "$.circuit_log[2].time": {
+        "absolute": 1e-09
+      }
+    }
+  },
+  {
+    "name": "half_open_probe_failure_reopens",
+    "input": {
+      "policy": {
+        "max_attempts": 2,
+        "backoff": "fixed",
+        "base_delay_seconds": 1.0,
+        "max_delay_seconds": 10.0,
+        "retryable_errors": [
+          "timeout"
+        ]
+      },
+      "circuit": {
+        "failure_threshold": 2,
+        "cooldown_seconds": 0.0,
+        "half_open_max_probes": 1
+      },
+      "operations": [
+        {
+          "id": "op1",
+          "circuit_key": "cb",
+          "outcomes": [
+            {
+              "result": "error:timeout"
+            },
+            {
+              "result": "error:timeout"
+            }
+          ]
+        },
+        {
+          "id": "op2",
+          "circuit_key": "cb",
+          "outcomes": [
+            {
+              "result": "error:timeout"
+            }
+          ]
+        },
+        {
+          "id": "op3",
+          "circuit_key": "cb",
+          "outcomes": [
+            {
+              "result": "success"
+            }
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "operations": [
+        {
+          "id": "op1",
+          "status": "circuit_open",
+          "attempts": [
+            {
+              "index": 1,
+              "time": 0.0,
+              "outcome": "error:timeout",
+              "delay": 0.0
+            },
+            {
+              "index": 2,
+              "time": 1.0,
+              "outcome": "error:timeout",
+              "delay": 1.0
+            }
+          ]
+        },
+        {
+          "id": "op2",
+          "status": "circuit_open",
+          "attempts": [
+            {
+              "index": 1,
+              "time": 1.0,
+              "outcome": "error:timeout",
+              "delay": 0.0
+            }
+          ]
+        },
+        {
+          "id": "op3",
+          "status": "success",
+          "attempts": [
+            {
+              "index": 1,
+              "time": 1.0,
+              "outcome": "success",
+              "delay": 0.0
+            }
+          ]
+        }
+      ],
+      "circuit_log": [
+        {
+          "time": 1.0,
+          "key": "cb",
+          "event": "open",
+          "operation": "op1"
+        },
+        {
+          "time": 1.0,
+          "key": "cb",
+          "event": "half-open",
+          "operation": "op2"
+        },
+        {
+          "time": 1.0,
+          "key": "cb",
+          "event": "reopen",
+          "operation": "op2"
+        },
+        {
+          "time": 1.0,
+          "key": "cb",
+          "event": "half-open",
+          "operation": "op3"
+        },
+        {
+          "time": 1.0,
+          "key": "cb",
+          "event": "close",
+          "operation": "op3"
+        }
+      ]
+    },
+    "note": "FR-07 hidden target 'half-open probe failure and reopen'. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "retries",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        },
+        "id": "retries[FR-07]"
+      }
+    ],
+    "tolerances": {
+      "$.operations[0].attempts[0].time": {
+        "absolute": 1e-09
+      },
+      "$.operations[0].attempts[0].delay": {
+        "absolute": 1e-09
+      },
+      "$.operations[0].attempts[1].time": {
+        "absolute": 1e-09
+      },
+      "$.operations[0].attempts[1].delay": {
+        "absolute": 1e-09
+      },
+      "$.operations[1].attempts[0].time": {
+        "absolute": 1e-09
+      },
+      "$.operations[1].attempts[0].delay": {
+        "absolute": 1e-09
+      },
+      "$.operations[2].attempts[0].time": {
+        "absolute": 1e-09
+      },
+      "$.operations[2].attempts[0].delay": {
+        "absolute": 1e-09
+      },
+      "$.circuit_log[0].time": {
+        "absolute": 1e-09
+      },
+      "$.circuit_log[1].time": {
+        "absolute": 1e-09
+      },
+      "$.circuit_log[2].time": {
+        "absolute": 1e-09
+      },
+      "$.circuit_log[3].time": {
+        "absolute": 1e-09
+      },
+      "$.circuit_log[4].time": {
+        "absolute": 1e-09
+      }
+    }
+  },
+  {
+    "name": "shared_key_failure_accumulation",
+    "input": {
+      "policy": {
+        "max_attempts": 2,
+        "backoff": "fixed",
+        "base_delay_seconds": 1.0,
+        "max_delay_seconds": 10.0,
+        "retryable_errors": [
+          "timeout"
+        ]
+      },
+      "circuit": {
+        "failure_threshold": 3,
+        "cooldown_seconds": 60.0,
+        "half_open_max_probes": 1
+      },
+      "operations": [
+        {
+          "id": "op1",
+          "circuit_key": "shared",
+          "outcomes": [
+            {
+              "result": "error:timeout"
+            },
+            {
+              "result": "error:timeout"
+            }
+          ]
+        },
+        {
+          "id": "op2",
+          "circuit_key": "shared",
+          "outcomes": [
+            {
+              "result": "error:timeout"
+            }
+          ]
+        },
+        {
+          "id": "op3",
+          "circuit_key": "shared",
+          "outcomes": [
+            {
+              "result": "success"
+            }
+          ]
+        },
+        {
+          "id": "op4",
+          "circuit_key": "other",
+          "outcomes": [
+            {
+              "result": "success"
+            }
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "operations": [
+        {
+          "id": "op1",
+          "status": "exhausted",
+          "attempts": [
+            {
+              "index": 1,
+              "time": 0.0,
+              "outcome": "error:timeout",
+              "delay": 0.0
+            },
+            {
+              "index": 2,
+              "time": 1.0,
+              "outcome": "error:timeout",
+              "delay": 1.0
+            }
+          ]
+        },
+        {
+          "id": "op2",
+          "status": "circuit_open",
+          "attempts": [
+            {
+              "index": 1,
+              "time": 1.0,
+              "outcome": "error:timeout",
+              "delay": 0.0
+            }
+          ]
+        },
+        {
+          "id": "op3",
+          "status": "circuit_open",
+          "attempts": []
+        },
+        {
+          "id": "op4",
+          "status": "success",
+          "attempts": [
+            {
+              "index": 1,
+              "time": 1.0,
+              "outcome": "success",
+              "delay": 0.0
+            }
+          ]
+        }
+      ],
+      "circuit_log": [
+        {
+          "time": 1.0,
+          "key": "shared",
+          "event": "open",
+          "operation": "op2"
+        }
+      ]
+    },
+    "note": "Hidden target 'shared-circuit operation interleavings' + FR-05 per-key independence. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "retries",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        },
+        "id": "retries[FR-05]"
+      }
+    ],
+    "tolerances": {
+      "$.operations[0].attempts[0].time": {
+        "absolute": 1e-09
+      },
+      "$.operations[0].attempts[0].delay": {
+        "absolute": 1e-09
+      },
+      "$.operations[0].attempts[1].time": {
+        "absolute": 1e-09
+      },
+      "$.operations[0].attempts[1].delay": {
+        "absolute": 1e-09
+      },
+      "$.operations[1].attempts[0].time": {
+        "absolute": 1e-09
+      },
+      "$.operations[1].attempts[0].delay": {
+        "absolute": 1e-09
+      },
+      "$.operations[3].attempts[0].time": {
+        "absolute": 1e-09
+      },
+      "$.operations[3].attempts[0].delay": {
+        "absolute": 1e-09
+      },
+      "$.circuit_log[0].time": {
+        "absolute": 1e-09
+      }
+    }
+  },
+  {
+    "name": "immediate_success_first_attempt",
+    "input": {
+      "policy": {
+        "max_attempts": 3,
+        "backoff": "fixed",
+        "base_delay_seconds": 1.0,
+        "max_delay_seconds": 10.0,
+        "retryable_errors": [
+          "timeout"
+        ]
+      },
+      "circuit": {
+        "failure_threshold": 3,
+        "cooldown_seconds": 60.0,
+        "half_open_max_probes": 1
+      },
+      "operations": [
+        {
+          "id": "op1",
+          "circuit_key": "k",
+          "outcomes": [
+            {
+              "result": "success"
+            }
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "operations": [
+        {
+          "id": "op1",
+          "status": "success",
+          "attempts": [
+            {
+              "index": 1,
+              "time": 0.0,
+              "outcome": "success",
+              "delay": 0.0
+            }
+          ]
+        }
+      ],
+      "circuit_log": []
+    },
+    "note": "Edge case 'immediate success on the first attempt'. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "retries",
+        "requirements": [],
+        "args": {}
+      }
+    ],
+    "tolerances": {
+      "$.operations[0].attempts[0].time": {
+        "absolute": 1e-09
+      },
+      "$.operations[0].attempts[0].delay": {
+        "absolute": 1e-09
+      }
+    }
+  },
+  {
+    "name": "empty_operations_list",
+    "input": {
+      "policy": {
+        "max_attempts": 3,
+        "backoff": "fixed",
+        "base_delay_seconds": 1.0,
+        "max_delay_seconds": 10.0,
+        "retryable_errors": [
+          "timeout"
+        ]
+      },
+      "circuit": {
+        "failure_threshold": 3,
+        "cooldown_seconds": 60.0,
+        "half_open_max_probes": 1
+      },
+      "operations": []
+    },
+    "expected": {
+      "operations": [],
+      "circuit_log": []
+    },
+    "note": "Boundary 'empty operations list'. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "retries",
+        "requirements": [],
+        "args": {}
+      }
+    ]
+  },
+  {
+    "name": "err_max_attempts_too_large",
+    "input": {
+      "policy": {
+        "max_attempts": 101,
+        "backoff": "fixed",
+        "base_delay_seconds": 1.0,
+        "max_delay_seconds": 10.0,
+        "retryable_errors": [
+          "timeout"
+        ]
+      },
+      "circuit": {
+        "failure_threshold": 3,
+        "cooldown_seconds": 60.0,
+        "half_open_max_probes": 1
+      },
+      "operations": []
+    },
+    "expect_error": true,
+    "note": "public_api.errors. Exact contract values and the named independent semantic checker determine acceptance."
+  },
+  {
+    "name": "err_unknown_outcome_variant",
+    "input": {
+      "policy": {
+        "max_attempts": 3,
+        "backoff": "fixed",
+        "base_delay_seconds": 1.0,
+        "max_delay_seconds": 10.0,
+        "retryable_errors": [
+          "timeout"
+        ]
+      },
+      "circuit": {
+        "failure_threshold": 3,
+        "cooldown_seconds": 60.0,
+        "half_open_max_probes": 1
+      },
+      "operations": [
+        {
+          "id": "op1",
+          "circuit_key": "k",
+          "outcomes": [
+            {
+              "result": "error:"
+            }
+          ]
+        }
+      ]
+    },
+    "expect_error": true,
+    "note": "Error handling 'unknown outcome result'. Exact contract values and the named independent semantic checker determine acceptance."
+  },
+  {
+    "name": "err_invalid_failure_threshold",
+    "input": {
+      "policy": {
+        "max_attempts": 3,
+        "backoff": "fixed",
+        "base_delay_seconds": 1.0,
+        "max_delay_seconds": 10.0,
+        "retryable_errors": [
+          "timeout"
+        ]
+      },
+      "circuit": {
+        "failure_threshold": 0,
+        "cooldown_seconds": 60.0,
+        "half_open_max_probes": 1
+      },
+      "operations": []
+    },
+    "expect_error": true,
+    "note": "Error handling 'invalid circuit configuration'. Exact contract values and the named independent semantic checker determine acceptance."
+  }
+]

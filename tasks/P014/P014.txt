@@ -1,0 +1,387 @@
+# Software Engineering Task
+
+## 1. Task
+
+**Project:** Topic-based event bus with subscriptions and replay
+
+**Task ID:** P014  
+**Specification version:** 2.5
+
+Implement this project from scratch as a complete, executable Python project, following all requirements below.
+
+---
+
+## 2. Scenario
+
+You are building the in-process event bus for a local desktop application whose modules communicate by publishing events on named topics. Subscribers use exact or wildcard topic patterns, each subscriber tracks its own offset, and replay is supported so late-joining subscribers can catch up. Delivery must be deterministic and ordered so the application's behavior is reproducible in tests.
+
+---
+
+## 3. Objective
+
+Implement a topic-based event bus that validates and stores published events, delivers them to subscribers by exact or wildcard topic patterns with per-subscriber ordered delivery and offsets, supports replay from a given offset, deduplicates by event id, and reports delivery and state.
+
+---
+
+## 4. Functional Requirements
+
+1. Validate event id, type and topic as non-empty strings and payload as a finite JSON value; duplicate ids refer to the first accepted event and either raise ValueError or are skipped according to deduplicate (default false).
+2. Match case-sensitive dot-separated topics. An exact pattern matches exactly; a terminal * matches exactly one segment, and a terminal ** matches zero or more segments. A lone * or ** is valid. Overlapping patterns for one subscriber do not duplicate delivery.
+3. Report each accepted event at most once per subscriber across initial catch-up, live delivery and replays; deliveries are the union of eligible matching events sorted by original event offset.
+4. Accepted unique events have consecutive offsets starting at 1; skipped duplicates consume no offset. A subscriber's final offset is the largest offset in its delivered union, or 0 when it has no deliveries, and never decreases on replay.
+5. After publishing the stream, process replays in input order. from_offset is inclusive, 0 means the beginning, and valid replay offsets are integers from 0 through the last accepted event offset inclusive; an empty stream permits only 0. Repeated replay is idempotent in the returned union and counts.
+6. A subscription may specify after_event, the number of raw event-list entries processed before activation (default 0, range 0..len(events)). Subscriptions at the same activation boundary activate in input order. An omitted from_offset starts at the next accepted-event offset at activation; an explicit from_offset enables catch-up plus subsequent live delivery.
+7. undelivered lists accepted event ids for which none of the declared subscriptions' patterns match, ignoring activation time and starting offset. An event matched by a declared pattern but excluded by a subscriber's activation/start offset is not undelivered.
+8. Reject duplicate subscription ids, unknown replay subscriber ids, malformed patterns, invalid activation boundaries, and replay offsets outside the accepted stream with ValueError. Subscription starting offsets may be 0 through the next accepted-event offset at activation inclusive.
+9. Return deliveries and offsets keyed by subscriber id in subscription input order. topic_counts is a global topic-to-delivery-count mapping: each unique subscriber/event pair contributes once. Its keys are exactly the topics of delivered pairs with positive counts; fictitious or zero-count topic entries are forbidden. undelivered follows accepted publish order; duplicates_skipped follows raw input order.
+10. Topics and patterns have non-empty dot-separated segments without whitespace. Literal segments contain no *, ?, [ or ]; wildcards must be a complete terminal segment, and empty segments or embedded/non-terminal wildcards raise ValueError.
+
+---
+
+## 5. Non-Functional Requirements
+
+1. Deterministic delivery order and reports for identical input.
+2. No network, no external services, no real clock; ordering comes from publish order.
+3. Delivery must scale to large event streams.
+4. Public functions are type-annotated and documented.
+5. No global mutable state.
+
+---
+
+## 6. Constraints
+
+The following constraints are mandatory:
+
+- Python >= 3.11, standard library only.
+- Input and output are JSON-compatible.
+- All errors are ValueError with descriptive messages.
+- Event order is defined by the input list order, not by any timestamp.
+
+---
+
+## 7. Python Version and Dependencies
+
+### Python Version
+
+>=3.11
+
+### Allowed Libraries
+
+Standard library:
+
+- json
+- typing
+- dataclasses
+- re
+
+Third-party libraries:
+
+None.
+
+### Forbidden Libraries
+
+- pandas
+- numpy
+- scipy
+- redis
+- kafka-python
+- confluent-kafka
+- flask
+- fastapi
+
+Use only the explicitly permitted implementation dependencies; test tooling is not an implementation dependency.
+
+---
+
+## 8. Public API Contract
+
+### Public API
+
+Package name: `eventbus`  
+Entry point: `eventbus.solve`
+
+The package exposes `solve(input_data: dict) -> dict`.
+
+The entry point accepts and returns JSON-compatible values. It must not read stdin, require a CLI, call sys.exit, or use an external service.
+
+### Input Contract
+
+The following is a contract illustration. Type markers describe fields; it is not an executable example unless explicitly labelled as one.
+
+```json
+{
+  "deduplicate": "bool (optional, default false)",
+  "events": [
+    {
+      "id": "non-empty string",
+      "payload": "JSON value (optional, default null)",
+      "topic": "topic string",
+      "type": "non-empty string"
+    }
+  ],
+  "replays": [
+    {
+      "from_offset": "int",
+      "id": "existing subscriber id"
+    }
+  ],
+  "subscriptions": [
+    {
+      "after_event": "int (optional, default 0)",
+      "from_offset": "int (optional; next accepted offset at activation)",
+      "id": "non-empty string",
+      "patterns": [
+        "topic pattern"
+      ]
+    }
+  ]
+}
+```
+
+### Output Contract
+
+The following describes the result structure. Only the explicitly labelled examples below are paired input/output examples.
+
+```json
+{
+  "deliveries": {
+    "subscriber_id": [
+      "event_id"
+    ]
+  },
+  "duplicates_skipped": [
+    {
+      "id": "event_id",
+      "original_offset": "int"
+    }
+  ],
+  "offsets": {
+    "subscriber_id": "int"
+  },
+  "topic_counts": {
+    "topic": "int"
+  },
+  "undelivered": [
+    "event_id"
+  ]
+}
+```
+
+### Contract Details
+
+1. subscriptions, events and replays are optional lists defaulting to []; all fields are per-call and input data is not mutated.
+2. Activation boundaries count raw event entries, including skipped duplicates; from_offset and reported offsets count only accepted unique events.
+3. Replay changes neither published-event offsets nor undelivered; it can add previously excluded matching events to a subscriber's union but cannot duplicate an existing pair. The subscriber's final offset is recomputed as the maximum delivered offset after all phases, or 0, and can increase through replay.
+4. topic_counts is a semantic mapping whose keys are exactly the topics of actual delivered subscriber/event pairs, sorted lexicographically. Each value is the positive integer count of those unique pairs for that topic; no zero-count, undelivered, or fictitious topic key may be added. Count separate subscribers separately. The common permission for additional report fields applies to report wrappers, not extra keys inside this semantic mapping.
+5. All input int fields reject booleans, negative values and non-integral numbers. Structural errors are validated before a report is returned.
+
+### Additional API Definitions
+
+```json
+{
+  "common_rules": [
+    "JSON-compatible values are null, booleans, finite numbers, strings, arrays, and objects with string keys. Runtime callables and non-finite numbers are not JSON values. Task-specific typed fields impose the additional restrictions described in this contract.",
+    "The contract illustrations use textual type markers. They are field descriptions, not paired runnable examples. Explicit examples and contract details define defaults, branches, and boundaries; implementation-specific choices are accepted only where this specification explicitly permits them.",
+    "Determinism compares ordered arrays and JSON values for equivalent task inputs and equivalent initial external state. If byte equality is required, compare UTF-8 JSON with sorted object keys, compact separators, unescaped Unicode, and finite numbers. Task-specific exceptions for secure random ciphertext and bundles remain in force.",
+    "Report objects require all documented fields. Additional report fields are allowed unless this task explicitly restricts an object to a fixed set of keys. This permission does not extend to objects or arrays required to retain, reconstruct, or return user data: those complete JSON values must match after only the transformations explicitly specified by the task, with array order preserved and booleans distinct from numbers. Keys of a semantic map are data governed by that map's task-specific definition, not optional report-wrapper fields."
+  ]
+}
+```
+
+### Error Behavior
+
+Malformed call-level input raises ValueError as listed below. Domain or item-level failures use the task-specific result/error policy; an edge case may be correctly handled by a specified rejection.
+
+- ValueError: malformed structural input, event, topic or subscription pattern
+- ValueError: duplicate subscription id or unknown replay target
+- ValueError: invalid after_event or starting/replay offset
+- ValueError: duplicate event id when deduplicate=false
+
+### Paired Examples
+
+Each entry below supplies a complete input and its expected result, or the expected exception type.
+
+```json
+[
+  {
+    "input": {
+      "events": []
+    },
+    "name": "empty_stream",
+    "output": {
+      "deliveries": {},
+      "duplicates_skipped": [],
+      "offsets": {},
+      "topic_counts": {},
+      "undelivered": []
+    }
+  }
+]
+```
+
+---
+
+## 9. Edge Cases
+
+Correctly handle each case according to its specified success, result-error, or exception policy:
+
+- Empty stream permits replay offset 0 and yields subscriber offsets 0.
+- Empty subscriptions leave every accepted event undelivered.
+- Lone * is both the first and last pattern segment; orders.* does not match orders itself.
+- orders.** matches orders and any descendant topic.
+- Catch-up activation after a raw input prefix, including skipped duplicate records.
+- Repeated and overlapping replays preserve the unique offset-sorted delivery union.
+- Matched events excluded by activation/start offsets are not undelivered.
+- Null payload and interleaved topics preserve deterministic ordering.
+
+---
+
+## 10. Performance Requirements
+
+- Compare frozen 50,000 / 100,000 / 200,000 events with 100 subscribers and exactly one matching subscriber per main-workload event. Dense fanout and replay are separate workloads; do not describe the main workload as 100 deliveries per event. No calibrated time rejection threshold is assigned to the reduced scales. Optional two-million-raw-event sparse/duplicate stress is disabled by default.
+- Per-event delivery must not scan the full event history.
+- Replay must stream events from the requested offset without reprocessing earlier events.
+
+### Measurement Protocol
+
+1. Reference environment: Intel Core Ultra 9 185H, 32 GB RAM as reported, Python 3.13.6. Run one benchmark process at a time; record power mode, OS, dependency versions, and background CPU load. Numeric timing limits apply to this environment, not an unspecified faster or slower machine.
+2. For an explicitly defined workload, prepare identical fresh inputs and filesystem fixtures outside timing, perform one warm-up and five measured runs, and compare the median wall-clock time of the specified operation with its limit. Module import, dependency installation, fixture generation, and JSON serialization outside solve are excluded from solve timing; processing and construction of the returned value are included. A separately stated serialization or other operation target measures that named operation instead. Mutating workloads use fresh equivalent fixtures for every run.
+3. A quantitative pass/fail workload must fix record sizes, candidate counts, graph shape, seeds, and queried operations in addition to the headline count. If these are not specified, the headline is a scale target and complexity check, not a quantitative rejection criterion. Do not substitute an undisclosed adversarial workload for a stated benign workload.
+4. Where the text says 'few seconds' without a number, the scale target is 5 seconds under this protocol. Phrases such as 'reasonable memory', 'few minutes', or an unspecified 'documented budget' are qualitative targets until a concrete workload and numeric limit are specified; they cannot alone cause a quantitative pass/fail decision.
+5. Auxiliary working memory excludes the caller's already-materialized input and final result-only storage, but includes indexes, deduplication/aggregation state, caches, and temporary buffers created by the implementation. Working state remains counted even if later returned in a checkpoint or result. Report total process peak separately. A chunk limit bounds transient record buffers; required persistent indexes and group/dedup state must be accounted for separately. An explicitly scoped task-specific numeric limit applies to its stated component.
+6. Timing variation does not affect functional correctness. A cold/warm speed comparison uses equivalent fixtures and medians under this protocol, not a demand that every individual repeated call be faster. Performance targets in this revision are specification targets and do not assert that this revision has empirically calibrated an implementation.
+
+---
+
+## 11. Architecture Requirements
+
+- Pattern matching must be a separate component from the delivery engine.
+- Offset and subscription state must be isolated so replay logic is independent of storage.
+- Report generation must be a final, separate stage.
+
+---
+
+## 12. Repository Structure
+
+```text
+project/
+├── pyproject.toml
+├── README.md
+├── src/
+│   └── eventbus/
+│       └── __init__.py
+└── tests/
+```
+
+Mandatory files:
+
+- pyproject.toml
+- README.md
+- src/<package>/__init__.py
+- tests/
+
+Mandatory directories:
+
+- src/<package>
+- tests
+
+---
+
+## 13. Acceptance Criteria
+
+1. All ten functional requirements and the per-call contract are satisfied.
+2. Delivery unions contain each matching eligible event id once and are sorted by accepted offset.
+3. Offsets, duplicate diagnostics and global topic_counts use the declared accounting rules.
+4. Activation, catch-up, live delivery and replay boundaries are consistent, including empty streams.
+5. All malformed structural input raises descriptive ValueError.
+6. The stated comparison scales and separately selected pressure families are measured under the common benchmark protocol, with complete correctness checks and no inherited old-scale time threshold.
+7. No network, real clock or global mutable state is used; public APIs are type-annotated.
+
+---
+
+## 14. Testing Requirements
+
+### Functional
+
+- Exact and terminal-wildcard matching.
+- Activation, catch-up and unique replay unions.
+- Global topic counts and duplicate diagnostics.
+
+### Boundary
+
+- Empty stream/subscriptions; root **; lone *; last-offset replay.
+- Activation boundaries containing duplicate raw entries.
+
+### Error Handling
+
+- Malformed patterns, duplicate subscriber ids and invalid offsets.
+- Duplicate events with deduplicate=false.
+
+### Properties and Invariants
+
+- Unique subscriber/event pairs, monotonically non-decreasing final offsets and deterministic reports.
+- Input data remains unchanged.
+
+### Public Test Targets
+
+- Exact and terminal-wildcard matching.
+- Activation, catch-up and unique replay unions.
+- Global topic counts and duplicate diagnostics.
+
+---
+
+## 15. Implementation Notes
+
+- The delivery and matching strategy is intentionally left unspecified.
+- No solution, algorithm, or design is prescribed.
+- The evaluator tests observable behavior rather than internal implementation.
+- Ordering invariants and replay correctness are the primary acceptance criteria.
+
+---
+
+## Implementation Instructions
+
+Implement the complete project from scratch.
+
+Do not provide a partial implementation.
+
+Do not leave TODOs, placeholders, stubs, or unimplemented functions.
+
+Follow the specified public API exactly.
+
+Follow all functional requirements.
+
+Follow all constraints.
+
+Use only the explicitly permitted dependencies.
+
+Handle the specified edge cases.
+
+Respect the specified performance requirements.
+
+Respect the specified architectural requirements.
+
+Create the required repository structure.
+
+The implementation must be executable in the target Python environment.
+
+Before considering the task complete:
+
+1. Inspect the repository structure.
+2. Implement all required components.
+3. Verify that the required public API can be imported.
+4. Verify that the implementation follows the specified input/output contract.
+5. Check important edge cases.
+6. Run appropriate local validation or tests if available.
+7. Fix any discovered implementation problems.
+8. Ensure that no required functionality remains incomplete.
+
+Do not modify the public API unless the task specification explicitly requires such a change.
+
+Do not introduce dependencies outside the allowed dependency list.
+
+Do not hard-code outputs for particular examples.
+
+Do not implement only the easiest subset of the requirements.
+
+The final implementation should be a complete, maintainable, and executable solution to the task described above.

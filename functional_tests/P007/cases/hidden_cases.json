@@ -1,0 +1,556 @@
+[
+  {
+    "name": "empty_content_dedup",
+    "input": {
+      "records": [
+        {
+          "id": "e1",
+          "timestamp": "2026-08-01T10:00:00Z",
+          "content": ""
+        },
+        {
+          "id": "e2",
+          "timestamp": "2026-08-01T10:01:00Z",
+          "content": ""
+        }
+      ],
+      "archive": "",
+      "config": {
+        "target_chunk_bytes": 65536,
+        "compression_level": 3,
+        "timezone": "UTC"
+      },
+      "queries": {
+        "lookup": [
+          "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        ],
+        "range": {
+          "start": "2026-08-01T10:00:00Z",
+          "end": "2026-08-01T10:01:00Z"
+        }
+      }
+    },
+    "expected": {
+      "stats": {
+        "seen": 2,
+        "unique": 1,
+        "duplicates": 1,
+        "uncompressed_bytes": 0
+      },
+      "lookup": [
+        {
+          "content": ""
+        }
+      ],
+      "range": [
+        "e1",
+        "e2"
+      ],
+      "verified": true
+    },
+    "note": "Edge case 'empty content strings'. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "archive",
+        "requirements": [],
+        "args": {}
+      }
+    ]
+  },
+  {
+    "name": "unicode_content_roundtrip",
+    "input": {
+      "records": [
+        {
+          "id": "u1",
+          "timestamp": "2026-08-01T10:00:00Z",
+          "content": "héllo wörld 你好"
+        }
+      ],
+      "archive": "",
+      "config": {
+        "target_chunk_bytes": 65536,
+        "compression_level": 3,
+        "timezone": "UTC"
+      },
+      "queries": {
+        "lookup": [
+          "09b790d7df0b8dcf74d7862c7a601b8b7bbe2ab02a7ae2c259e78f8db5b00998"
+        ],
+        "range": {
+          "start": "2026-08-01T10:00:00Z",
+          "end": "2026-08-01T10:00:00Z"
+        }
+      }
+    },
+    "expected": {
+      "stats": {
+        "seen": 1,
+        "unique": 1,
+        "duplicates": 0,
+        "uncompressed_bytes": 20
+      },
+      "lookup": [
+        {
+          "content": "héllo wörld 你好"
+        }
+      ],
+      "range": [
+        "u1"
+      ],
+      "verified": true
+    },
+    "note": "Edge case 'unicode and multi-byte content'. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "archive",
+        "requirements": [],
+        "args": {}
+      }
+    ]
+  },
+  {
+    "name": "range_boundary_inclusive_end",
+    "input": {
+      "records": [
+        {
+          "id": "b1",
+          "timestamp": "2026-08-01T10:00:00Z",
+          "content": "start"
+        },
+        {
+          "id": "b2",
+          "timestamp": "2026-08-01T11:00:00Z",
+          "content": "end"
+        }
+      ],
+      "archive": "",
+      "config": {
+        "target_chunk_bytes": 65536,
+        "compression_level": 3,
+        "timezone": "UTC"
+      },
+      "queries": {
+        "lookup": [],
+        "range": {
+          "start": "2026-08-01T10:00:00Z",
+          "end": "2026-08-01T11:00:00Z"
+        }
+      }
+    },
+    "expected": {
+      "stats": {
+        "seen": 2,
+        "unique": 2,
+        "duplicates": 0
+      },
+      "lookup": [],
+      "range": [
+        "b1",
+        "b2"
+      ],
+      "verified": true
+    },
+    "note": "Edge case 'timestamps at the exact range boundaries'. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "archive",
+        "requirements": [],
+        "args": {}
+      }
+    ]
+  },
+  {
+    "name": "tie_break_equal_timestamps",
+    "input": {
+      "records": [
+        {
+          "id": "t1",
+          "timestamp": "2026-08-01T10:00:00Z",
+          "content": "first"
+        },
+        {
+          "id": "t2",
+          "timestamp": "2026-08-01T10:00:00Z",
+          "content": "second"
+        },
+        {
+          "id": "t3",
+          "timestamp": "2026-08-01T10:00:00Z",
+          "content": "third"
+        }
+      ],
+      "archive": "",
+      "config": {
+        "target_chunk_bytes": 65536,
+        "compression_level": 3,
+        "timezone": "UTC"
+      },
+      "queries": {
+        "lookup": [
+          "16367aacb67a4a017c8da8ab95682ccb390863780f7114dda0a0e0c55644c7c4"
+        ],
+        "range": {
+          "start": "2026-08-01T10:00:00Z",
+          "end": "2026-08-01T10:00:00Z"
+        }
+      }
+    },
+    "expected": {
+      "stats": {
+        "seen": 3,
+        "unique": 3,
+        "duplicates": 0
+      },
+      "lookup": [
+        {
+          "content": "second"
+        }
+      ],
+      "range": [
+        "t1",
+        "t2",
+        "t3"
+      ],
+      "verified": true
+    },
+    "note": "FR-09 tie-breaking. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "archive",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        },
+        "id": "archive[FR-09]"
+      }
+    ]
+  },
+  {
+    "name": "out_of_order_timestamps",
+    "input": {
+      "records": [
+        {
+          "id": "late",
+          "timestamp": "2026-08-01T11:00:00Z",
+          "content": "late"
+        },
+        {
+          "id": "early",
+          "timestamp": "2026-08-01T09:00:00Z",
+          "content": "early"
+        },
+        {
+          "id": "mid",
+          "timestamp": "2026-08-01T10:00:00Z",
+          "content": "mid"
+        }
+      ],
+      "archive": "",
+      "config": {
+        "target_chunk_bytes": 65536,
+        "compression_level": 3,
+        "timezone": "UTC"
+      },
+      "queries": {
+        "lookup": [],
+        "range": {
+          "start": "2026-08-01T00:00:00Z",
+          "end": "2026-08-02T00:00:00Z"
+        }
+      }
+    },
+    "expected": {
+      "stats": {
+        "seen": 3,
+        "unique": 3,
+        "duplicates": 0
+      },
+      "lookup": [],
+      "range": [
+        "early",
+        "mid",
+        "late"
+      ],
+      "verified": true
+    },
+    "note": "Edge case 'out-of-order timestamps in input'. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "archive",
+        "requirements": [],
+        "args": {}
+      }
+    ]
+  },
+  {
+    "name": "high_compression_level",
+    "input": {
+      "records": [
+        {
+          "id": "c1",
+          "timestamp": "2026-08-01T10:00:00Z",
+          "content": "abcabcabcabcabcabcabcabc"
+        }
+      ],
+      "archive": "",
+      "config": {
+        "target_chunk_bytes": 65536,
+        "compression_level": 9,
+        "timezone": "UTC"
+      },
+      "queries": {
+        "lookup": [
+          "12f2874e73083568d40d20063914ccaf2f8e7ff04fddc965cb85d1976efa0557"
+        ],
+        "range": {
+          "start": "2026-08-01T10:00:00Z",
+          "end": "2026-08-01T10:00:00Z"
+        }
+      }
+    },
+    "expected": {
+      "stats": {
+        "seen": 1,
+        "unique": 1,
+        "duplicates": 0
+      },
+      "lookup": [
+        {
+          "content": "abcabcabcabcabcabcabcabc"
+        }
+      ],
+      "range": [
+        "c1"
+      ],
+      "verified": true
+    },
+    "note": "Edge case 'compression level extremes'. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "archive",
+        "requirements": [],
+        "args": {}
+      }
+    ]
+  },
+  {
+    "name": "small_chunk_target",
+    "input": {
+      "records": [
+        {
+          "id": "big1",
+          "timestamp": "2026-08-01T10:00:00Z",
+          "content": "01234567890123456789012345678901234567890123456789"
+        }
+      ],
+      "archive": "",
+      "config": {
+        "target_chunk_bytes": 10,
+        "compression_level": 3,
+        "timezone": "UTC"
+      },
+      "queries": {
+        "lookup": [
+          "fb871ff8cce8fea83dfaeab41784305a1461e008dc02a371ed26d856c766c903"
+        ],
+        "range": {
+          "start": "2026-08-01T10:00:00Z",
+          "end": "2026-08-01T10:00:00Z"
+        }
+      }
+    },
+    "expected": {
+      "stats": {
+        "seen": 1,
+        "unique": 1,
+        "duplicates": 0,
+        "uncompressed_bytes": 50
+      },
+      "lookup": [
+        {
+          "content": "01234567890123456789012345678901234567890123456789"
+        }
+      ],
+      "range": [
+        "big1"
+      ],
+      "verified": true
+    },
+    "note": "Hidden target 'chunk-boundary edges'. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "archive",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        },
+        "id": "archive[FR-07]"
+      }
+    ]
+  },
+  {
+    "name": "err_missing_timestamp",
+    "input": {
+      "records": [
+        {
+          "id": "r1",
+          "content": "x"
+        }
+      ],
+      "archive": "",
+      "config": {
+        "target_chunk_bytes": 65536,
+        "compression_level": 3,
+        "timezone": "UTC"
+      },
+      "queries": {
+        "lookup": [],
+        "range": {
+          "start": "2026-08-01T10:00:00Z",
+          "end": "2026-08-01T11:00:00Z"
+        }
+      }
+    },
+    "expect_error": true,
+    "note": "public_api.errors. Exact contract values and the named independent semantic checker determine acceptance."
+  },
+  {
+    "name": "err_invalid_compression_level",
+    "input": {
+      "records": [],
+      "archive": "",
+      "config": {
+        "target_chunk_bytes": 65536,
+        "compression_level": 10,
+        "timezone": "UTC"
+      },
+      "queries": {
+        "lookup": [],
+        "range": {
+          "start": "2026-08-01T10:00:00Z",
+          "end": "2026-08-01T11:00:00Z"
+        }
+      }
+    },
+    "expect_error": true,
+    "note": "public_api.errors. Exact contract values and the named independent semantic checker determine acceptance."
+  },
+  {
+    "name": "naive_timestamp_means_utc",
+    "input": {
+      "records": [
+        {
+          "id": "r1",
+          "timestamp": "2026-08-01T10:00:00",
+          "content": "x"
+        }
+      ],
+      "archive": "",
+      "config": {
+        "target_chunk_bytes": 65536,
+        "compression_level": 3,
+        "timezone": "UTC"
+      },
+      "queries": {
+        "lookup": [],
+        "range": {
+          "start": "2026-08-01T10:00:00Z",
+          "end": "2026-08-01T11:00:00Z"
+        }
+      }
+    },
+    "note": "Error handling 'invalid timestamp'. Exact contract values and the named independent semantic checker determine acceptance.",
+    "expected": {
+      "stats": {
+        "seen": 1,
+        "unique": 1,
+        "duplicates": 0,
+        "uncompressed_bytes": 1
+      },
+      "range": [
+        "r1"
+      ],
+      "verified": true
+    },
+    "checks": [
+      {
+        "name": "archive",
+        "requirements": [],
+        "args": {}
+      }
+    ]
+  },
+  {
+    "name": "no_duplicates_at_all",
+    "input": {
+      "records": [
+        {
+          "id": "n1",
+          "timestamp": "2026-08-01T10:00:00Z",
+          "content": "alpha"
+        },
+        {
+          "id": "n2",
+          "timestamp": "2026-08-01T10:01:00Z",
+          "content": "beta"
+        },
+        {
+          "id": "n3",
+          "timestamp": "2026-08-01T10:02:00Z",
+          "content": "gamma"
+        }
+      ],
+      "archive": "",
+      "config": {
+        "target_chunk_bytes": 65536,
+        "compression_level": 3,
+        "timezone": "UTC"
+      },
+      "queries": {
+        "lookup": [
+          "be9d587defa1f0c09ef49eb17e206983a5f8f8289e4281860bd0ee5a19592c67",
+          "8ed3f6ad685b959ead7022518e1af76cd816f8e8ec7ccdda1ed4018e8f2223f8"
+        ],
+        "range": {
+          "start": "2026-08-01T10:00:00Z",
+          "end": "2026-08-01T10:02:00Z"
+        }
+      }
+    },
+    "expected": {
+      "stats": {
+        "seen": 3,
+        "unique": 3,
+        "duplicates": 0,
+        "uncompressed_bytes": 14
+      },
+      "lookup": [
+        {
+          "content": "gamma"
+        },
+        {
+          "content": "alpha"
+        }
+      ],
+      "range": [
+        "n1",
+        "n2",
+        "n3"
+      ],
+      "verified": true
+    },
+    "note": "Edge case 'no duplicates at all'. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "archive",
+        "requirements": [],
+        "args": {}
+      }
+    ]
+  }
+]

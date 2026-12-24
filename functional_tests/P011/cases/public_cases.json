@@ -1,0 +1,501 @@
+[
+  {
+    "name": "hand_computed_4x4_path",
+    "input": {
+      "grid": [
+        [
+          1,
+          1,
+          1,
+          1
+        ],
+        [
+          1,
+          0,
+          1,
+          1
+        ],
+        [
+          1,
+          1,
+          1,
+          1
+        ],
+        [
+          1,
+          1,
+          1,
+          1
+        ]
+      ],
+      "start": [
+        0,
+        0
+      ],
+      "goal": [
+        3,
+        3
+      ],
+      "options": {
+        "diagonal_moves": false,
+        "diagonal_cost": 1.0
+      }
+    },
+    "expected": {
+      "path": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          3,
+          3
+        ]
+      ],
+      "path_length": 7,
+      "steps": 6,
+      "no_path": false
+    },
+    "note": "Check the expected output and the case-specific semantics.",
+    "checks": [
+      {
+        "name": "route",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        },
+        "id": "route[FR-03]"
+      },
+      {
+        "name": "route",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        },
+        "id": "route[FR-06]"
+      }
+    ]
+  },
+  {
+    "name": "walled_off_goal_no_path",
+    "input": {
+      "grid": [
+        [
+          1,
+          1,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          1
+        ]
+      ],
+      "start": [
+        0,
+        0
+      ],
+      "goal": [
+        2,
+        2
+      ],
+      "options": {
+        "diagonal_moves": false,
+        "diagonal_cost": 1.0
+      }
+    },
+    "expected": {
+      "path": null,
+      "total_cost": null,
+      "path_length": null,
+      "steps": null,
+      "no_path": true
+    },
+    "note": "Both endpoints are traversable. The search must exhaust the reachable cells because the goal is isolated.",
+    "checks": [
+      {
+        "name": "route",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        },
+        "id": "route[FR-04]"
+      }
+    ]
+  },
+  {
+    "name": "diagonal_moves_disabled",
+    "input": {
+      "grid": [
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "start": [
+        0,
+        0
+      ],
+      "goal": [
+        1,
+        1
+      ],
+      "options": {
+        "diagonal_moves": false,
+        "diagonal_cost": 1.0
+      }
+    },
+    "expected": {
+      "path": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "path_length": 3,
+      "steps": 2,
+      "no_path": false
+    },
+    "note": "Check the expected output and the case-specific semantics.",
+    "checks": [
+      {
+        "name": "route",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        },
+        "id": "route[FR-02]"
+      }
+    ]
+  },
+  {
+    "name": "diagonal_moves_enabled",
+    "input": {
+      "grid": [
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "start": [
+        0,
+        0
+      ],
+      "goal": [
+        1,
+        1
+      ],
+      "options": {
+        "diagonal_moves": true,
+        "diagonal_cost": 1.0
+      }
+    },
+    "expected": {
+      "path": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "path_length": 2,
+      "steps": 1,
+      "no_path": false
+    },
+    "note": "Check the expected output and the case-specific semantics.",
+    "checks": [
+      {
+        "name": "route",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        },
+        "id": "route[FR-02]"
+      }
+    ]
+  },
+  {
+    "name": "start_equals_goal_single_cell",
+    "input": {
+      "grid": [
+        [
+          5
+        ]
+      ],
+      "start": [
+        0,
+        0
+      ],
+      "goal": [
+        0,
+        0
+      ],
+      "options": {
+        "diagonal_moves": false,
+        "diagonal_cost": 1.0
+      }
+    },
+    "expected": {
+      "path": [
+        [
+          0,
+          0
+        ]
+      ],
+      "path_length": 1,
+      "steps": 0,
+      "no_path": false
+    },
+    "note": "Check the expected output and the case-specific semantics.",
+    "checks": [
+      {
+        "name": "route",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        },
+        "id": "route[FR-05]"
+      }
+    ]
+  },
+  {
+    "name": "cost_weighted_corridor",
+    "input": {
+      "grid": [
+        [
+          9,
+          9,
+          9
+        ],
+        [
+          1,
+          1,
+          1
+        ],
+        [
+          9,
+          9,
+          9
+        ]
+      ],
+      "start": [
+        0,
+        0
+      ],
+      "goal": [
+        0,
+        2
+      ],
+      "options": {
+        "diagonal_moves": false,
+        "diagonal_cost": 1.0
+      }
+    },
+    "expected": {
+      "path": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "path_length": 5,
+      "steps": 4,
+      "no_path": false
+    },
+    "note": "Check the expected output and the case-specific semantics.",
+    "checks": [
+      {
+        "name": "route",
+        "requirements": [],
+        "args": {}
+      }
+    ]
+  },
+  {
+    "name": "err_ragged_grid",
+    "input": {
+      "grid": [
+        [
+          1,
+          1
+        ],
+        [
+          1
+        ]
+      ],
+      "start": [
+        0,
+        0
+      ],
+      "goal": [
+        1,
+        1
+      ],
+      "options": {
+        "diagonal_moves": false,
+        "diagonal_cost": 1.0
+      }
+    },
+    "expect_error": true,
+    "note": "Check the expected output and the case-specific semantics."
+  },
+  {
+    "name": "err_negative_cost",
+    "input": {
+      "grid": [
+        [
+          1,
+          -1
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "start": [
+        0,
+        0
+      ],
+      "goal": [
+        1,
+        1
+      ],
+      "options": {
+        "diagonal_moves": false,
+        "diagonal_cost": 1.0
+      }
+    },
+    "expect_error": true,
+    "note": "Check the expected output and the case-specific semantics."
+  },
+  {
+    "name": "err_goal_out_of_bounds",
+    "input": {
+      "grid": [
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "start": [
+        0,
+        0
+      ],
+      "goal": [
+        2,
+        0
+      ],
+      "options": {
+        "diagonal_moves": false,
+        "diagonal_cost": 1.0
+      }
+    },
+    "expect_error": true,
+    "note": "Check the expected output and the case-specific semantics."
+  },
+  {
+    "name": "err_non_integer_cell",
+    "input": {
+      "grid": [
+        [
+          1,
+          1.5
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "start": [
+        0,
+        0
+      ],
+      "goal": [
+        1,
+        1
+      ],
+      "options": {
+        "diagonal_moves": false,
+        "diagonal_cost": 1.0
+      }
+    },
+    "expect_error": true,
+    "note": "Check the expected output and the case-specific semantics."
+  }
+]

@@ -1,0 +1,435 @@
+# Software Engineering Task
+
+## 1. Task
+
+**Project:** Backup retention manager with snapshots and expiry policies
+
+**Task ID:** P017  
+**Specification version:** 2.3
+
+Implement this project from scratch as a complete, executable Python project, following all requirements below.
+
+---
+
+## 2. Scenario
+
+You are building the retention engine of a backup product. Backups are stored as snapshots (full or incremental, referencing a parent full snapshot) and administrators define retention policies so old snapshots are deleted automatically while restore requirements are still met. The engine receives snapshots with timestamps and sizes, a reference now time, and named policies containing keep-rules (keep the newest N, keep one per day/week/month, keep anything younger than X days). It decides for each snapshot whether it is kept or deleted, produces the reasons, protects explicitly protected snapshots, respects incremental-chain safety, and reports how much space would be freed.
+
+---
+
+## 3. Objective
+
+Implement the retention decision engine: evaluate every keep-rule against the snapshot set, combine decisions (kept if any rule keeps it or it is protected), compute the delete set, check dependency safety between full and incremental snapshots, and emit per-snapshot decisions with reasons plus aggregate statistics. Evaluation must be deterministic, timezone-aware and efficient for large inventories.
+
+---
+
+## 4. Functional Requirements
+
+1. Accept full and incremental snapshots with unique snapshot_id, timezone-aware ISO-8601 timestamp and non-negative integer size_bytes. protected defaults to false. Full snapshots have depends_on absent/null; each incremental requires depends_on naming an existing full snapshot. Incremental-to-incremental chains are outside this task.
+2. Policies have unique non-empty policy_id and rules with a required non-empty rule_id unique across the call. Rule results are independent and combined as a set, not in policy-list order.
+3. keep_last_n keeps the n newest snapshots by UTC instant descending, ties by snapshot_id ascending; n greater than the inventory keeps all snapshots.
+4. keep_younger_than_days keeps snapshots whose signed age in seconds is strictly less than days * 86400. Age equality is excluded; zero-age and future snapshots satisfy this rule.
+5. Calendar rules keep the newest snapshot in each eligible local day, ISO week or calendar month, using bucket_timezone (default UTC). The eligible buckets are the current bucket and the preceding count-1 buckets; snapshots after now are not in calendar-rule buckets. Ties use snapshot_id ascending.
+6. Combine decisions: a snapshot is kept when protected or kept by any rule; otherwise it is deleted.
+7. If a full snapshot would be deleted while one or more directly dependent incrementals are kept, keep that full, add dependency_safety to its reasons, and report exactly one violation for that full naming all kept dependents in sorted id order. Incrementals otherwise follow ordinary keep/delete decisions.
+8. Return decisions in snapshot input order. Kept reasons are all matching rule_ids sorted lexicographically, then protected if applicable, then dependency_safety if applicable; deleted snapshots have reasons=['no_keep_rule']. Violations are sorted by full snapshot_id.
+9. Report statistics: totals, kept, deleted, protected_kept, freed_bytes and violation count.
+10. Use supplied now for all age computations. Compare timezone-aware instants exactly in UTC without converting them to floating timestamps. Calendar grouping uses the supplied IANA bucket_timezone from the fixed tzdata 2026.5 distribution (IANA 2026e), loaded through standard-library zoneinfo from that distribution's TZif resources. Unknown timezones and naive timestamps raise ValueError; no host timezone, OS database or wall clock is used. python-dateutil may be used for ISO parsing.
+
+---
+
+## 5. Non-Functional Requirements
+
+1. Deterministic given identical input, including tie handling inside buckets.
+2. Type hints; no global mutable state; safe for repeated invocations.
+3. Timezone-correct ages and buckets across DST boundaries and offsets.
+4. The decision logic must not depend on the order in which policies are listed.
+
+---
+
+## 6. Constraints
+
+The following constraints are mandatory:
+
+- Python >= 3.11; python-dateutil is the only allowed third-party algorithm library. The fixed tzdata 2026.5 distribution is permitted runtime timezone data supplied by the evaluator, not an additional algorithm dependency; its resources and version may be accessed.
+- All timestamps are ISO-8601 strings with timezone info; naive timestamps are rejected.
+- size_bytes is a non-negative integer; days, weeks, months and N are positive integers.
+- snapshot_id and policy_id values are unique; rule_id is unique across policies. Full snapshots have no dependency; every incremental references an existing full snapshot. Self references, cycles and incremental parents are invalid.
+- A protected snapshot is never deleted under any rule combination.
+
+---
+
+## 7. Python Version and Dependencies
+
+### Python Version
+
+>=3.11
+
+### Allowed Libraries
+
+Standard library:
+
+- dataclasses
+- json
+- datetime
+- typing
+- zoneinfo
+- importlib.resources
+
+Third-party libraries:
+
+- python-dateutil
+
+### Forbidden Libraries
+
+- pandas
+- numpy
+- scipy
+- networkx
+- boto3
+- azure-storage-blob
+- google-cloud-storage
+- flask
+- fastapi
+- requests
+
+Use only the explicitly permitted implementation dependencies; test tooling is not an implementation dependency.
+
+---
+
+## 8. Public API Contract
+
+### Public API
+
+Package name: `backupretention`  
+Entry point: `backupretention.solve`
+
+The package exposes `solve(input_data: dict) -> dict`.
+
+The entry point accepts and returns JSON-compatible values. It must not read stdin, require a CLI, call sys.exit, or use an external service.
+
+### Input Contract
+
+The following is a contract illustration. Type markers describe fields; it is not an executable example unless explicitly labelled as one.
+
+```json
+{
+  "bucket_timezone": "IANA timezone name (optional, default UTC)",
+  "now": "string (ISO-8601 with timezone)",
+  "policies": [
+    {
+      "policy_id": "string",
+      "rules": [
+        {
+          "days": "positive int for day/age rules",
+          "months": "positive int for month rule",
+          "n": "positive int for keep_last_n",
+          "rule_id": "non-empty string",
+          "type": "keep_last_n|keep_younger_than_days|keep_one_per_day_for_days|keep_one_per_week_for_weeks|keep_one_per_month_for_months",
+          "weeks": "positive int for week rule"
+        }
+      ]
+    }
+  ],
+  "snapshots": [
+    {
+      "depends_on": "string|null",
+      "protected": "bool",
+      "size_bytes": "int",
+      "snapshot_id": "string",
+      "timestamp": "string",
+      "type": "full|incremental"
+    }
+  ]
+}
+```
+
+### Output Contract
+
+The following describes the result structure. Only the explicitly labelled examples below are paired input/output examples.
+
+```json
+{
+  "decisions": [
+    {
+      "action": "keep|delete",
+      "reasons": [
+        "string"
+      ],
+      "snapshot_id": "string"
+    }
+  ],
+  "stats": {
+    "deleted": "int",
+    "freed_bytes": "int",
+    "kept": "int",
+    "protected_kept": "int",
+    "total": "int",
+    "violations": "int"
+  },
+  "violations": [
+    {
+      "dependent_ids": [
+        "snapshot_id"
+      ],
+      "reason": "string",
+      "snapshot_id": "string"
+    }
+  ]
+}
+```
+
+### Contract Details
+
+1. Rule parameter keys follow the rule type: n, days, weeks or months. Parameters reject bool and non-integral numbers; rule counts are positive.
+2. UTC instant ordering and ascending snapshot_id resolve every tie. Calendar window counts include the current local bucket and exclude future instants; duration-age rules intentionally use signed elapsed seconds and can keep future snapshots.
+3. Violation reason is 'kept_incremental_requires_full'; dependent_ids lists the kept children. A full already kept by a rule/protection creates no violation.
+4. protected_kept counts protected snapshots, freed_bytes sums deleted snapshot sizes, and stats.violations equals the violation-list length. Empty snapshots produces empty decisions/violations and all-zero stats.
+5. A local day begins at midnight; weeks are ISO calendar weeks beginning Monday local midnight; months are calendar months. Select the newest eligible snapshot in each included bucket, ties by ascending snapshot_id. Decisions follow snapshot input order. now,snapshots,policies are required; empty lists are accepted.
+6. Exactly the parameter for a rule's type is accepted (n/days/weeks/months); unknown keys and inconsistent parameters raise ValueError. Full depends_on defaults to null and must be null; incremental depends_on is required and names a full. protected defaults false. All IDs are nonempty strings and integer fields reject bool.
+7. Ordinary result/report objects may contain additional JSON-compatible fields. Required fields, branch meanings, array lengths/order and scalar types remain mandatory. This permission does not extend to user-supplied data values or any structure expressly declared exact/closed.
+8. Use the fixed TZif resource for every bucket_timezone, including UTC. The evaluator supplies tzdata==2026.5 (IANA 2026e) alongside the allowed python-dateutil dependency on every platform. The system IANA database and python-dateutil bundled database must not determine calendar buckets. UTC ordering and duration windows preserve microseconds exactly, including far-calendar dates and arbitrary positive integer rule counts.
+
+### Additional API Definitions
+
+```json
+{
+  "common_rules": [
+    "JSON-compatible values are null, booleans, finite numbers, strings, arrays, and objects with string keys. Runtime callables and non-finite numbers are not JSON values. Task-specific typed fields impose the additional restrictions described in this contract.",
+    "The contract illustrations use textual type markers. They are field descriptions, not paired runnable examples. Explicit examples and contract details define defaults, branches, and boundaries; implementation-specific choices are accepted only where this specification explicitly permits them.",
+    "Determinism compares ordered arrays and JSON values for equivalent task inputs and equivalent initial external state. If byte equality is required, compare UTF-8 JSON with sorted object keys, compact separators, unescaped Unicode, and finite numbers. Task-specific exceptions for secure random ciphertext and bundles remain in force.",
+    "Report objects require all documented fields. Additional report fields are allowed unless this task explicitly restricts an object to a fixed set of keys. This permission does not extend to objects or arrays required to retain, reconstruct, or return user data: those complete JSON values must match after only the transformations explicitly specified by the task, with array order preserved and booleans distinct from numbers. Keys of a semantic map are data governed by that map's task-specific definition, not optional report-wrapper fields."
+  ],
+  "runtime_data_requirement": {
+    "classification": "fixed evaluator timezone data; excluded from algorithm-library dependency count",
+    "distribution": "tzdata",
+    "iana_version": "2026e",
+    "source": "TZif files under tzdata.zoneinfo, read with importlib.resources and ZoneInfo.from_file; do not use an OS-preferred ZoneInfo(name) or dateutil.gettz default database",
+    "version": "2026.5"
+  }
+}
+```
+
+### Error Behavior
+
+Malformed call-level input raises ValueError as listed below. Domain or item-level failures use the task-specific result/error policy; an edge case may be correctly handled by a specified rejection.
+
+- ValueError: input must be a dict
+- ValueError: missing or invalid "now" timestamp (must be ISO-8601 with timezone)
+- ValueError: snapshot_id missing, empty or duplicated
+- ValueError: snapshot timestamp invalid or naive (no timezone)
+- ValueError: snapshot type must be "full" or "incremental"
+- ValueError: size_bytes must be a non-negative integer
+- ValueError: protected must be a boolean
+- ValueError: depends_on references an unknown snapshot or a non-full snapshot
+- ValueError: unknown rule type or invalid rule parameters (n/days/weeks/months must be positive integers)
+- ValueError: duplicate policy_id
+- ValueError: missing or duplicate rule_id
+- ValueError: unknown bucket_timezone or invalid dependency on a full/incremental snapshot
+
+### Paired Examples
+
+Each entry below supplies a complete input and its expected result, or the expected exception type.
+
+```json
+[
+  {
+    "input": {
+      "now": "2026-01-01T00:00:00Z",
+      "policies": [],
+      "snapshots": []
+    },
+    "name": "empty_snapshot_set",
+    "output": {
+      "decisions": [],
+      "stats": {
+        "deleted": 0,
+        "freed_bytes": 0,
+        "kept": 0,
+        "protected_kept": 0,
+        "total": 0,
+        "violations": 0
+      },
+      "violations": []
+    }
+  }
+]
+```
+
+---
+
+## 9. Edge Cases
+
+Correctly handle each case according to its specified success, result-error, or exception policy:
+
+- Empty snapshot list: no decisions, zeroed stats.
+- All snapshots protected: nothing deleted.
+- keep_last_n with n larger than the snapshot count.
+- Multiple snapshots on the same day under daily-keep: newest kept, ties by snapshot_id.
+- Snapshot timestamps exactly on a bucket boundary (midnight, week start, month start).
+- Incremental with protected full ancestor: never a violation.
+- Full marked for deletion while a dependent incremental is kept: violation, no deletion.
+- Snapshot timestamp equal to now (age zero).
+- Snapshots with identical timestamps and identical ids impossible: tie handling by snapshot_id still deterministic.
+- Future snapshots satisfy duration-age rules and keep_last_n, but are excluded from calendar lookback buckets.
+- Policies with zero rules: no snapshots kept by that policy.
+- Several incrementals directly reference one full; multi-level incremental dependencies are rejected.
+- IANA-zone DST days have their actual local calendar boundaries, independent of their 23/25-hour duration.
+- Cycles or self-references in depends_on are invalid input.
+
+---
+
+## 10. Performance Requirements
+
+- The 100,000-snapshot / up-to-20-rule scale has an uncalibrated 5-second target under the common benchmark protocol; a quantitative verdict requires a frozen workload.
+- Bucket grouping and keep_last_n must avoid quadratic scans.
+- Dependency-safety checking must be near-linear in the number of incremental references.
+
+### Measurement Protocol
+
+1. Reference environment: Intel Core Ultra 9 185H, 32 GB RAM as reported, Python 3.13.6. Run one benchmark process at a time; record power mode, OS, dependency versions, and background CPU load. Numeric timing limits apply to this environment, not an unspecified faster or slower machine.
+2. For an explicitly defined workload, prepare identical fresh inputs and filesystem fixtures outside timing, perform one warm-up and five measured runs, and compare the median wall-clock time of the specified operation with its limit. Module import, dependency installation, fixture generation, and JSON serialization outside solve are excluded from solve timing; processing and construction of the returned value are included. A separately stated serialization or other operation target measures that named operation instead. Mutating workloads use fresh equivalent fixtures for every run.
+3. A quantitative pass/fail workload must fix record sizes, candidate counts, graph shape, seeds, and queried operations in addition to the headline count. If these are not specified, the headline is a scale target and complexity check, not a quantitative rejection criterion. Do not substitute an undisclosed adversarial workload for a stated benign workload.
+4. Where the text says 'few seconds' without a number, the scale target is 5 seconds under this protocol. Phrases such as 'reasonable memory', 'few minutes', or an unspecified 'documented budget' are qualitative targets until a concrete workload and numeric limit are specified; they cannot alone cause a quantitative pass/fail decision.
+5. Auxiliary working memory excludes the caller's already-materialized input and final result-only storage, but includes indexes, deduplication/aggregation state, caches, and temporary buffers created by the implementation. Working state remains counted even if later returned in a checkpoint or result. Report total process peak separately. A chunk limit bounds transient record buffers; required persistent indexes and group/dedup state must be accounted for separately. An explicitly scoped task-specific numeric limit applies to its stated component.
+6. Timing variation does not affect functional correctness. A cold/warm speed comparison uses equivalent fixtures and medians under this protocol, not a demand that every individual repeated call be faster. Performance targets in this revision are specification targets and do not assert that this revision has empirically calibrated an implementation.
+
+---
+
+## 11. Architecture Requirements
+
+- The retention decision logic must be independent of how snapshots are obtained: a snapshot repository abstraction is required so tests can feed in-memory lists, and the same engine can later be wired to real storage.
+- Rule evaluation must be pluggable: new rule types must not require changes to the combination logic.
+
+---
+
+## 12. Repository Structure
+
+```text
+project/
+├── pyproject.toml
+├── README.md
+├── src/
+│   └── backupretention/
+│       └── __init__.py
+└── tests/
+```
+
+Mandatory files:
+
+- pyproject.toml
+- README.md
+- src/backupretention/__init__.py
+- src/backupretention/engine.py
+- src/backupretention/rules.py
+- src/backupretention/repository.py
+- src/backupretention/integrity.py
+- tests/test_rules.py
+- tests/test_integrity.py
+- tests/test_times.py
+- tests/test_errors.py
+
+Mandatory directories:
+
+- src/backupretention
+- tests
+
+---
+
+## 13. Acceptance Criteria
+
+1. AC-01: solve() accepts the documented input and returns the documented output.
+2. AC-02: Every snapshot receives exactly one action with at least one documented reason.
+3. AC-03: All documented rule types behave as specified including tie handling.
+4. AC-04: Protected snapshots are never deleted regardless of rules.
+5. AC-05: Dependency violations are reported and prevent unsafe deletion.
+6. AC-06: UTC instant comparisons, IANA calendar buckets and the declared lookback endpoints are correct across offsets and DST.
+7. AC-07: freed_bytes and all statistics reconcile with decisions.
+8. AC-08: All documented invalid inputs raise ValueError.
+9. AC-09: The engine is decoupled from snapshot retrieval and supports new rules.
+10. AC-10: Runtime at the 100,000-snapshot scale is reported under the common benchmark protocol.
+
+---
+
+## 14. Testing Requirements
+
+### Functional
+
+- Every keep-rule, union/protection behavior and dependency safety.
+- Canonical reasons, one violation per rescued full and reconciled statistics.
+
+### Boundary
+
+- Exact duration threshold, future instants, current calendar buckets and DST boundaries.
+- Ties, no-rule deletion, empty snapshots and several direct incremental children.
+
+### Error Handling
+
+- Invalid timestamps/timezone, duplicate ids/rule ids and non-full dependency targets.
+
+### Properties and Invariants
+
+- Policy/rule order does not alter decisions or canonical explanations.
+- No kept incremental loses its full; freed_bytes equals deleted sizes.
+
+### Public Test Targets
+
+- Every keep-rule, union/protection behavior and dependency safety.
+- Canonical reasons, one violation per rescued full and reconciled statistics.
+
+---
+
+## 15. Implementation Notes
+
+- No algorithm, data structure, or internal design is prescribed; only observable behavior is specified.
+- How bucket grouping and rule combination are implemented is intentionally left unspecified.
+- The evaluator should test observable behavior rather than internal implementation details.
+
+---
+
+## Implementation Instructions
+
+Implement the complete project from scratch.
+
+Do not provide a partial implementation.
+
+Do not leave TODOs, placeholders, stubs, or unimplemented functions.
+
+Follow the specified public API exactly.
+
+Follow all functional requirements.
+
+Follow all constraints.
+
+Use only the explicitly permitted dependencies.
+
+Handle the specified edge cases.
+
+Respect the specified performance requirements.
+
+Respect the specified architectural requirements.
+
+Create the required repository structure.
+
+The implementation must be executable in the target Python environment.
+
+Before considering the task complete:
+
+1. Inspect the repository structure.
+2. Implement all required components.
+3. Verify that the required public API can be imported.
+4. Verify that the implementation follows the specified input/output contract.
+5. Check important edge cases.
+6. Run appropriate local validation or tests if available.
+7. Fix any discovered implementation problems.
+8. Ensure that no required functionality remains incomplete.
+
+Do not modify the public API unless the task specification explicitly requires such a change.
+
+Do not introduce dependencies outside the allowed dependency list.
+
+Do not hard-code outputs for particular examples.
+
+Do not implement only the easiest subset of the requirements.
+
+The final implementation should be a complete, maintainable, and executable solution to the task described above.

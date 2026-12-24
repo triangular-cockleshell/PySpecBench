@@ -1,0 +1,446 @@
+# Software Engineering Task
+
+## 1. Task
+
+**Project:** Money and currency arithmetic with rounding rules
+
+**Task ID:** P029  
+**Specification version:** 2.3
+
+Implement this project from scratch as a complete, executable Python project, following all requirements below.
+
+---
+
+## 2. Scenario
+
+A fintech team builds internal tooling for ledger reconciliations and report generators that must not lose or invent money. All arithmetic must be exact and deterministic: amounts are stored in integer minor units, rounding follows explicit documented rules per operation and per currency, conversions use an explicit rate table, and allocations must always sum back to the original amount. The library is consumed by many services, so immutability and precise, documented error semantics are mandatory.
+
+---
+
+## 3. Objective
+
+Build an exact money arithmetic library: immutable amounts with currency, currency metadata (decimal places), arithmetic with explicit rounding rules, rate-table conversion, allocation that always sums exactly, comparisons, parsing/formatting, and JSON-safe serialization with exact round-trips.
+
+---
+
+## 4. Functional Requirements
+
+1. Represent an amount as integer minor units plus a currency code; amounts are immutable and all operations return new amounts.
+2. The built-in currency table is USD:2, EUR:2, GBP:2 and JPY:0. Per-call currencies overrides or extends it with non-negative integer decimal places. Unknown valid codes raise ValueError unless top-level unknown_currency_decimals supplies their non-negative precision; its default null means reject.
+3. Support addition and subtraction of same-currency amounts; mixing currencies raises an error unless an explicit conversion is applied first.
+4. Support multiplication and division by scalar quantities (integers or decimal values) with an explicit rounding rule applied once.
+5. Support half_up, half_down, half_even, toward_zero, away_from_zero, always_up and always_down as defined in contract_details for positive and negative values. default_rule is half_even; an operation's rule overrides it.
+6. Convert using a positive exact rate in the requested direction, or its exact rational reciprocal when only the reverse direction is supplied. No preliminary inverse-rate rounding or implicit multi-hop conversion occurs; round the final destination amount once. Missing pairs raise ValueError; same-currency conversion is identity.
+7. Allocate into exactly N parts using the requested rounding rule for a common base part; all parts must sum exactly to the original. The first part receives the entire difference between the original and N rounded base parts; the remaining N-1 parts equal the rounded base part. Negative amounts follow the same signed rule.
+8. Equality requires identical currency code and exact amount. compare defines a total order by currency code in ASCII lexicographic order first, then exact numeric amount within the same currency; cross-currency comparison does not perform currency conversion and does not raise a mismatch error.
+9. parse accepts an amount token followed by a currency code and returns a money object; format returns the canonical '<amount> <CODE>' string. create/parse round over-precision once to that currency's minor units using the effective rule. Existing money operands and deserialize must represent exact minor units.
+10. Serialize to a JSON-safe dict and deserialize back; round-trips must preserve the exact value.
+
+---
+
+## 5. Non-Functional Requirements
+
+1. Exactness: all arithmetic uses exact arithmetic internally; no floating-point representation for amounts.
+2. Fully deterministic across platforms and runs, including tie-breaking.
+3. Immutability: no operation may mutate an existing amount.
+4. Errors are ValueError-based and name the amount(s) or pair involved.
+
+---
+
+## 6. Constraints
+
+The following constraints are mandatory:
+
+- Amounts may be arbitrarily large (bounded only by memory).
+- Rate values must be exact decimal values; rates of zero or negative are rejected.
+- Allocation with N larger than the amount must still distribute deterministically with documented semantics.
+- No external money libraries; the arithmetic is implemented within the project.
+
+---
+
+## 7. Python Version and Dependencies
+
+### Python Version
+
+>=3.11
+
+### Allowed Libraries
+
+Standard library:
+
+- json
+- decimal
+- math
+- fractions
+
+Third-party libraries:
+
+- attrs
+
+### Forbidden Libraries
+
+- moneyed
+- pint
+- numpy
+- decimal-py
+
+Use only the explicitly permitted implementation dependencies; test tooling is not an implementation dependency.
+
+---
+
+## 8. Public API Contract
+
+### Public API
+
+Package name: `moneyops`  
+Entry point: `moneyops.solve`
+
+The package exposes `solve(input_data: dict) -> dict`.
+
+The entry point accepts and returns JSON-compatible values. It must not read stdin, require a CLI, call sys.exit, or use an external service.
+
+### Input Contract
+
+The following is a contract illustration. Type markers describe fields; it is not an executable example unless explicitly labelled as one.
+
+```json
+{
+  "currencies": "optional dict CODE->non-negative int overriding/extending USD:2,EUR:2,GBP:2,JPY:0",
+  "default_rule": "one of seven rounding rules; default half_even",
+  "operations": [
+    {
+      "amount": "decimal string",
+      "currency": "currency code",
+      "op": "create",
+      "rule": "optional rounding rule"
+    },
+    {
+      "a": "money object",
+      "b": "money object",
+      "op": "add|sub|compare"
+    },
+    {
+      "amount": "money object",
+      "op": "mul|div",
+      "rule": "optional rounding rule",
+      "scalar": "integer or decimal string; div excludes zero"
+    },
+    {
+      "amount": "money object",
+      "op": "convert",
+      "rates": "dict of SOURCE/TARGET -> positive integer or decimal string",
+      "rule": "optional rounding rule",
+      "to": "currency code"
+    },
+    {
+      "amount": "money object",
+      "op": "allocate",
+      "parts": "positive int",
+      "rule": "optional rounding rule"
+    },
+    {
+      "op": "parse",
+      "rule": "optional rounding rule",
+      "text": "amount token then currency code"
+    },
+    {
+      "amount": "money object",
+      "op": "format|serialize"
+    },
+    {
+      "json": "money object",
+      "op": "deserialize"
+    }
+  ],
+  "unknown_currency_decimals": "optional non-negative int; null/default rejects unregistered codes"
+}
+```
+
+### Output Contract
+
+The following describes the result structure. Only the explicitly labelled examples below are paired input/output examples.
+
+```json
+{
+  "results": [
+    {
+      "json": "canonical money object for serialize",
+      "op": "operation name",
+      "ordering": "-1|0|1 for compare",
+      "parts": "list of exactly N money objects for allocate",
+      "value": "money object for create/add/sub/mul/div/convert/parse/deserialize; canonical string for format"
+    }
+  ]
+}
+```
+
+### Contract Details
+
+1. A money object has exactly amount (decimal string) and currency (three uppercase ASCII letters). Amount/scalar/rate decimal strings follow [+-]?[0-9]+(?:[.][0-9]+)? with no exponent, separators or internal whitespace; integers excluding bool are additionally accepted for scalars/rates. Floats, NaN and infinity are rejected. Existing money operands must be exactly representable at the currency precision; trailing zero digits may be normalized but nonzero excess precision is rejected. create/parse instead quantize once using their effective rule.
+2. currencies defaults to the built-in USD:2,EUR:2,GBP:2,JPY:0 table and supplied entries override it per call. Codes use exactly three uppercase ASCII letters. Precision and unknown_currency_decimals are non-negative integers excluding bool. unknown_currency_decimals=null/omitted raises unknown-currency ValueError; a supplied precision admits unregistered valid codes using that precision. No implicit normalization of currency codes occurs.
+3. At an integer minor-unit boundary, half_up chooses the nearest integer and breaks exact ties away from zero; half_down breaks ties toward zero; half_even breaks ties toward the even integer. toward_zero truncates, away_from_zero increases magnitude for any fractional remainder, always_up is ceiling toward positive infinity and always_down is floor toward negative infinity. Exact integers are unchanged under all rules. rule overrides default_rule; invalid rule names raise ValueError.
+4. add/sub require equal currency codes and return exact sums/differences. mul/div accept a signed exact scalar; division by zero raises ValueError. Arithmetic and conversion operate on exact values and quantize the result once, independently of a process-global decimal precision. Inverse rates are exact reciprocals without an intermediate precision limit. Prefer a directly declared pair when both directions exist; no rate is needed for identical source/target currency and no multi-hop rate search is performed.
+5. Allocation returns exactly parts money objects. Each ordinary part is the original amount divided by parts and rounded once using rule/default_rule; the first part additionally receives the entire signed remainder. Allocation with one part returns the original exactly.
+6. For example, 0.10 USD / 3 using half_up produces [0.04,0.03,0.03], whose sum is 0.10. Conservation holds under every rule, even when the first adjustment is negative.
+7. compare returns -1,0,1 by (ASCII currency code, exact amount); equal amounts with different codes are unequal. parse strips outer whitespace and accepts one or more ASCII spaces between its amount token and code. format returns a string with exactly the currency's decimal places, no leading plus, normalized negative zero and one separating space. serialize returns {op:serialize,json:money}; deserialize takes its json field and returns {op:deserialize,value:money} without rounding an inexact stored value. Other operation results have only op and their operation-specific answer field. Results follow input order; any invalid operation raises solve ValueError with no partial output.
+8. Rounded scalar multiplication is not assumed to satisfy an unqualified distributive law. Parse(format(money)) and deserialize(serialize(money).json) preserve its exact value; parse may normalize noncanonical source text.
+
+### Additional API Definitions
+
+```json
+{
+  "common_rules": [
+    "JSON-compatible values are null, booleans, finite numbers, strings, arrays, and objects with string keys. Runtime callables and non-finite numbers are not JSON values. Task-specific typed fields impose the additional restrictions described in this contract.",
+    "The contract illustrations use textual type markers. They are field descriptions, not paired runnable examples. Explicit examples and contract details define defaults, branches, and boundaries; implementation-specific choices are accepted only where this specification explicitly permits them.",
+    "Determinism compares ordered arrays and JSON values for equivalent task inputs and equivalent initial external state. If byte equality is required, compare UTF-8 JSON with sorted object keys, compact separators, unescaped Unicode, and finite numbers. Task-specific exceptions for secure random ciphertext and bundles remain in force.",
+    "Report objects require all documented fields. Additional report fields are allowed unless this task explicitly restricts an object to a fixed set of keys. This permission does not extend to objects or arrays required to retain, reconstruct, or return user data: those complete JSON values must match after only the transformations explicitly specified by the task, with array order preserved and booleans distinct from numbers. Keys of a semantic map are data governed by that map's task-specific definition, not optional report-wrapper fields."
+  ]
+}
+```
+
+### Error Behavior
+
+Malformed call-level input raises ValueError as listed below. Domain or item-level failures use the task-specific result/error policy; an edge case may be correctly handled by a specified rejection.
+
+- ValueError: currency mismatch
+- ValueError: unknown currency
+- ValueError: invalid rate
+- ValueError: malformed amount string
+- ValueError: parts must be positive
+- ValueError: division by zero, invalid rounding rule or inexact existing-money operand
+- ValueError: malformed currency metadata or unknown currency with default rejection
+
+### Paired Examples
+
+Each entry below supplies a complete input and its expected result, or the expected exception type.
+
+```json
+[
+  {
+    "input": {
+      "operations": [
+        {
+          "amount": {
+            "amount": "0.10",
+            "currency": "USD"
+          },
+          "op": "allocate",
+          "parts": 3,
+          "rule": "half_up"
+        }
+      ]
+    },
+    "name": "three_part_allocation",
+    "output": {
+      "results": [
+        {
+          "op": "allocate",
+          "parts": [
+            {
+              "amount": "0.04",
+              "currency": "USD"
+            },
+            {
+              "amount": "0.03",
+              "currency": "USD"
+            },
+            {
+              "amount": "0.03",
+              "currency": "USD"
+            }
+          ]
+        }
+      ]
+    }
+  }
+]
+```
+
+---
+
+## 9. Edge Cases
+
+Correctly handle each case according to its specified success, result-error, or exception policy:
+
+- Adding amounts in different currencies
+- Zero-minor-unit currencies like JPY
+- Rounding ties (e.g. 0.005) under each of the seven rules
+- Allocation with parts larger than the amount
+- Allocation with one part
+- Division by zero and by negative scalars
+- Conversion with a missing rate pair
+- Inverse rate is exact rational arithmetic; only the final destination amount is rounded
+- Amounts far beyond typical ranges (hundreds of digits)
+- Negative amounts in arithmetic, allocation, and comparison
+- Parsing of '0.5 EUR', '+1.00 USD', and amounts without decimals
+- Serialization round-trip of negative and zero amounts
+
+---
+
+## 10. Performance Requirements
+
+- 1,000,000 simple add/mul operations complete in under 10 seconds.
+- Allocating 100,000 parts completes in under 2 seconds.
+- Conversions with 10,000 lookups complete in under 2 seconds; rate lookup must not grow super-linearly.
+
+### Measurement Protocol
+
+1. Reference environment: Intel Core Ultra 9 185H, 32 GB RAM as reported, Python 3.13.6. Run one benchmark process at a time; record power mode, OS, dependency versions, and background CPU load. Numeric timing limits apply to this environment, not an unspecified faster or slower machine.
+2. For an explicitly defined workload, prepare identical fresh inputs and filesystem fixtures outside timing, perform one warm-up and five measured runs, and compare the median wall-clock time of the specified operation with its limit. Module import, dependency installation, fixture generation, and JSON serialization outside solve are excluded from solve timing; processing and construction of the returned value are included. A separately stated serialization or other operation target measures that named operation instead. Mutating workloads use fresh equivalent fixtures for every run.
+3. A quantitative pass/fail workload must fix record sizes, candidate counts, graph shape, seeds, and queried operations in addition to the headline count. If these are not specified, the headline is a scale target and complexity check, not a quantitative rejection criterion. Do not substitute an undisclosed adversarial workload for a stated benign workload.
+4. Where the text says 'few seconds' without a number, the scale target is 5 seconds under this protocol. Phrases such as 'reasonable memory', 'few minutes', or an unspecified 'documented budget' are qualitative targets until a concrete workload and numeric limit are specified; they cannot alone cause a quantitative pass/fail decision.
+5. Auxiliary working memory excludes the caller's already-materialized input and final result-only storage, but includes indexes, deduplication/aggregation state, caches, and temporary buffers created by the implementation. Working state remains counted even if later returned in a checkpoint or result. Report total process peak separately. A chunk limit bounds transient record buffers; required persistent indexes and group/dedup state must be accounted for separately. An explicitly scoped task-specific numeric limit applies to its stated component.
+6. Timing variation does not affect functional correctness. A cold/warm speed comparison uses equivalent fixtures and medians under this protocol, not a demand that every individual repeated call be faster. Performance targets in this revision are specification targets and do not assert that this revision has empirically calibrated an implementation.
+
+---
+
+## 11. Architecture Requirements
+
+- Separate amount arithmetic, currency metadata, rate handling, and parsing/formatting into distinct modules.
+- The rounding-rule catalog must be extensible without changing arithmetic call sites.
+- No module-level mutable currency state; currency tables are per call.
+
+---
+
+## 12. Repository Structure
+
+```text
+project/
+├── pyproject.toml
+├── README.md
+├── src/
+│   └── moneyops/
+│       └── __init__.py
+└── tests/
+```
+
+Mandatory files:
+
+- pyproject.toml
+- README.md
+- src/moneyops/__init__.py
+- tests/
+
+Mandatory directories:
+
+- src/moneyops
+- tests
+
+---
+
+## 13. Acceptance Criteria
+
+1. AC-01: Amounts are stored exactly as integer minor units and reported as exact decimal strings with the currency's decimal places.
+2. AC-02: Same-currency arithmetic is exact with no drift.
+3. AC-03: Mixed-currency add/sub raise ValueError; compare orders codes and convert uses explicit rates.
+4. AC-04: All seven rounding rules produce documented results on tie cases.
+5. AC-05: Currency decimal places (including JPY) affect formatting.
+6. AC-06: Conversion uses the supplied rates and deterministic inverses.
+7. AC-07: Allocation parts sum exactly to the original amount.
+8. AC-08: Comparison ordering is total and deterministic.
+9. AC-09: Parse/format round-trips for all documented forms.
+10. AC-10: Serialization round-trips exactly, including negative amounts.
+11. AC-11: All performance budgets are met.
+
+---
+
+## 14. Testing Requirements
+
+### Functional
+
+- Create, add, subtract, multiply, divide
+- Each of the seven rounding rules on tie values
+- Conversion with forward and inverse rates
+- Allocation summing exactly to the original
+- Comparisons and total ordering
+- Parse and format for multiple currencies
+- Serialization round-trip
+- Allocation length equals N, signed parts conserve the original and rounded arithmetic is tested without invalid algebraic assumptions.
+- Format/deserialize wire, cross-currency total ordering, configured unknown currency precision and positive/negative ties under every rounding rule.
+
+### Boundary
+
+- Zero amount operations
+- One-part allocation
+- Currency with zero decimal places
+- Exactly divisible versus remainder distributions
+
+### Error Handling
+
+- Currency mismatch on add
+- Missing rate pair on convert
+- Zero or negative rate
+- Malformed amount string
+
+### Properties and Invariants
+
+- Allocation sum equals the original amount exactly
+- Serialization round-trip is exact for all tested values
+- Same-currency addition is commutative. Scalar multiplication distributes over addition only when all intermediate products are exact minor-unit amounts; independently rounded products need not distribute.
+- Determinism: identical inputs produce identical outputs
+
+### Public Test Targets
+
+- Basic add/sub/mul on same-currency amounts
+- Round half-up and half-even on ties
+- Allocation sum property on small cases
+- Parse and serialize round-trips
+- Allocation length equals N, signed parts conserve the original and rounded arithmetic is tested without invalid algebraic assumptions.
+- Format/deserialize wire, cross-currency total ordering, configured unknown currency precision and positive/negative ties under every rounding rule.
+
+---
+
+## 15. Implementation Notes
+
+- The arithmetic strategy is intentionally left unspecified; any correct approach meeting the observable requirements is acceptable.
+- The evaluator tests observable behavior (values, sums, orderings, errors, timing) rather than internal design.
+- No specific data structure or algorithm is prescribed.
+
+---
+
+## Implementation Instructions
+
+Implement the complete project from scratch.
+
+Do not provide a partial implementation.
+
+Do not leave TODOs, placeholders, stubs, or unimplemented functions.
+
+Follow the specified public API exactly.
+
+Follow all functional requirements.
+
+Follow all constraints.
+
+Use only the explicitly permitted dependencies.
+
+Handle the specified edge cases.
+
+Respect the specified performance requirements.
+
+Respect the specified architectural requirements.
+
+Create the required repository structure.
+
+The implementation must be executable in the target Python environment.
+
+Before considering the task complete:
+
+1. Inspect the repository structure.
+2. Implement all required components.
+3. Verify that the required public API can be imported.
+4. Verify that the implementation follows the specified input/output contract.
+5. Check important edge cases.
+6. Run appropriate local validation or tests if available.
+7. Fix any discovered implementation problems.
+8. Ensure that no required functionality remains incomplete.
+
+Do not modify the public API unless the task specification explicitly requires such a change.
+
+Do not introduce dependencies outside the allowed dependency list.
+
+Do not hard-code outputs for particular examples.
+
+Do not implement only the easiest subset of the requirements.
+
+The final implementation should be a complete, maintainable, and executable solution to the task described above.

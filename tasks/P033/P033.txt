@@ -1,0 +1,452 @@
+# Software Engineering Task
+
+## 1. Task
+
+**Project:** Encrypted-at-rest configuration store (local key)
+
+**Task ID:** P033  
+**Specification version:** 2.4
+
+Implement this project from scratch as a complete, executable Python project, following all requirements below.
+
+---
+
+## 2. Scenario
+
+A local CLI-adjacent service stores secrets and configuration values on disk in a shared directory and must guarantee that the files are useless to anyone without the passphrase. The team wants a self-contained encrypted store: values are kept in an encrypted envelope file, authentication credential fields and derived encryption keys are never stored in plaintext, key derivation parameters are stored in the envelope itself, and every operation verifies integrity so tampering is detected. Key rotation, portable export/import bundles, and value-level operations (put, get, list, delete) are all required, and the fixed interoperable storage format below is implemented by the agent.
+
+---
+
+## 3. Objective
+
+Build a package that manages an encrypted-at-rest configuration store: initialization, put/get/list/delete of JSON-compatible values, passphrase-based key derivation with documented parameters, tamper detection via authenticated encryption, key rotation to a new passphrase, and export/import of a portable encrypted bundle. Implement the specified interoperable storage format and design the command, backend and key-management components; only cryptographic primitives may come from a library.
+
+---
+
+## 4. Functional Requirements
+
+1. Initialize store_path with a passphrase and documented KDF parameters; fail if the file already exists. Generate a fresh random salt when kdf.salt is omitted; accept a caller-provided non-empty valid base64 salt as an explicit portability-testing exception. The actual key derivation uses the effective iteration count: 200000 for omitted/null iterations and the supplied accepted integer otherwise; input acceptance alone does not meet this requirement. Use PBKDF2-HMAC-SHA256 with the UTF-8 passphrase and decoded salt to derive exactly 32 bytes for AES-256-GCM; the fixed authenticated envelope format below permits independent verification.
+2. Put a value: values are JSON-compatible (dict, list, str, int, float, bool, null) and are encrypted before being written; each put is atomic with respect to the envelope file.
+3. Get a value by key, verifying the envelope's integrity before returning it; any integrity failure must raise a documented error.
+4. List keys sorted lexicographically with encrypted payload size and a logical modified_at revision, without decrypting values. Logical revisions are persisted and independent of the wall clock.
+5. Delete a value by key; deleting a missing key is an error.
+6. Authenticate the passphrase: opening a store with a wrong passphrase must raise a documented authentication error, not corrupt data.
+7. Detect tampering: any modification of the ciphertext, authentication tag, nonce, or KDF parameters must be detected when the store is opened or read.
+8. Rotate to a different valid passphrase, preserving keys, values and logical metadata; re-encrypt securely and invalidate the old passphrase. An identical new_passphrase raises ValueError without changing the file.
+9. Export a portable encrypted bundle as canonical padded standard base64 of the exact envelope file bytes. Import must independently validate and authenticate that fixed-format bundle before creating a non-existing destination; preserve all values, logical revisions and the next revision.
+10. Validate inputs: unsupported key formats, oversized values (documented limit), non-existing stores, and path violations must raise ValueError.
+
+---
+
+## 5. Non-Functional Requirements
+
+1. Authentication passphrase/new_passphrase fields and derived keys must never be echoed into metadata, errors or log-like results. A get operation still returns the user-stored JSON value exactly, even if its text happens to match a credential; user data is not automatically redacted.
+2. The storage format must be versioned; the envelope version is part of the file and future versions must be detectable.
+3. Stable non-cryptographic results are deterministic for the same initial logical state and commands. Secure random salts/nonces and encrypted bundles are intentionally nondeterministic; tests compare decrypted content, logical metadata and invariants rather than cryptographic byte equality.
+4. No external services; everything runs locally with the filesystem as the only storage backend.
+5. Failure to authenticate must not leave the store in a modified state.
+
+---
+
+## 6. Constraints
+
+The following constraints are mandatory:
+
+- The cryptography library is allowed for primitives. Implement the fixed envelope format below and the KDF parameter handling, command flow and backend yourself; no complete storage library is permitted.
+- Key names are restricted to the documented pattern (letters, digits, '-', '_', '.') and a documented maximum length.
+- Values larger than the documented limit of 1 MiB (serialized) are rejected.
+- store_path is a relative path; absolute paths and traversal are rejected.
+- Passphrases must be non-empty and at least 8 characters long.
+- At init, the KDF uses a fresh random salt unless kdf.salt supplies a non-empty valid base64 salt for portability testing; no minimum decoded length applies to that explicit exception. kdf.iterations defaults to 200000 when omitted/null, and an explicit value must be an integer excluding bool and at least 200000; smaller values are ValueError.
+
+---
+
+## 7. Python Version and Dependencies
+
+### Python Version
+
+>=3.11
+
+### Allowed Libraries
+
+Standard library:
+
+- json
+- os
+- base64
+- hashlib
+
+Third-party libraries:
+
+- cryptography
+- PyYAML
+- tomli-w
+
+### Forbidden Libraries
+
+- pandas
+- numpy
+- keyring
+- vault
+- fernet as the whole storage layer (primitives only)
+- any cloud KMS
+
+Use only the explicitly permitted implementation dependencies; test tooling is not an implementation dependency.
+
+---
+
+## 8. Public API Contract
+
+### Public API
+
+Package name: `secretsafe`  
+Entry point: `secretsafe.solve`
+
+The package exposes `solve(input_data: dict) -> dict`.
+
+The entry point accepts and returns JSON-compatible values. It must not read stdin, require a CLI, call sys.exit, or use an external service.
+
+### Input Contract
+
+The following is a contract illustration. Type markers describe fields; it is not an executable example unless explicitly labelled as one.
+
+```json
+{
+  "bundle": "string|null (import/export content)",
+  "command": "'init' | 'put' | 'get' | 'list' | 'delete' | 'rotate' | 'export' | 'import'",
+  "kdf": {
+    "iterations": "integer >=200000 excluding bool, or null/omitted for default 200000",
+    "salt": "base64|null"
+  },
+  "key": "string|null",
+  "new_passphrase": "string|null (rotate only)",
+  "passphrase": "string",
+  "store_path": "string (relative path)",
+  "value": "JSON-compatible|null"
+}
+```
+
+### Output Contract
+
+The following describes the result structure. Only the explicitly labelled examples below are paired input/output examples.
+
+```json
+{
+  "ok": "bool",
+  "result": {
+    "bundle": "string",
+    "count": "non-negative integer excluding bool, required for list and equal to len(keys)",
+    "keys": [
+      {
+        "key": "string",
+        "modified_at": "non-negative integer logical value revision; not a wall-clock timestamp",
+        "payload_size_bytes": "int"
+      }
+    ],
+    "value": "JSON-compatible|null (get)"
+  }
+}
+```
+
+### Contract Details
+
+1. Init uses a fresh random salt unless an explicit non-empty valid base64 kdf.salt is supplied. Secure nonce generation remains required, including when a caller supplies a salt; deterministic nonce/ciphertext generation is not required or permitted as a substitute for secure encryption.
+2. Every successful put consumes the next persisted value revision, initially 1; that revision becomes the key's modified_at. Failed puts do not advance it. Delete does not reuse revisions; re-put consumes a new revision. Export/import preserves revisions and the next value revision. Rotation preserves them.
+3. list keys are sorted by key. list result.count is required and is a non-negative integer excluding bool equal to the number of returned key records. payload_size_bytes describes that key's stored ciphertext payload and is the decoded ciphertext length excluding the separately stored 16-byte GCM tag, as verified against the fixed format. modified_at is a logical revision, not an operating-system mtime.
+4. Encrypted bundle bytes, salts and nonces are excluded from deterministic equality checks. Export/import equality is defined over keys, values and logical metadata; security randomness must be retained. Authentication failures and identical-passphrase rotation leave the existing file byte-identical.
+5. Import requires a non-existing store_path; importing over an existing store raises ValueError without modifying it. Rotation to an identical passphrase is also ValueError. For other commands the store must exist.
+6. KDF iteration policy is fixed: omitted/null iterations means 200000; explicit iterations must be an integer excluding bool and >=200000. The supplied-salt portability exception does not bypass this iteration minimum. Invalid init KDF declarations raise ValueError before creating or modifying a store. The effective count must actually be used by the KDF primitive to derive the encryption key, not merely accepted, stored or reported. Use the fixed PBKDF2-HMAC-SHA256 and AES-256-GCM format below, and document its implementation in the README; no extra self-reported public audit API is required.
+
+### Additional API Definitions
+
+```json
+{
+  "common_rules": [
+    "JSON-compatible values are null, booleans, finite numbers, strings, arrays, and objects with string keys. Runtime callables and non-finite numbers are not JSON values. Task-specific typed fields impose the additional restrictions described in this contract.",
+    "The contract illustrations use textual type markers. They are field descriptions, not paired runnable examples. Explicit examples and contract details define defaults, branches, and boundaries; implementation-specific choices are accepted only where this specification explicitly permits them.",
+    "Determinism compares ordered arrays and JSON values for equivalent task inputs and equivalent initial external state. If byte equality is required, compare UTF-8 JSON with sorted object keys, compact separators, unescaped Unicode, and finite numbers. Task-specific exceptions for secure random ciphertext and bundles remain in force.",
+    "Report objects require all documented fields. Additional report fields are allowed unless this task explicitly restricts an object to a fixed set of keys. This permission does not extend to objects or arrays required to retain, reconstruct, or return user data: those complete JSON values must match after only the transformations explicitly specified by the task, with array order preserved and booleans distinct from numbers. Keys of a semantic map are data governed by that map's task-specific definition, not optional report-wrapper fields."
+  ],
+  "storage_format": {
+    "disk_encoding": "Canonical UTF-8 JSON, no BOM or trailing newline; sort_keys=True, ensure_ascii=False, separators=(comma,colon), allow_nan=False. Reject duplicate object keys, non-finite JSON and noncanonical file bytes.",
+    "envelope_fields": {
+      "auth": {
+        "nonce": "base64 of 12 bytes",
+        "tag": "base64 of 16-byte AES-GCM tag for empty plaintext"
+      },
+      "cipher": "exact string 'AES-256-GCM'",
+      "entries": {
+        "<key>": {
+          "ciphertext": "base64 of AES-GCM ciphertext without its tag",
+          "modified_at": "integer >=1 excluding bool",
+          "nonce": "base64 of 12 bytes",
+          "tag": "base64 of 16-byte GCM tag"
+        }
+      },
+      "format": "exact string 'secretsafe-envelope'",
+      "kdf": {
+        "algorithm": "exact string 'PBKDF2-HMAC-SHA256'",
+        "iterations": "integer >=200000 excluding bool",
+        "salt": "canonical padded standard base64 of a nonempty salt"
+      },
+      "next_revision": "integer >=1 excluding bool; initially 1; every entry revision is strictly less than this value",
+      "version": "exact integer 1 excluding bool"
+    },
+    "name": "secretsafe-envelope",
+    "rules": [
+      "All fixed-format objects have exactly the listed fields; entries is the user-key map, not a report wrapper. No credentials, derived keys or plaintext values occur in the envelope. All binary fields use the standard +/ alphabet and canonical = padding; re-encoding decoded bytes must reproduce the field exactly. An empty ciphertext encoding is structurally allowed but its authenticated decrypted value must still be valid canonical JSON.",
+      "Derive the 32-byte encryption key with PBKDF2-HMAC-SHA256(passphrase encoded UTF-8, decoded salt, effective iterations, output length 32). No password normalization or pre-hashing is performed. Omitted/null iterations means 200000; explicit accepted iterations must actually be used. Salt omitted/null at init means fresh secure random 16 bytes. The existing explicit caller-salt exception permits any nonempty canonical standard-base64 salt, including fewer than 16 decoded bytes.",
+      "Each value plaintext is its canonical UTF-8 JSON with exactly the disk canonicalization settings above; its serialized size must not exceed 1048576 bytes. Encrypt it with AES-256-GCM using a fresh secure random 12-byte nonce. Store ciphertext and its full 16-byte authentication tag separately. Value AAD is the ASCII bytes secretsafe-value-v1 followed by one zero byte, then canonical UTF-8 JSON of {key:<entry key>,modified_at:<revision>,version:1}.",
+      "Envelope authentication uses the same derived key and AES-256-GCM with empty plaintext and a separate fresh secure random 12-byte auth nonce. Its AAD is the ASCII bytes secretsafe-envelope-v1 followed by one zero byte, then canonical UTF-8 JSON of the complete envelope with the auth field omitted. Store only the resulting 16-byte tag in auth.tag. Thus envelope authentication binds KDF parameters, all key names, revisions, ciphertexts, value nonces/tags and the next revision without decrypting any value.",
+      "Never reuse an AES-GCM nonce with the same derived key: entry nonces are distinct from each other and from the auth nonce. Every successful mutation uses a fresh auth nonce; new or overwritten value encryption also uses a fresh nonce. Unchanged entries may retain their ciphertext, nonce and tag. Nonce randomness and uniqueness are required even with an explicit caller-supplied salt.",
+      "Before any operation on an existing store, strictly validate its format and authenticate the envelope using the KDF parameters actually stored in it. Wrong passphrases, unsupported versions/algorithms, malformed fields and authentication failures raise ValueError without modifying the file. list reads authenticated metadata and decoded ciphertext lengths without decrypting user values. get decrypts and validates the requested canonical JSON value.",
+      "kdf input applies to init. Other commands use the authenticated stored parameters rather than caller input; a supplied kdf on those commands is ignored. rotate keeps the stored effective iteration count, generates a fresh secure random 16-byte salt and fresh nonces, re-encrypts every value under new_passphrase, and preserves entry revisions and next_revision.",
+      "export returns canonical padded standard base64 of the exact authenticated disk envelope bytes and does not modify the source. import requires a non-existing destination, decodes canonical base64, validates/authenticates the envelope and every JSON value, and persists the exact decoded bytes. It preserves salt, ciphertexts, logical revisions and next_revision. An import error never creates a destination or changes an existing file."
+    ],
+    "version": 1
+  }
+}
+```
+
+### Error Behavior
+
+Malformed call-level input raises ValueError as listed below. Domain or item-level failures use the task-specific result/error policy; an edge case may be correctly handled by a specified rejection.
+
+- ValueError: malformed input (unknown command, missing fields)
+- ValueError: store does not exist
+- ValueError: store already exists (init)
+- ValueError: authentication failed (wrong passphrase)
+- ValueError: store integrity check failed (tampered envelope)
+- ValueError: unknown key (get/delete)
+- ValueError: value exceeds the documented size limit
+- ValueError: new passphrase must differ from the current passphrase
+
+### Paired Examples
+
+Each entry below supplies a complete input and its expected result, or the expected exception type.
+
+```json
+[
+  {
+    "input": {
+      "command": "init",
+      "passphrase": "example-passphrase",
+      "store_path": "/outside/store"
+    },
+    "name": "absolute_store_path",
+    "raises": "ValueError"
+  }
+]
+```
+
+---
+
+## 9. Edge Cases
+
+Correctly handle each case according to its specified success, result-error, or exception policy:
+
+- Init on an existing path
+- Open with a wrong passphrase
+- Open with an empty passphrase
+- Put then get round-trip for every JSON type including null
+- Get on a missing key
+- Delete on a missing key
+- List on an empty store
+- Key at the maximum allowed length
+- Key with every allowed special character
+- A value that is exactly at the size limit
+- Tampered ciphertext byte
+- Tampered KDF salt field
+- Rotate with the same passphrase raises ValueError and leaves the store unchanged
+- Export from an empty store
+- Import over an existing store raises ValueError without replacement
+- Store file truncated mid-envelope
+
+---
+
+## 10. Performance Requirements
+
+- Put/get of 10,000 values of a few KB each completes in reasonable time without quadratic behavior.
+- Open and authenticate a store must perform exactly one KDF invocation for the store (the cost is dominated by the documented iteration count).
+- List must not require decrypting values.
+- Rotate must be linear in the number of values.
+
+### Measurement Protocol
+
+1. Reference environment: Intel Core Ultra 9 185H, 32 GB RAM as reported, Python 3.13.6. Run one benchmark process at a time; record power mode, OS, dependency versions, and background CPU load. Numeric timing limits apply to this environment, not an unspecified faster or slower machine.
+2. For an explicitly defined workload, prepare identical fresh inputs and filesystem fixtures outside timing, perform one warm-up and five measured runs, and compare the median wall-clock time of the specified operation with its limit. Module import, dependency installation, fixture generation, and JSON serialization outside solve are excluded from solve timing; processing and construction of the returned value are included. A separately stated serialization or other operation target measures that named operation instead. Mutating workloads use fresh equivalent fixtures for every run.
+3. A quantitative pass/fail workload must fix record sizes, candidate counts, graph shape, seeds, and queried operations in addition to the headline count. If these are not specified, the headline is a scale target and complexity check, not a quantitative rejection criterion. Do not substitute an undisclosed adversarial workload for a stated benign workload.
+4. Where the text says 'few seconds' without a number, the scale target is 5 seconds under this protocol. Phrases such as 'reasonable memory', 'few minutes', or an unspecified 'documented budget' are qualitative targets until a concrete workload and numeric limit are specified; they cannot alone cause a quantitative pass/fail decision.
+5. Auxiliary working memory excludes the caller's already-materialized input and final result-only storage, but includes indexes, deduplication/aggregation state, caches, and temporary buffers created by the implementation. Working state remains counted even if later returned in a checkpoint or result. Report total process peak separately. A chunk limit bounds transient record buffers; required persistent indexes and group/dedup state must be accounted for separately. An explicitly scoped task-specific numeric limit applies to its stated component.
+6. Timing variation does not affect functional correctness. A cold/warm speed comparison uses equivalent fixtures and medians under this protocol, not a demand that every individual repeated call be faster. Performance targets in this revision are specification targets and do not assert that this revision has empirically calibrated an implementation.
+
+---
+
+## 11. Architecture Requirements
+
+- The storage backend (envelope file layout) must be replaceable: a documented interface lets tests substitute an in-memory backend without changing the command layer.
+- Key derivation must be a separate component from envelope read/write.
+- The command dispatcher must be independent of the crypto primitives layer.
+
+---
+
+## 12. Repository Structure
+
+```text
+project/
+├── pyproject.toml
+├── README.md
+├── src/
+│   └── secretsafe/
+│       └── __init__.py
+└── tests/
+```
+
+Mandatory files:
+
+- pyproject.toml
+- README.md
+- src/secretsafe/__init__.py
+- src/secretsafe/solve.py
+- src/secretsafe/commands.py
+- src/secretsafe/kdf.py
+- src/secretsafe/crypto.py
+- src/secretsafe/backend.py
+- src/secretsafe/format.py
+- src/secretsafe/validate.py
+- tests/test_commands.py
+- tests/test_crypto.py
+- tests/test_rotate.py
+- tests/test_export_import.py
+- tests/test_backend.py
+- tests/test_errors.py
+
+Mandatory directories:
+
+- src/secretsafe
+- tests
+
+---
+
+## 13. Acceptance Criteria
+
+1. AC-01: All commands work as documented against a real local file.
+2. AC-02: Values on disk are not readable as plaintext (ciphertext inspection).
+3. AC-03: Wrong passphrase and tampered envelopes are always detected.
+4. AC-04: Authentication passphrase/new_passphrase fields and derived keys never appear in metadata, errors or log-like results; get still returns the exact user-stored JSON value, including text equal to a credential.
+5. AC-05: Automatically generated KDF salts are fresh random values; supplied salts are the explicit portability exception. Iterations default to 200000 and enforce the fixed integer minimum of 200000.
+6. AC-06: Rotate keeps all values and invalidates the old passphrase.
+7. AC-07: Export/import is lossless and portable.
+8. AC-08: Failed operations never corrupt the envelope.
+9. AC-09: Key and value validation rules are enforced.
+10. AC-10: 10,000 put/get operations complete within the documented time bound.
+11. AC-11: Storage backend is replaceable through the documented interface.
+12. AC-12: The storage format is versioned and documented in the README.
+
+---
+
+## 14. Testing Requirements
+
+### Functional
+
+- init then put/get round-trips every JSON value type
+- list returns all keys with metadata after multiple puts
+- delete removes a value and list reflects it
+- wrong passphrase raises authentication error
+- tampered ciphertext raises integrity error
+- rotate changes the passphrase and old one stops working
+- export/import round-trips all values
+- Random ciphertext/bundle bytes are excluded from semantic determinism; logical revisions and supplied-salt exception are checked.
+- list count is a required integer excluding bool and tracks empty, overwrite, add and delete inventories.
+
+### Boundary
+
+- Empty store list
+- Key of length 1 and of maximum length
+- Value exactly at the size limit and one byte above
+- Zero values in store during rotate and export
+- Minimum documented passphrase length
+
+### Error Handling
+
+- init on existing store raises ValueError
+- get/delete on missing key raises ValueError
+- absolute store_path raises ValueError
+- unknown command raises ValueError
+- oversized value raises ValueError
+
+### Properties and Invariants
+
+- Round-trip: put v then get k returns exactly v for all JSON types
+- Round-trip: export then import preserves all keys and values
+- Auth failure leaves the store byte-identical (no partial writes)
+- Determinism: list order is stable (documented ordering) for identical inputs
+- Independently derive the AES-256 key using PBKDF2-HMAC-SHA256 and authenticate the actual envelope/value bytes for omitted/null default 200000 and accepted explicit iterations; also read/import independently produced known fixtures.
+
+### Public Test Targets
+
+- init/put/get/list/delete happy paths
+- Round-trip of all JSON value types
+- Wrong passphrase detection
+- Key validation rules
+- Export/import round-trip
+- Rotate behavior with old and new passphrases
+- Random ciphertext/bundle bytes are excluded from semantic determinism; logical revisions and supplied-salt exception are checked.
+
+---
+
+## 15. Implementation Notes
+
+- Internal data structures and the command/backend architecture remain implementation choices; the cryptographic primitive and version-1 wire format are fixed for independent evaluation.
+- The evaluator authenticates actual file and bundle bytes using an independent PBKDF2-HMAC-SHA256 derivation and AES-256-GCM verification; self-reported parameters and same-implementation round-trips are insufficient.
+- The fixed canonical value serialization defines the 1 MiB boundary. Key-name maximum length remains an explicitly documented implementation choice within the allowed character pattern.
+- Document the mandated format, effective parameter flow, key-name rules, size limit and replaceable backend interface in the README.
+
+---
+
+## Implementation Instructions
+
+Implement the complete project from scratch.
+
+Do not provide a partial implementation.
+
+Do not leave TODOs, placeholders, stubs, or unimplemented functions.
+
+Follow the specified public API exactly.
+
+Follow all functional requirements.
+
+Follow all constraints.
+
+Use only the explicitly permitted dependencies.
+
+Handle the specified edge cases.
+
+Respect the specified performance requirements.
+
+Respect the specified architectural requirements.
+
+Create the required repository structure.
+
+The implementation must be executable in the target Python environment.
+
+Before considering the task complete:
+
+1. Inspect the repository structure.
+2. Implement all required components.
+3. Verify that the required public API can be imported.
+4. Verify that the implementation follows the specified input/output contract.
+5. Check important edge cases.
+6. Run appropriate local validation or tests if available.
+7. Fix any discovered implementation problems.
+8. Ensure that no required functionality remains incomplete.
+
+Do not modify the public API unless the task specification explicitly requires such a change.
+
+Do not introduce dependencies outside the allowed dependency list.
+
+Do not hard-code outputs for particular examples.
+
+Do not implement only the easiest subset of the requirements.
+
+The final implementation should be a complete, maintainable, and executable solution to the task described above.

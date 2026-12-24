@@ -1,0 +1,380 @@
+[
+  {
+    "name": "multi_error_aggregation",
+    "input": {
+      "toml": "[project]\nversion = 123\nrequires-python = 3.11\ndependencies = [\"good-dep>=1.0\", \"bad dep name\"]\n[project.scripts]\nrun = \"wrongformat\"\n",
+      "mode": "required",
+      "emit_normalized": false
+    },
+    "expected": {
+      "valid": false,
+      "violations": [
+        {
+          "path": "project.dependencies[1]",
+          "code": "invalid_dependency",
+          "severity": "error"
+        },
+        {
+          "path": "project.name",
+          "code": "missing_field",
+          "severity": "error"
+        },
+        {
+          "path": "project.requires-python",
+          "code": "invalid_type",
+          "severity": "error"
+        },
+        {
+          "path": "project.scripts.run",
+          "code": "invalid_entry_point",
+          "severity": "error"
+        },
+        {
+          "path": "project.version",
+          "code": "invalid_type",
+          "severity": "error"
+        }
+      ],
+      "normalized_toml": null
+    },
+    "note": "FR-08 hidden target 'complete multi-error reports in one pass'. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "document",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        },
+        "id": "document[FR-08]"
+      }
+    ]
+  },
+  {
+    "name": "valid_prerelease_build_versions",
+    "input": {
+      "toml": "[project]\nname = \"demo\"\nversion = \"1.0rc1\"\nrequires-python = \">=3.11\"\ndependencies = []\n",
+      "mode": "required",
+      "emit_normalized": false
+    },
+    "expected": {
+      "valid": true,
+      "violations": [],
+      "normalized_toml": null
+    },
+    "note": "FR-04 hidden target 'prerelease and build-metadata version boundaries'. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "document",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        },
+        "id": "document[FR-04]"
+      }
+    ]
+  },
+  {
+    "name": "valid_build_metadata_version",
+    "input": {
+      "toml": "[project]\nname = \"demo\"\nversion = \"1.0.0+local.1\"\nrequires-python = \">=3.11\"\ndependencies = []\n",
+      "mode": "required",
+      "emit_normalized": false
+    },
+    "expected": {
+      "valid": true,
+      "violations": [],
+      "normalized_toml": null
+    },
+    "note": "FR-04 hidden target 'build-metadata version boundaries'. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "document",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        },
+        "id": "document[FR-04]"
+      }
+    ]
+  },
+  {
+    "name": "dependency_markers_and_extras_valid",
+    "input": {
+      "toml": "[project]\nname = \"demo\"\nversion = \"1.0.0\"\nrequires-python = \">=3.11\"\ndependencies = [\"requests[socks]>=2.0; python_version >= '3.11'\"]\n",
+      "mode": "required",
+      "emit_normalized": false
+    },
+    "expected": {
+      "valid": true,
+      "violations": [],
+      "normalized_toml": null
+    },
+    "note": "FR-05 hidden target 'markers and extras in dependency strings'. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "document",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        },
+        "id": "document[FR-05]"
+      }
+    ]
+  },
+  {
+    "name": "arbitrary_equality_is_valid",
+    "input": {
+      "toml": "[project]\nname = \"demo\"\nversion = \"1.0.0\"\nrequires-python = \">=3.11\"\ndependencies = [\"requests===2.0\"]\n",
+      "mode": "required",
+      "emit_normalized": false
+    },
+    "expected": {
+      "valid": true,
+      "violations": [],
+      "normalized_toml": null
+    },
+    "note": "Edge case 'dependency string with invalid name characters' / malformed version specifier. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "document",
+        "requirements": [],
+        "args": {}
+      }
+    ]
+  },
+  {
+    "name": "build_system_violations",
+    "input": {
+      "toml": "[project]\nname = \"demo\"\nversion = \"1.0.0\"\nrequires-python = \">=3.11\"\ndependencies = []\n[build-system]\nrequires = \"setuptools\"\nbuild-backend = 123\n",
+      "mode": "required",
+      "emit_normalized": false
+    },
+    "expected": {
+      "valid": false,
+      "violations": [
+        {
+          "path": "build-system.build-backend",
+          "code": "invalid_type",
+          "severity": "error"
+        },
+        {
+          "path": "build-system.requires",
+          "code": "invalid_type",
+          "severity": "error"
+        }
+      ],
+      "normalized_toml": null
+    },
+    "note": "FR-06 build-system table validation. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "document",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        },
+        "id": "document[FR-06]"
+      }
+    ]
+  },
+  {
+    "name": "minimal_mode_boundary",
+    "input": {
+      "toml": "[project]\nname = \"demo\"\nversion = \"1.0.0\"\n",
+      "mode": "minimal",
+      "emit_normalized": false
+    },
+    "expected": {
+      "valid": true,
+      "violations": [],
+      "normalized_toml": null
+    },
+    "note": "FR-07 hidden target 'both modes' required-set boundaries'. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "document",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        },
+        "id": "document[FR-07]"
+      }
+    ]
+  },
+  {
+    "name": "minimal_mode_missing_name",
+    "input": {
+      "toml": "[project]\nversion = \"1.0.0\"\n",
+      "mode": "minimal",
+      "emit_normalized": false
+    },
+    "expected": {
+      "valid": false,
+      "violations": [
+        {
+          "path": "project.name",
+          "code": "missing_field",
+          "severity": "error"
+        }
+      ],
+      "normalized_toml": null
+    },
+    "note": "FR-07. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "document",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        },
+        "id": "document[FR-07]"
+      }
+    ]
+  },
+  {
+    "name": "duplicate_keys_reported",
+    "input": {
+      "toml": "[project]\nname = \"demo\"\nname = \"other\"\nversion = \"1.0.0\"\n",
+      "mode": "required",
+      "emit_normalized": false
+    },
+    "note": "FR-01 mandates the standard library TOML parser. Exact contract values and the named independent semantic checker determine acceptance.",
+    "expected": {
+      "valid": false,
+      "violations": [
+        {
+          "path": "",
+          "code": "toml_syntax",
+          "severity": "error"
+        }
+      ],
+      "normalized_toml": null
+    },
+    "checks": [
+      {
+        "name": "document",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        },
+        "id": "document[FR-01]"
+      }
+    ]
+  },
+  {
+    "name": "tool_tables_pass_through",
+    "input": {
+      "toml": "[tool.mypy]\nstrict = true\n[[tool.mypy.overrides]]\nmodule = \"legacy.*\"\nignore_errors = true\n[project]\nname = \"demo\"\nversion = \"1.0.0\"\nrequires-python = \">=3.11\"\ndependencies = []\n",
+      "mode": "required",
+      "emit_normalized": false
+    },
+    "expected": {
+      "valid": true,
+      "violations": [],
+      "normalized_toml": null
+    },
+    "note": "FR-10 edge case 'deeply nested [tool.*] tables'. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "document",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        },
+        "id": "document[FR-10]"
+      }
+    ]
+  },
+  {
+    "name": "empty_document_violations",
+    "input": {
+      "toml": "",
+      "mode": "required",
+      "emit_normalized": false
+    },
+    "expected": {
+      "valid": false,
+      "violations": [
+        {
+          "path": "project",
+          "code": "missing_field",
+          "severity": "error"
+        }
+      ],
+      "normalized_toml": null
+    },
+    "note": "Edge case 'empty TOML document'. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "document",
+        "requirements": [],
+        "args": {}
+      }
+    ]
+  },
+  {
+    "name": "no_project_table",
+    "input": {
+      "toml": "[tool.pytest.ini_options]\nminversion = \"7.0\"\n",
+      "mode": "required",
+      "emit_normalized": false
+    },
+    "expected": {
+      "valid": false,
+      "violations": [
+        {
+          "path": "project",
+          "code": "missing_field",
+          "severity": "error"
+        }
+      ],
+      "normalized_toml": null
+    },
+    "note": "Edge case 'document without [project] table'. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "document",
+        "requirements": [],
+        "args": {}
+      }
+    ]
+  },
+  {
+    "name": "err_invalid_mode_hidden",
+    "input": {
+      "toml": "[project]\nname = \"demo\"\nversion = \"1.0.0\"\n",
+      "mode": "lax",
+      "emit_normalized": true
+    },
+    "expect_error": true,
+    "note": "public_api.errors. Exact contract values and the named independent semantic checker determine acceptance."
+  },
+  {
+    "name": "err_emit_normalized_hidden",
+    "input": {
+      "toml": "[project]\nname = \"demo\"\nversion = \"1.0.0\"\n",
+      "mode": "required",
+      "emit_normalized": 1
+    },
+    "expect_error": true,
+    "note": "public_api.errors. Exact contract values and the named independent semantic checker determine acceptance."
+  }
+]

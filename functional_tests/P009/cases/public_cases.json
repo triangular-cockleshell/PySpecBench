@@ -1,0 +1,229 @@
+[
+  {
+    "name": "variable_substitution_dotted_path",
+    "input": {
+      "template": "Hello {{ user.name }}!",
+      "data": {
+        "user": {
+          "name": "Ada"
+        }
+      },
+      "options": {
+        "undefined": "strict",
+        "placeholder": ""
+      }
+    },
+    "expected": {
+      "rendered": "Hello Ada!",
+      "errors": []
+    },
+    "note": "FR-02 variable substitution with dotted path access. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "rendering",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "rendered": "Hello Ada!",
+          "fr": "FR-02"
+        },
+        "id": "rendering[FR-02]"
+      }
+    ]
+  },
+  {
+    "name": "if_elif_else",
+    "input": {
+      "template": "{% if score >= 90 %}A{% elif score >= 60 %}B{% else %}C{% endif %}",
+      "data": {
+        "score": 60
+      },
+      "options": {
+        "undefined": "strict",
+        "placeholder": ""
+      }
+    },
+    "expected": {
+      "rendered": "B",
+      "errors": []
+    },
+    "note": "FR-03 conditionals. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "rendering",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "rendered": "B",
+          "fr": "FR-03"
+        },
+        "id": "rendering[FR-03]"
+      }
+    ]
+  },
+  {
+    "name": "for_loop_with_metadata",
+    "input": {
+      "template": "{% for item in items %}{{ loop.index }}={{ item }}{% if loop.first %}*{% endif %}{% if loop.last %}#{% endif %};{% endfor %}",
+      "data": {
+        "items": [
+          "a",
+          "b",
+          "c"
+        ]
+      },
+      "options": {
+        "undefined": "strict",
+        "placeholder": ""
+      }
+    },
+    "expected": {
+      "rendered": "1=a*;2=b;3=c#;",
+      "errors": []
+    },
+    "note": "FR-04 loops with loop metadata. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "rendering",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "rendered": "1=a*;2=b;3=c#;",
+          "fr": "FR-04"
+        },
+        "id": "rendering[FR-04]"
+      }
+    ]
+  },
+  {
+    "name": "filter_chain_left_to_right",
+    "input": {
+      "template": "{{ name | trim | upper }}/{{ items | join('-') }}/{{ items | length }}",
+      "data": {
+        "name": "  ada ",
+        "items": [
+          "1",
+          "2",
+          "3"
+        ]
+      },
+      "options": {
+        "undefined": "strict",
+        "placeholder": ""
+      }
+    },
+    "expected": {
+      "rendered": "ADA/1-2-3/3",
+      "errors": []
+    },
+    "note": "FR-05 filter chains compose left to right. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "rendering",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "rendered": "ADA/1-2-3/3",
+          "fr": "FR-05"
+        },
+        "id": "rendering[FR-05]"
+      }
+    ]
+  },
+  {
+    "name": "err_undefined_variable_strict",
+    "input": {
+      "template": "{{ missing.path }}",
+      "data": {},
+      "options": {
+        "undefined": "strict",
+        "placeholder": ""
+      }
+    },
+    "expect_error": true,
+    "note": "public_api.errors. Exact contract values and the named independent semantic checker determine acceptance."
+  },
+  {
+    "name": "err_unclosed_tag",
+    "input": {
+      "template": "hello {{ name",
+      "data": {
+        "name": "x"
+      },
+      "options": {
+        "undefined": "strict",
+        "placeholder": ""
+      }
+    },
+    "expect_error": true,
+    "note": "public_api.errors. Exact contract values and the named independent semantic checker determine acceptance."
+  },
+  {
+    "name": "err_mismatched_block_tags",
+    "input": {
+      "template": "{% if a %}x{% endfor %}",
+      "data": {
+        "a": true
+      },
+      "options": {
+        "undefined": "strict",
+        "placeholder": ""
+      }
+    },
+    "expect_error": true,
+    "note": "public_api.errors. Exact contract values and the named independent semantic checker determine acceptance."
+  },
+  {
+    "name": "err_unknown_filter",
+    "input": {
+      "template": "{{ x | bogus }}",
+      "data": {
+        "x": 1
+      },
+      "options": {
+        "undefined": "strict",
+        "placeholder": ""
+      }
+    },
+    "expect_error": true,
+    "note": "public_api.errors. Exact contract values and the named independent semantic checker determine acceptance."
+  },
+  {
+    "name": "err_invalid_expression_syntax",
+    "input": {
+      "template": "{% if x === %}y{% endif %}",
+      "data": {
+        "x": 1
+      },
+      "options": {
+        "undefined": "strict",
+        "placeholder": ""
+      }
+    },
+    "expect_error": true,
+    "note": "public_api.errors. Exact contract values and the named independent semantic checker determine acceptance."
+  },
+  {
+    "name": "join_rejects_numeric_items",
+    "input": {
+      "template": "{{ name | trim | upper }}/{{ items | join('-') }}/{{ items | length }}",
+      "data": {
+        "name": "  ada ",
+        "items": [
+          1,
+          2,
+          3
+        ]
+      },
+      "options": {
+        "undefined": "strict",
+        "placeholder": ""
+      }
+    },
+    "expect_error": true
+  }
+]

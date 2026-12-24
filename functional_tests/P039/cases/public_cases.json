@@ -1,0 +1,689 @@
+[
+  {
+    "name": "conforming_call",
+    "input": {
+      "contracts": [
+        {
+          "name": "users",
+          "version": "1.0.0",
+          "provider": "user-svc",
+          "consumer": "web",
+          "endpoints": [
+            {
+              "method": "GET",
+              "path": "/users/1",
+              "request_schema": null,
+              "response_schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name"
+                ]
+              },
+              "response_matchers": [
+                {
+                  "path": "name",
+                  "matcher": "equals",
+                  "value": "Ada"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "contract": "users",
+          "endpoint_method": "GET",
+          "endpoint_path": "/users/1",
+          "request": null,
+          "response": {
+            "name": "Ada"
+          },
+          "label": "happy"
+        }
+      ],
+      "options": {
+        "strict": true,
+        "ignore_extra_response_fields": false
+      }
+    },
+    "expected": {
+      "results": [
+        {
+          "label": "happy",
+          "contract": "users",
+          "valid": true,
+          "violations": []
+        }
+      ],
+      "summary": {
+        "contracts_checked": 1,
+        "calls_checked": 1,
+        "passed": 1,
+        "failed": 0,
+        "by_contract": [
+          {
+            "name": "users",
+            "calls_checked": 1,
+            "passed": 1,
+            "failed": 0,
+            "valid": true
+          }
+        ]
+      },
+      "contract_validation": [
+        {
+          "name": "users",
+          "valid": true,
+          "errors": []
+        }
+      ]
+    },
+    "note": "FR-03/FR-04/FR-05/FR-06: the call matches the endpoint, satisfies the response schema and the equals matcher, producing a valid result with no violations.",
+    "checks": [
+      {
+        "name": "summary_accounting",
+        "requirements": [
+          "FR-09"
+        ]
+      },
+      {
+        "name": "declaration_reports",
+        "requirements": [
+          "FR-01"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "schema_violation_reported",
+    "input": {
+      "contracts": [
+        {
+          "name": "users",
+          "version": "1.0.0",
+          "provider": "user-svc",
+          "consumer": "web",
+          "endpoints": [
+            {
+              "method": "GET",
+              "path": "/users/1",
+              "request_schema": null,
+              "response_schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name"
+                ]
+              },
+              "response_matchers": []
+            }
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "contract": "users",
+          "endpoint_method": "GET",
+          "endpoint_path": "/users/1",
+          "request": null,
+          "response": {
+            "name": 42
+          },
+          "label": "bad-type"
+        }
+      ],
+      "options": {
+        "strict": true,
+        "ignore_extra_response_fields": false
+      }
+    },
+    "expected": {
+      "results": [
+        {
+          "label": "bad-type",
+          "contract": "users",
+          "valid": false
+        }
+      ],
+      "summary": {
+        "contracts_checked": 1,
+        "calls_checked": 1,
+        "passed": 0,
+        "failed": 1,
+        "by_contract": [
+          {
+            "name": "users",
+            "calls_checked": 1,
+            "passed": 0,
+            "failed": 1,
+            "valid": false
+          }
+        ]
+      },
+      "contract_validation": [
+        {
+          "name": "users",
+          "valid": true,
+          "errors": []
+        }
+      ]
+    },
+    "note": "FR-05: name violates its string schema. Exactly one response_schema violation is reported at JSON Pointer /name; message wording is descriptive and not fixed.",
+    "checks": [
+      {
+        "name": "violations",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "results": [
+            [
+              {
+                "kind": "response_schema",
+                "path": "/name"
+              }
+            ]
+          ]
+        }
+      },
+      {
+        "name": "summary_accounting",
+        "requirements": [
+          "FR-09"
+        ]
+      },
+      {
+        "name": "declaration_reports",
+        "requirements": [
+          "FR-01"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "matcher_kinds_pass",
+    "input": {
+      "contracts": [
+        {
+          "name": "orders",
+          "version": "2.1.0",
+          "provider": "order-svc",
+          "consumer": "web",
+          "endpoints": [
+            {
+              "method": "POST",
+              "path": "/orders",
+              "request_schema": null,
+              "response_schema": null,
+              "response_matchers": [
+                {
+                  "path": "id",
+                  "matcher": "equals",
+                  "value": 7
+                },
+                {
+                  "path": "status",
+                  "matcher": "type",
+                  "value": "string"
+                },
+                {
+                  "path": "code",
+                  "matcher": "regex",
+                  "value": "^OK-\\d+$"
+                },
+                {
+                  "path": "note",
+                  "matcher": "present",
+                  "value": null
+                },
+                {
+                  "path": "deleted",
+                  "matcher": "absent",
+                  "value": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "contract": "orders",
+          "endpoint_method": "POST",
+          "endpoint_path": "/orders",
+          "request": {},
+          "response": {
+            "id": 7,
+            "status": "open",
+            "code": "OK-42",
+            "note": "x"
+          },
+          "label": "all-match"
+        }
+      ],
+      "options": {
+        "strict": true,
+        "ignore_extra_response_fields": false
+      }
+    },
+    "expected": {
+      "results": [
+        {
+          "label": "all-match",
+          "contract": "orders",
+          "valid": true,
+          "violations": []
+        }
+      ],
+      "summary": {
+        "contracts_checked": 1,
+        "calls_checked": 1,
+        "passed": 1,
+        "failed": 0,
+        "by_contract": [
+          {
+            "name": "orders",
+            "calls_checked": 1,
+            "passed": 1,
+            "failed": 0,
+            "valid": true
+          }
+        ]
+      },
+      "contract_validation": [
+        {
+          "name": "orders",
+          "valid": true,
+          "errors": []
+        }
+      ]
+    },
+    "note": "FR-06: all five matcher kinds evaluate against their dotted paths: equals 7, type string, regex ^OK-\\d+$, present note, absent deleted all hold.",
+    "checks": [
+      {
+        "name": "summary_accounting",
+        "requirements": [
+          "FR-09"
+        ]
+      },
+      {
+        "name": "declaration_reports",
+        "requirements": [
+          "FR-01"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "matcher_failures_counted",
+    "input": {
+      "contracts": [
+        {
+          "name": "orders",
+          "version": "2.1.0",
+          "provider": "order-svc",
+          "consumer": "web",
+          "endpoints": [
+            {
+              "method": "POST",
+              "path": "/orders",
+              "request_schema": null,
+              "response_schema": null,
+              "response_matchers": [
+                {
+                  "path": "id",
+                  "matcher": "equals",
+                  "value": 7
+                },
+                {
+                  "path": "code",
+                  "matcher": "regex",
+                  "value": "^OK-\\d+$"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "contract": "orders",
+          "endpoint_method": "POST",
+          "endpoint_path": "/orders",
+          "request": {},
+          "response": {
+            "id": 8,
+            "code": "FAIL"
+          },
+          "label": "two-bad"
+        }
+      ],
+      "options": {
+        "strict": true,
+        "ignore_extra_response_fields": false
+      }
+    },
+    "expected": {
+      "results": [
+        {
+          "label": "two-bad",
+          "contract": "orders",
+          "valid": false
+        }
+      ],
+      "summary": {
+        "contracts_checked": 1,
+        "calls_checked": 1,
+        "passed": 0,
+        "failed": 1,
+        "by_contract": [
+          {
+            "name": "orders",
+            "calls_checked": 1,
+            "passed": 0,
+            "failed": 1,
+            "valid": false
+          }
+        ]
+      },
+      "contract_validation": [
+        {
+          "name": "orders",
+          "valid": true,
+          "errors": []
+        }
+      ]
+    },
+    "note": "FR-06: the equals matcher (8 != 7) and the regex matcher (FAIL does not match) each produce one violation.",
+    "checks": [
+      {
+        "name": "violations",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "results": [
+            [
+              {
+                "path": "id"
+              },
+              {
+                "path": "code"
+              }
+            ]
+          ]
+        }
+      },
+      {
+        "name": "summary_accounting",
+        "requirements": [
+          "FR-09"
+        ]
+      },
+      {
+        "name": "declaration_reports",
+        "requirements": [
+          "FR-01"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "unknown_contract_and_endpoint",
+    "input": {
+      "contracts": [
+        {
+          "name": "users",
+          "version": "1.0.0",
+          "provider": "p",
+          "consumer": "c",
+          "endpoints": [
+            {
+              "method": "GET",
+              "path": "/users",
+              "request_schema": null,
+              "response_schema": null,
+              "response_matchers": []
+            }
+          ]
+        }
+      ],
+      "calls": [
+        {
+          "contract": "ghost",
+          "endpoint_method": "GET",
+          "endpoint_path": "/users",
+          "request": null,
+          "response": {},
+          "label": "unknown-contract"
+        },
+        {
+          "contract": "users",
+          "endpoint_method": "GET",
+          "endpoint_path": "/missing",
+          "request": null,
+          "response": {},
+          "label": "unknown-endpoint"
+        }
+      ],
+      "options": {
+        "strict": true,
+        "ignore_extra_response_fields": false
+      }
+    },
+    "expected": {
+      "results": [
+        {
+          "label": "unknown-contract",
+          "contract": "ghost",
+          "valid": false
+        },
+        {
+          "label": "unknown-endpoint",
+          "contract": "users",
+          "valid": false
+        }
+      ],
+      "summary": {
+        "contracts_checked": 1,
+        "calls_checked": 2,
+        "passed": 0,
+        "failed": 2,
+        "by_contract": [
+          {
+            "name": "users",
+            "calls_checked": 1,
+            "passed": 0,
+            "failed": 1,
+            "valid": false
+          }
+        ]
+      },
+      "contract_validation": [
+        {
+          "name": "users",
+          "valid": true,
+          "errors": []
+        }
+      ]
+    },
+    "note": "FR-03/FR-08: a call referencing an unknown contract or an unknown endpoint produces a documented violation instead of crashing.",
+    "checks": [
+      {
+        "name": "summary_accounting",
+        "requirements": [
+          "FR-09"
+        ]
+      },
+      {
+        "name": "declaration_reports",
+        "requirements": [
+          "FR-01"
+        ]
+      },
+      {
+        "name": "violations",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "indices": [
+            0
+          ],
+          "results": [
+            [
+              {
+                "kind": "unknown_contract"
+              }
+            ]
+          ]
+        }
+      },
+      {
+        "name": "violations",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "indices": [
+            1
+          ],
+          "results": [
+            [
+              {
+                "kind": "unknown_endpoint"
+              }
+            ]
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "name": "err_contract_meta_schema",
+    "input": {
+      "contracts": [
+        {
+          "name": "broken",
+          "version": "1.0.0",
+          "provider": "p",
+          "consumer": "c",
+          "endpoints": []
+        }
+      ],
+      "calls": [],
+      "options": {}
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'contract fails the documented meta-schema' - an empty endpoints list is invalid (FR-01)."
+  },
+  {
+    "name": "err_invalid_regex",
+    "input": {
+      "contracts": [
+        {
+          "name": "c",
+          "version": "1.0.0",
+          "provider": "p",
+          "consumer": "c",
+          "endpoints": [
+            {
+              "method": "GET",
+              "path": "/x",
+              "request_schema": null,
+              "response_schema": null,
+              "response_matchers": [
+                {
+                  "path": "a",
+                  "matcher": "regex",
+                  "value": "(["
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "calls": [],
+      "options": {}
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'invalid regex in a matcher' - the pattern '([' does not compile."
+  },
+  {
+    "name": "err_unknown_matcher_kind",
+    "input": {
+      "contracts": [
+        {
+          "name": "c",
+          "version": "1.0.0",
+          "provider": "p",
+          "consumer": "c",
+          "endpoints": [
+            {
+              "method": "GET",
+              "path": "/x",
+              "request_schema": null,
+              "response_schema": null,
+              "response_matchers": [
+                {
+                  "path": "a",
+                  "matcher": "range",
+                  "value": 5
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "calls": [],
+      "options": {}
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'unknown matcher kind' - range is not equals/type/regex/present/absent."
+  },
+  {
+    "name": "err_invalid_semver",
+    "input": {
+      "contracts": [
+        {
+          "name": "c",
+          "version": "one-point-oh",
+          "provider": "p",
+          "consumer": "c",
+          "endpoints": [
+            {
+              "method": "GET",
+              "path": "/x",
+              "request_schema": null,
+              "response_schema": null,
+              "response_matchers": []
+            }
+          ]
+        }
+      ],
+      "calls": [],
+      "options": {}
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'version is not a valid semantic version' - FR-02 requires a semver string."
+  },
+  {
+    "name": "err_missing_contracts",
+    "input": {
+      "calls": [],
+      "options": {}
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'malformed input (contracts or calls missing)'."
+  }
+]

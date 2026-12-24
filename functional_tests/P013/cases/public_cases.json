@@ -1,0 +1,443 @@
+[
+  {
+    "name": "static_flag_evaluation",
+    "input": {
+      "definitions": {
+        "dark_mode": {
+          "enabled": true,
+          "default": false,
+          "rules": []
+        }
+      },
+      "contexts": [
+        {
+          "user_id": 1,
+          "env": "prod"
+        }
+      ],
+      "fallback": false
+    },
+    "expected": {
+      "evaluations": [
+        {
+          "context_index": 0,
+          "flag": "dark_mode",
+          "value": true,
+          "matched_rule": null
+        }
+      ],
+      "audit": [
+        {
+          "context_index": 0,
+          "flag": "dark_mode",
+          "value": true,
+          "matched_rule": null,
+          "context_hash": "640b5a00e8522660996dd60523ae71eecc8f707a29e2f4093df7f61d650c07fb"
+        }
+      ]
+    },
+    "note": "Check output order and the semantics of the returned fields.",
+    "checks": [
+      {
+        "name": "flags",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        },
+        "id": "flags[FR-03]"
+      }
+    ]
+  },
+  {
+    "name": "equality_condition_rule",
+    "input": {
+      "definitions": {
+        "beta": {
+          "enabled": true,
+          "default": false,
+          "rules": [
+            {
+              "id": "r1",
+              "conditions": [
+                {
+                  "attr": "env",
+                  "op": "eq",
+                  "value": "prod"
+                }
+              ],
+              "value": true
+            }
+          ]
+        }
+      },
+      "contexts": [
+        {
+          "user_id": 5,
+          "env": "prod"
+        },
+        {
+          "user_id": 6,
+          "env": "dev"
+        }
+      ],
+      "fallback": false
+    },
+    "expected": {
+      "evaluations": [
+        {
+          "context_index": 0,
+          "flag": "beta",
+          "value": true,
+          "matched_rule": "r1"
+        },
+        {
+          "context_index": 1,
+          "flag": "beta",
+          "value": false,
+          "matched_rule": null
+        }
+      ],
+      "audit": [
+        {
+          "context_index": 0,
+          "flag": "beta",
+          "value": true,
+          "matched_rule": "r1",
+          "context_hash": "62f8df15419ea9991c5690f65e89673c05fb8f6510d85ef61cefe3d81b152418"
+        },
+        {
+          "context_index": 1,
+          "flag": "beta",
+          "value": false,
+          "matched_rule": null,
+          "context_hash": "9af985cb5c13162f638dc62f5fbf1369896828dadfe9048424665d2c81765602"
+        }
+      ]
+    },
+    "note": "Check output order and the semantics of the returned fields.",
+    "checks": [
+      {
+        "name": "flags",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        },
+        "id": "flags[FR-05]"
+      },
+      {
+        "name": "flags",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        },
+        "id": "flags[FR-08]"
+      }
+    ]
+  },
+  {
+    "name": "first_match_semantics",
+    "input": {
+      "definitions": {
+        "rollout": {
+          "enabled": true,
+          "default": false,
+          "rules": [
+            {
+              "id": "r1",
+              "conditions": [
+                {
+                  "attr": "user_id",
+                  "op": "ge",
+                  "value": 100
+                }
+              ],
+              "value": true
+            },
+            {
+              "id": "r2",
+              "conditions": [
+                {
+                  "attr": "user_id",
+                  "op": "ge",
+                  "value": 50
+                }
+              ],
+              "value": false
+            }
+          ]
+        }
+      },
+      "contexts": [
+        {
+          "user_id": 200
+        }
+      ],
+      "fallback": false
+    },
+    "expected": {
+      "evaluations": [
+        {
+          "context_index": 0,
+          "flag": "rollout",
+          "value": true,
+          "matched_rule": "r1"
+        }
+      ],
+      "audit": [
+        {
+          "context_index": 0,
+          "flag": "rollout",
+          "value": true,
+          "matched_rule": "r1",
+          "context_hash": "400c172757547b27fc9e7f3445967819a3ce8974d01f48f00ea79d66e2f12ee1"
+        }
+      ]
+    },
+    "note": "Check output order and the semantics of the returned fields.",
+    "checks": [
+      {
+        "name": "flags",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        },
+        "id": "flags[FR-04]"
+      }
+    ]
+  },
+  {
+    "name": "default_when_no_rule_matches",
+    "input": {
+      "definitions": {
+        "new_ui": {
+          "enabled": true,
+          "default": true,
+          "rules": [
+            {
+              "id": "r1",
+              "conditions": [
+                {
+                  "attr": "plan",
+                  "op": "eq",
+                  "value": "enterprise"
+                }
+              ],
+              "value": false
+            }
+          ]
+        }
+      },
+      "contexts": [
+        {
+          "user_id": 9,
+          "plan": "free"
+        }
+      ],
+      "fallback": false
+    },
+    "expected": {
+      "evaluations": [
+        {
+          "context_index": 0,
+          "flag": "new_ui",
+          "value": true,
+          "matched_rule": null
+        }
+      ],
+      "audit": [
+        {
+          "context_index": 0,
+          "flag": "new_ui",
+          "value": true,
+          "matched_rule": null,
+          "context_hash": "398dbbf4f47e947e80d1e2173fd71321da366410af607e2d9dbc85462b6603b5"
+        }
+      ]
+    },
+    "note": "Check output order and the semantics of the returned fields.",
+    "checks": [
+      {
+        "name": "flags",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        },
+        "id": "flags[FR-08]"
+      }
+    ]
+  },
+  {
+    "name": "yaml_definitions_equivalent",
+    "input": {
+      "definitions": "dark_mode:\n  enabled: true\n  default: false\n  rules:\n    - id: r1\n      conditions:\n        - attr: user_id\n          op: gt\n          value: 1000\n      value: true\n",
+      "contexts": [
+        {
+          "user_id": 2000,
+          "env": "prod"
+        }
+      ],
+      "fallback": false
+    },
+    "expected": {
+      "evaluations": [
+        {
+          "context_index": 0,
+          "flag": "dark_mode",
+          "value": true,
+          "matched_rule": "r1"
+        }
+      ],
+      "audit": [
+        {
+          "context_index": 0,
+          "flag": "dark_mode",
+          "value": true,
+          "matched_rule": "r1",
+          "context_hash": "6256f41e014638b0a1d4e26331c5858784fd342b124766b768d9db8dab6ab52c"
+        }
+      ]
+    },
+    "note": "Check the complete API output. The paired YAML and JSON cases test parsing separately for FR-01.",
+    "checks": [
+      {
+        "name": "flags",
+        "requirements": [],
+        "args": {}
+      }
+    ]
+  },
+  {
+    "name": "err_malformed_yaml",
+    "input": {
+      "definitions": "dark_mode:\n  enabled: true\n  default: [unclosed\n",
+      "contexts": [
+        {
+          "user_id": 1
+        }
+      ],
+      "fallback": false
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'malformed YAML' - the YAML string is syntactically invalid, raising ValueError."
+  },
+  {
+    "name": "err_unknown_operator",
+    "input": {
+      "definitions": {
+        "f": {
+          "enabled": true,
+          "default": false,
+          "rules": [
+            {
+              "id": "r1",
+              "conditions": [
+                {
+                  "attr": "x",
+                  "op": "matches_regex",
+                  "value": "a.*"
+                }
+              ],
+              "value": true
+            }
+          ]
+        }
+      },
+      "contexts": [
+        {
+          "x": "abc"
+        }
+      ],
+      "fallback": false
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'invalid flag definition (missing field or unknown operator)' - 'matches_regex' is not a documented operator."
+  },
+  {
+    "name": "err_missing_required_field",
+    "input": {
+      "definitions": {
+        "broken": {
+          "default": false,
+          "rules": []
+        }
+      },
+      "contexts": [
+        {
+          "user_id": 1
+        }
+      ],
+      "fallback": false
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'invalid flag definition (missing field or unknown operator)' - the flag is missing the required 'enabled' field."
+  },
+  {
+    "name": "err_invalid_percentage",
+    "input": {
+      "definitions": {
+        "f": {
+          "enabled": true,
+          "default": false,
+          "rules": [
+            {
+              "id": "r1",
+              "conditions": [],
+              "value": true,
+              "rollout_percentage": 150
+            }
+          ]
+        }
+      },
+      "contexts": [
+        {
+          "user_id": 1
+        }
+      ],
+      "fallback": false
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'invalid percentage value' - rollout_percentage must be in 0..100, so 150 is rejected."
+  },
+  {
+    "name": "err_context_attr_wrong_type",
+    "input": {
+      "definitions": {
+        "f": {
+          "enabled": true,
+          "default": false,
+          "rules": [
+            {
+              "id": "r1",
+              "conditions": [
+                {
+                  "attr": "user_id",
+                  "op": "gt",
+                  "value": 1000
+                }
+              ],
+              "value": true
+            }
+          ]
+        }
+      },
+      "contexts": [
+        {
+          "user_id": "not-a-number"
+        }
+      ],
+      "fallback": false
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'context attribute of wrong type' - a numeric comparison against a string attribute raises ValueError."
+  }
+]

@@ -1,0 +1,813 @@
+[
+  {
+    "name": "index_and_vocab_stats",
+    "input": {
+      "operation": "index",
+      "documents": [
+        {
+          "id": "doc1",
+          "title": "Quick Fox",
+          "body": "the quick fox jumps"
+        },
+        {
+          "id": "doc2",
+          "title": "Lazy Dog",
+          "body": "dog sleeps"
+        }
+      ],
+      "config": {
+        "stopwords": [],
+        "min_token_length": 1,
+        "weights": {
+          "title": 3.0,
+          "body": 1.0,
+          "tags": 2.0
+        }
+      }
+    },
+    "expected": {
+      "matches": [],
+      "total": 0,
+      "statistics": {
+        "document_count": 2,
+        "unique_terms": 7,
+        "total_postings": 10,
+        "document_frequency": {
+          "dog": 1,
+          "fox": 1,
+          "jumps": 1,
+          "lazy": 1,
+          "quick": 1,
+          "sleeps": 1,
+          "the": 1
+        }
+      },
+      "message": ""
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_index",
+        "id": "check_index[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      }
+    ]
+  },
+  {
+    "name": "term_and_and_queries",
+    "input": {
+      "operation": "search",
+      "documents": [
+        {
+          "id": "doc1",
+          "title": "Quick Fox",
+          "body": "the quick fox jumps"
+        },
+        {
+          "id": "doc2",
+          "title": "Lazy Dog",
+          "body": "dog sleeps"
+        }
+      ],
+      "query": {
+        "text": "fox",
+        "offset": 0,
+        "limit": 10
+      },
+      "config": {
+        "stopwords": [],
+        "min_token_length": 1,
+        "weights": {
+          "title": 3.0,
+          "body": 1.0,
+          "tags": 2.0
+        }
+      }
+    },
+    "expected": {
+      "matches": [
+        {
+          "id": "doc1",
+          "score": 5.62186
+        }
+      ],
+      "total": 1,
+      "statistics": {
+        "document_count": 2,
+        "unique_terms": 7,
+        "total_postings": 10,
+        "document_frequency": {
+          "dog": 1,
+          "fox": 1,
+          "jumps": 1,
+          "lazy": 1,
+          "quick": 1,
+          "sleeps": 1,
+          "the": 1
+        }
+      },
+      "message": ""
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_index",
+        "id": "check_index[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      }
+    ]
+  },
+  {
+    "name": "phrase_and_field_restricted",
+    "input": {
+      "operation": "search",
+      "documents": [
+        {
+          "id": "doc1",
+          "title": "Quick Fox",
+          "body": "the quick fox jumps"
+        },
+        {
+          "id": "doc2",
+          "title": "Lazy Dog",
+          "body": "the quick brown dog"
+        }
+      ],
+      "query": {
+        "text": "\"quick fox\"",
+        "offset": 0,
+        "limit": 10
+      },
+      "config": {
+        "stopwords": [],
+        "min_token_length": 1,
+        "weights": {
+          "title": 3.0,
+          "body": 1.0,
+          "tags": 2.0
+        }
+      }
+    },
+    "expected": {
+      "matches": [
+        {
+          "id": "doc1",
+          "score": 9.62186
+        }
+      ],
+      "total": 1,
+      "statistics": {
+        "document_count": 2,
+        "unique_terms": 7,
+        "total_postings": 12,
+        "document_frequency": {
+          "brown": 1,
+          "dog": 1,
+          "fox": 1,
+          "jumps": 1,
+          "lazy": 1,
+          "quick": 2,
+          "the": 2
+        }
+      },
+      "message": ""
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_index",
+        "id": "check_index[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      }
+    ]
+  },
+  {
+    "name": "field_restricted_query",
+    "input": {
+      "operation": "search",
+      "documents": [
+        {
+          "id": "d1",
+          "title": "guide",
+          "body": "nothing relevant here"
+        },
+        {
+          "id": "d2",
+          "title": "intro",
+          "body": "the guide covers everything"
+        }
+      ],
+      "query": {
+        "text": "guide:title",
+        "offset": 0,
+        "limit": 10
+      },
+      "config": {
+        "stopwords": [],
+        "min_token_length": 1,
+        "weights": {
+          "title": 3.0,
+          "body": 1.0,
+          "tags": 2.0
+        }
+      }
+    },
+    "expected": {
+      "matches": [
+        {
+          "id": "d1",
+          "score": 3.0
+        }
+      ],
+      "total": 1,
+      "statistics": {
+        "document_count": 2,
+        "unique_terms": 8,
+        "total_postings": 9,
+        "document_frequency": {
+          "covers": 1,
+          "everything": 1,
+          "guide": 2,
+          "here": 1,
+          "intro": 1,
+          "nothing": 1,
+          "relevant": 1,
+          "the": 1
+        }
+      },
+      "message": ""
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_index",
+        "id": "check_index[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      }
+    ]
+  },
+  {
+    "name": "weighted_ranking_order",
+    "input": {
+      "operation": "search",
+      "documents": [
+        {
+          "id": "body-only",
+          "title": "alpha",
+          "body": "the target appears here"
+        },
+        {
+          "id": "tagged",
+          "title": "beta",
+          "body": "ordinary text",
+          "tags": [
+            "target"
+          ]
+        },
+        {
+          "id": "title-hit",
+          "title": "target matters",
+          "body": "ordinary text"
+        }
+      ],
+      "query": {
+        "text": "target",
+        "offset": 0,
+        "limit": 10
+      },
+      "config": {
+        "stopwords": [],
+        "min_token_length": 1,
+        "weights": {
+          "title": 3.0,
+          "body": 1.0,
+          "tags": 2.0
+        }
+      }
+    },
+    "expected": {
+      "matches": [
+        {
+          "id": "title-hit",
+          "score": 3.0
+        },
+        {
+          "id": "tagged",
+          "score": 2.0
+        },
+        {
+          "id": "body-only",
+          "score": 1.0
+        }
+      ],
+      "total": 3,
+      "statistics": {
+        "document_count": 3,
+        "unique_terms": 9,
+        "total_postings": 13,
+        "document_frequency": {
+          "alpha": 1,
+          "appears": 1,
+          "beta": 1,
+          "here": 1,
+          "matters": 1,
+          "ordinary": 2,
+          "target": 3,
+          "text": 2,
+          "the": 1
+        }
+      },
+      "message": ""
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_index",
+        "id": "check_index[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_index",
+        "id": "check_index[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      }
+    ]
+  },
+  {
+    "name": "err_duplicate_document_id",
+    "input": {
+      "operation": "index",
+      "documents": [
+        {
+          "id": "dup",
+          "title": "a",
+          "body": "b"
+        },
+        {
+          "id": "dup",
+          "title": "c",
+          "body": "d"
+        }
+      ],
+      "config": {
+        "stopwords": [],
+        "min_token_length": 1,
+        "weights": {}
+      }
+    },
+    "expect_error": true,
+    "note": "Reject invalid input with ValueError.",
+    "requirements": [
+      "FR-01"
+    ]
+  },
+  {
+    "name": "err_malformed_query",
+    "input": {
+      "operation": "search",
+      "documents": [
+        {
+          "id": "d1",
+          "title": "a",
+          "body": "b"
+        }
+      ],
+      "query": {
+        "text": "\"unclosed phrase",
+        "offset": 0,
+        "limit": 10
+      },
+      "config": {
+        "stopwords": [],
+        "min_token_length": 1,
+        "weights": {}
+      }
+    },
+    "expect_error": true,
+    "note": "Reject invalid input with ValueError.",
+    "requirements": [
+      "FR-04"
+    ]
+  },
+  {
+    "name": "err_unknown_field",
+    "input": {
+      "operation": "search",
+      "documents": [
+        {
+          "id": "d1",
+          "title": "a",
+          "body": "b"
+        }
+      ],
+      "query": {
+        "text": "a:summary",
+        "offset": 0,
+        "limit": 10
+      },
+      "config": {
+        "stopwords": [],
+        "min_token_length": 1,
+        "weights": {}
+      }
+    },
+    "expect_error": true,
+    "note": "Reject invalid input with ValueError.",
+    "requirements": [
+      "FR-04"
+    ]
+  },
+  {
+    "name": "err_unknown_operation",
+    "input": {
+      "operation": "reindex",
+      "documents": [],
+      "config": {}
+    },
+    "expect_error": true,
+    "note": "Reject invalid input with ValueError.",
+    "requirements": [
+      "FR-06"
+    ]
+  }
+]

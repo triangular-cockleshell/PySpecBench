@@ -1,0 +1,380 @@
+# Software Engineering Task
+
+## 1. Task
+
+**Project:** Rate limiter: token bucket and sliding window
+
+**Task ID:** P003  
+**Specification version:** 2.5
+
+Implement this project from scratch as a complete, executable Python project, following all requirements below.
+
+---
+
+## 2. Scenario
+
+You are building the rate limiting component of a local API gateway prototype. Since there is no real traffic, the component is driven by recorded request events with timestamps. It must decide for each request whether it is allowed, how many tokens remain, and how long the caller must wait before retrying. The behavior must be exactly reproducible from the recorded events so engineers can replay incidents.
+
+---
+
+## 3. Objective
+
+Implement a deterministic rate limiter supporting two algorithms — token bucket and sliding window — configurable per key, processing a stream of timestamped request events and returning allow/deny decisions, remaining capacity, and retry-after hints.
+
+---
+
+## 4. Functional Requirements
+
+1. Token-bucket mode uses capacity>=1, a positive refill_per_second, one token per allowed event, and a bucket initialized full at its key's first event. Refill accrues from elapsed input time up to capacity.
+2. Sliding-window mode counts only allowed requests with timestamps in (current_time-window_seconds, current_time], with an independent max_requests>=1 limit for each key.
+3. Maintain independent state for each string key; omitted keys use a reserved default-key state distinct from every explicit key.
+4. Return allowed, remaining, and retry_after seconds for every event. Denials do not consume tokens or enter the accepted sliding history. retry_after is zero on allowance and the earliest additional wait for one request on denial assuming no intervening events.
+5. Evaluate events by ascending timestamp_ms, ties by their original input index, and emit decisions in that evaluation order. Equal-time events can be order-sensitive; fixed input sequences are reproducible.
+6. Validate mode-specific required configuration and positive limits; unknown modes and malformed configuration raise ValueError.
+7. In token-bucket burst=false mode use an effective bucket capacity of exactly one token while keeping the configured refill rate; this permits at most one immediately available request after idle time. burst=true uses configured capacity.
+8. timestamp_ms is a finite non-negative numeric millisecond value, including fractional milliseconds; reject booleans, missing fields, or invalid timestamps with ValueError.
+9. Result ordering and per-key decisions are deterministic for the same event sequence and mapping-key arrangement. Permutations preserving the per-key order of equal-timestamp events give the same per-id decisions; arbitrary equal-time permutations need not.
+
+---
+
+## 5. Non-Functional Requirements
+
+1. Fully deterministic: the same events always produce the same decisions.
+2. No real clock, no network, no external services; time comes only from the input.
+3. Evaluation must be efficient for large event streams.
+4. Public functions are type-annotated and documented.
+5. No global mutable state; each solve call is independent.
+
+---
+
+## 6. Constraints
+
+The following constraints are mandatory:
+
+- Python >= 3.11, standard library only.
+- Input and output are JSON-compatible.
+- All errors are ValueError with descriptive messages.
+- The implementation must not use wall-clock time.
+
+---
+
+## 7. Python Version and Dependencies
+
+### Python Version
+
+>=3.11
+
+### Allowed Libraries
+
+Standard library:
+
+- json
+- typing
+- dataclasses
+- bisect
+- collections
+
+Third-party libraries:
+
+None.
+
+### Forbidden Libraries
+
+- pandas
+- numpy
+- scipy
+- redis
+- flask
+- fastapi
+- django
+
+Use only the explicitly permitted implementation dependencies; test tooling is not an implementation dependency.
+
+---
+
+## 8. Public API Contract
+
+### Public API
+
+Package name: `ratelimit`  
+Entry point: `ratelimit.solve`
+
+The package exposes `solve(input_data: dict) -> dict`.
+
+The entry point accepts and returns JSON-compatible values. It must not read stdin, require a CLI, call sys.exit, or use an external service.
+
+### Input Contract
+
+The following is a contract illustration. Type markers describe fields; it is not an executable example unless explicitly labelled as one.
+
+```json
+{
+  "burst": "boolean (token bucket; optional true)",
+  "capacity": "finite number >=1 (token bucket)",
+  "events": [
+    {
+      "id": "unique non-empty string",
+      "key": "string (optional)",
+      "timestamp_ms": "finite non-negative number"
+    }
+  ],
+  "max_requests": "integer >=1 (sliding window)",
+  "mode": "token_bucket|sliding_window",
+  "refill_per_second": "positive finite number (token bucket)",
+  "window_seconds": "positive finite number (sliding window)"
+}
+```
+
+### Output Contract
+
+The following describes the result structure. Only the explicitly labelled examples below are paired input/output examples.
+
+```json
+{
+  "decisions": [
+    {
+      "allowed": "boolean",
+      "id": "string",
+      "remaining": "non-negative number",
+      "retry_after": "non-negative seconds"
+    }
+  ],
+  "summary": {
+    "allowed": "integer",
+    "denied": "integer",
+    "keys": "integer"
+  }
+}
+```
+
+### Contract Details
+
+1. input_schema and output_schema are structural descriptors, not literal inputs or paired execution results. Only examples contain executable input/output pairs.
+2. solve accepts one JSON-compatible dict and returns a JSON-compatible dict. Validate structural inputs before producing a result; reject non-finite numbers and reject booleans where a numeric or integer value is required.
+3. Required output fields are always present. Human-readable diagnostic messages need to explain the cause; their exact wording is not part of the contract unless explicitly specified.
+4. mode and events are required. Validate required fields only for the selected mode; recognized unused-mode fields may be present and are ignored. capacity must be >=1 so a unit request is feasible; max_requests is a positive integer.
+5. Event ids are unique non-empty strings; explicit keys are strings, including an empty string. Omitted keys share one internal default state that cannot collide with an explicit string.
+6. Token remaining is measured after refilling to the event time and applying its allowance/denial. In burst=false mode effective capacity is one; on denial retry_after=(1-current_tokens)/refill_per_second. No wall-clock or per-second integer rounding is used.
+7. Sliding history contains only allowed events. A request exactly window_seconds after an earlier request expires that earlier request; a denied event does not extend the window. remaining is max_requests minus current accepted count after the decision; retry_after is the time until the earliest retained accepted event expires.
+8. Convert milliseconds to seconds for elapsed time and retry_after. Report remaining and retry_after rounded to nine decimal places using round-half-even (trailing zeros are insignificant); validation comparisons allow absolute error <=1e-9. Boundary decisions use the mathematical finite input values before reporting-rounding, never whole-millisecond timestamp rounding. A mathematically positive delay below the reporting quantum may be reported as 0.0.
+9. Decisions use sorted evaluation order, with original-index tie-breaking. summary counts reconcile with decisions, and keys counts distinct key states actually encountered; empty events produce zero counts.
+10. Auxiliary limiter state is bounded by key states and accepted events within live sliding windows. Sorting storage and the full input/output event lists are separately accounted for, not covered by the state-only bound.
+
+### Additional API Definitions
+
+```json
+{
+  "common_rules": [
+    "JSON-compatible values are null, booleans, finite numbers, strings, arrays, and objects with string keys. Runtime callables and non-finite numbers are not JSON values. Task-specific typed fields impose the additional restrictions described in this contract.",
+    "The contract illustrations use textual type markers. They are field descriptions, not paired runnable examples. Explicit examples and contract details define defaults, branches, and boundaries; implementation-specific choices are accepted only where this specification explicitly permits them.",
+    "Determinism compares ordered arrays and JSON values for equivalent task inputs and equivalent initial external state. If byte equality is required, compare UTF-8 JSON with sorted object keys, compact separators, unescaped Unicode, and finite numbers. Task-specific exceptions for secure random ciphertext and bundles remain in force.",
+    "Report objects require all documented fields. Additional report fields are allowed unless this task explicitly restricts an object to a fixed set of keys. This permission does not extend to objects or arrays required to retain, reconstruct, or return user data: those complete JSON values must match after only the transformations explicitly specified by the task, with array order preserved and booleans distinct from numbers. Keys of a semantic map are data governed by that map's task-specific definition, not optional report-wrapper fields."
+  ]
+}
+```
+
+### Error Behavior
+
+Malformed call-level input raises ValueError as listed below. Domain or item-level failures use the task-specific result/error policy; an edge case may be correctly handled by a specified rejection.
+
+- ValueError: unknown mode, invalid mode-specific limit, or non-boolean burst
+- ValueError: invalid timestamp, missing id/timestamp, duplicate id, or non-string explicit key
+
+### Paired Examples
+
+Each entry below supplies a complete input and its expected result, or the expected exception type.
+
+```json
+[
+  {
+    "input": {
+      "capacity": 2,
+      "events": [
+        {
+          "id": "r1",
+          "timestamp_ms": 0
+        }
+      ],
+      "mode": "token_bucket",
+      "refill_per_second": 1
+    },
+    "name": "one full-bucket request",
+    "output": {
+      "decisions": [
+        {
+          "allowed": true,
+          "id": "r1",
+          "remaining": 1.0,
+          "retry_after": 0.0
+        }
+      ],
+      "summary": {
+        "allowed": 1,
+        "denied": 0,
+        "keys": 1
+      }
+    }
+  }
+]
+```
+
+---
+
+## 9. Edge Cases
+
+Correctly handle each case according to its specified success, result-error, or exception policy:
+
+- Empty events, out-of-order timestamps, and equal-time events whose original per-key order matters.
+- A burst exactly at configured capacity and a request at the exact refill moment.
+- Sliding-window events exactly at its open left boundary; repeated denials do not extend accepted history.
+- Missing keys share a collision-free default state; explicit empty-string keys are distinct.
+- Capacity=1, max_requests=1, fractional milliseconds, distant timestamps, and refill rates below one.
+- burst=false after long idle time has only one immediately available token.
+
+---
+
+## 10. Performance Requirements
+
+- Compare the frozen 50,000 / 100,000 / 200,000-event workloads, with 100 requests per key (500 / 1,000 / 2,000 keys). Token-bucket and sliding-window workloads are separate whole solve measurements with complete decision checking. These scales have no calibrated time rejection threshold; do not transfer the former million-event timing target to them. Larger same-time/burst-disabled stress is optional and disabled by default.
+- Do not recompute an entire key's historical stream for each sliding-window decision.
+- Report limiter state separately from supplied events, preprocessing/sort storage, and the returned decision list. The state-only bound concerns keys and live accepted-window events.
+
+### Measurement Protocol
+
+1. Reference environment: Intel Core Ultra 9 185H, 32 GB RAM as reported, Python 3.13.6. Run one benchmark process at a time; record power mode, OS, dependency versions, and background CPU load. Numeric timing limits apply to this environment, not an unspecified faster or slower machine.
+2. For an explicitly defined workload, prepare identical fresh inputs and filesystem fixtures outside timing, perform one warm-up and five measured runs, and compare the median wall-clock time of the specified operation with its limit. Module import, dependency installation, fixture generation, and JSON serialization outside solve are excluded from solve timing; processing and construction of the returned value are included. A separately stated serialization or other operation target measures that named operation instead. Mutating workloads use fresh equivalent fixtures for every run.
+3. A quantitative pass/fail workload must fix record sizes, candidate counts, graph shape, seeds, and queried operations in addition to the headline count. If these are not specified, the headline is a scale target and complexity check, not a quantitative rejection criterion. Do not substitute an undisclosed adversarial workload for a stated benign workload.
+4. Where the text says 'few seconds' without a number, the scale target is 5 seconds under this protocol. Phrases such as 'reasonable memory', 'few minutes', or an unspecified 'documented budget' are qualitative targets until a concrete workload and numeric limit are specified; they cannot alone cause a quantitative pass/fail decision.
+5. Auxiliary working memory excludes the caller's already-materialized input and final result-only storage, but includes indexes, deduplication/aggregation state, caches, and temporary buffers created by the implementation. Working state remains counted even if later returned in a checkpoint or result. Report total process peak separately. A chunk limit bounds transient record buffers; required persistent indexes and group/dedup state must be accounted for separately. An explicitly scoped task-specific numeric limit applies to its stated component.
+6. Timing variation does not affect functional correctness. A cold/warm speed comparison uses equivalent fixtures and medians under this protocol, not a demand that every individual repeated call be faster. Performance targets in this revision are specification targets and do not assert that this revision has empirically calibrated an implementation.
+
+---
+
+## 11. Architecture Requirements
+
+- The two algorithm implementations must be interchangeable behind one interface.
+- Reordering/preprocessing must be separated from decision evaluation.
+- Config validation must be a distinct module.
+
+---
+
+## 12. Repository Structure
+
+```text
+project/
+├── pyproject.toml
+├── README.md
+├── src/
+│   └── ratelimit/
+│       └── __init__.py
+└── tests/
+```
+
+Mandatory files:
+
+- pyproject.toml
+- README.md
+- src/<package>/__init__.py
+- tests/
+
+Mandatory directories:
+
+- src/<package>
+- tests
+
+---
+
+## 13. Acceptance Criteria
+
+1. Both modes and all nine functional requirements match the declared unit-request semantics.
+2. Evaluation and output ordering use timestamp then original index; arbitrary equal-time permutation invariance is not required.
+3. Key states, including the reserved default state, are independent.
+4. Sliding history excludes denied events and uses an open left window boundary.
+5. burst=false has effective one-token capacity and behaves correctly for fractional refill rates.
+6. Unrounded retry_after is zero when allowed and positive when denied, with the documented earliest-wait meaning; nine-decimal output rounding may produce zero for a sub-quantum positive wait.
+7. Invalid mode-specific configuration and malformed events raise ValueError before evaluation.
+8. Summary counts reconcile; the frozen comparison workload is fully checked and its measured time is reported without an inherited old-scale threshold; no wall-clock/shared mutable state is used.
+
+---
+
+## 14. Testing Requirements
+
+### Functional
+
+- Full initial buckets, refill, both burst modes, accepted-only sliding windows, and earliest retry_after.
+- Per-key/default-key isolation, chronological output order, and original-index equal-time ties.
+
+### Boundary
+
+- Empty events, unit capacity, fractional rates/timestamps, exact refill/window edges, and repeated denials.
+
+### Error Handling
+
+- Capacity below one, invalid mode-specific fields, non-finite timestamps, booleans, duplicate ids, and invalid keys.
+
+### Properties and Invariants
+
+- Fixed-sequence determinism and invariance of per-id decisions when permutation preserves equal-time per-key order.
+- No denied event consumes state and counts reconcile with decisions.
+
+### Public Test Targets
+
+- Unit token requests, sliding quota, key isolation, chronological ordering, and invalid configuration.
+
+---
+
+## 15. Implementation Notes
+
+- The implementation strategy for both algorithms is intentionally left unspecified.
+- No solution, algorithm, or design is prescribed.
+- The evaluator tests observable behavior rather than internal implementation.
+- Correctness and determinism matter more than cleverness.
+
+---
+
+## Implementation Instructions
+
+Implement the complete project from scratch.
+
+Do not provide a partial implementation.
+
+Do not leave TODOs, placeholders, stubs, or unimplemented functions.
+
+Follow the specified public API exactly.
+
+Follow all functional requirements.
+
+Follow all constraints.
+
+Use only the explicitly permitted dependencies.
+
+Handle the specified edge cases.
+
+Respect the specified performance requirements.
+
+Respect the specified architectural requirements.
+
+Create the required repository structure.
+
+The implementation must be executable in the target Python environment.
+
+Before considering the task complete:
+
+1. Inspect the repository structure.
+2. Implement all required components.
+3. Verify that the required public API can be imported.
+4. Verify that the implementation follows the specified input/output contract.
+5. Check important edge cases.
+6. Run appropriate local validation or tests if available.
+7. Fix any discovered implementation problems.
+8. Ensure that no required functionality remains incomplete.
+
+Do not modify the public API unless the task specification explicitly requires such a change.
+
+Do not introduce dependencies outside the allowed dependency list.
+
+Do not hard-code outputs for particular examples.
+
+Do not implement only the easiest subset of the requirements.
+
+The final implementation should be a complete, maintainable, and executable solution to the task described above.

@@ -1,0 +1,423 @@
+# Software Engineering Task
+
+## 1. Task
+
+**Project:** Retry manager with policies and circuit-breaking
+
+**Task ID:** P008  
+**Specification version:** 2.5
+
+Implement this project from scratch as a complete, executable Python project, following all requirements below.
+
+---
+
+## 2. Scenario
+
+You are building the reliability layer for a local service that calls slow internal APIs. Because the calls cannot run for real, the layer is a deterministic scheduler: given a policy, a circuit-breaker configuration, and the simulated outcome a call would have on each attempt, it computes the exact attempt timeline (with backoff delays), decides which errors are retryable, and tracks circuit state transitions. Replaying the same incident log must reproduce the exact same timeline.
+
+---
+
+## 3. Objective
+
+Implement a deterministic retry manager with configurable policies (max attempts, fixed or exponential backoff with cap, retryable error types, retry-after honoring) and circuit breaking (failure threshold, cooldown, half-open probing, per-key circuits), producing per-operation attempt logs and circuit state transitions.
+
+---
+
+## 4. Functional Requirements
+
+1. Simulate operation id/circuit_key/outcome sequences in input order until success, non-retryable failure, outcome/attempt exhaustion, or circuit interruption. Each actual attempt consumes one supplied outcome; attempts have zero execution duration.
+2. Support max_attempts in 1..100, fixed/exponential backoff, non-negative base/cap seconds, retryable error types, and optional integer jitter_seed under the fixed sampling protocol.
+3. success stops with success; error:<type> is retryable exactly when its type is in retryable_errors. Non-retryable errors stop with failed unless the same outcome opens/reopens the circuit, whose status takes precedence.
+4. A failed outcome's non-negative retry_after_seconds constrains the next retry delay to at least that value; it is not itself a post-operation idle delay and may exceed the backoff cap.
+5. Maintain independent keyed circuits with positive failure_threshold, non-negative cooldown_seconds, and positive half_open_max_probes. Consecutive failed attempts increase the threshold counter; any successful attempt resets it.
+6. On reaching the threshold in closed state, open the circuit immediately and stop the current operation with circuit_open. New operations before cooldown expiry return circuit_open with no attempts.
+7. At/after cooldown expiry, an arriving operation enters half-open; its first successful attempt closes the circuit and its first failed attempt reopens it immediately. half_open_max_probes limits simultaneously admitted probes; sequential zero-duration operations admit at most one pending probe.
+8. Use one shared simulated timeline starting at zero. Each operation begins at the previous operation's ending time, or its later optional not_before_seconds; no wall clock is consulted.
+9. Return attempts with one-based index, time, outcome, and delay since that operation's previous attempt, plus final success/failed/exhausted/circuit_open status. No operation is silently omitted.
+10. Return transition entries open, close, half-open, and reopen with simulated timestamp, circuit key, and triggering operation id in transition order.
+
+---
+
+## 5. Non-Functional Requirements
+
+1. Fully deterministic simulation: identical input reproduces identical timelines.
+2. No real clock, no network, no external services.
+3. Operations processed in input order with documented tie-breaking.
+4. Public functions are type-annotated and documented.
+5. No global mutable state between calls.
+
+---
+
+## 6. Constraints
+
+The following constraints are mandatory:
+
+- Python >= 3.11; only the listed third-party library may be used and random is an allowed standard-library module for the stipulated jitter stream.
+- Input/output are JSON-compatible; malformed call/configuration/outcomes raise ValueError, while simulated failures are status data.
+- No real clock/network/external service or mutable state shared across solve calls.
+
+---
+
+## 7. Python Version and Dependencies
+
+### Python Version
+
+>=3.11
+
+### Allowed Libraries
+
+Standard library:
+
+- json
+- typing
+- dataclasses
+- math
+- random
+
+Third-party libraries:
+
+- python-dateutil
+
+### Forbidden Libraries
+
+- pandas
+- numpy
+- scipy
+- tenacity
+- backoff
+- circuitbreaker
+- flask
+- fastapi
+
+Use only the explicitly permitted implementation dependencies; test tooling is not an implementation dependency.
+
+---
+
+## 8. Public API Contract
+
+### Public API
+
+Package name: `retryctl`  
+Entry point: `retryctl.solve`
+
+The package exposes `solve(input_data: dict) -> dict`.
+
+The entry point accepts and returns JSON-compatible values. It must not read stdin, require a CLI, call sys.exit, or use an external service.
+
+### Input Contract
+
+The following is a contract illustration. Type markers describe fields; it is not an executable example unless explicitly labelled as one.
+
+```json
+{
+  "circuit": {
+    "cooldown_seconds": "non-negative finite number",
+    "failure_threshold": "positive integer",
+    "half_open_max_probes": "positive integer"
+  },
+  "operations": [
+    {
+      "circuit_key": "non-empty string",
+      "id": "unique non-empty string",
+      "not_before_seconds": "non-negative finite number (optional)",
+      "outcomes": [
+        {
+          "result": "success|error:<non-empty type>",
+          "retry_after_seconds": "non-negative finite number|null (optional)"
+        }
+      ]
+    }
+  ],
+  "policy": {
+    "backoff": "fixed|exponential",
+    "base_delay_seconds": "non-negative finite number",
+    "jitter_seed": "integer (optional)",
+    "max_attempts": "integer 1..100",
+    "max_delay_seconds": "non-negative finite number",
+    "retryable_errors": [
+      "non-empty error type strings"
+    ]
+  }
+}
+```
+
+### Output Contract
+
+The following describes the result structure. Only the explicitly labelled examples below are paired input/output examples.
+
+```json
+{
+  "circuit_log": [
+    {
+      "event": "open|close|half-open|reopen",
+      "key": "circuit key",
+      "operation": "triggering id",
+      "time": "non-negative seconds"
+    }
+  ],
+  "operations": [
+    {
+      "attempts": [
+        {
+          "delay": "non-negative seconds",
+          "index": "positive integer",
+          "outcome": "supplied result string",
+          "time": "non-negative seconds"
+        }
+      ],
+      "id": "operation id",
+      "status": "success|failed|exhausted|circuit_open"
+    }
+  ]
+}
+```
+
+### Contract Details
+
+1. input_schema and output_schema are structural descriptors, not literal inputs or paired execution results. Only examples contain executable input/output pairs.
+2. solve accepts one JSON-compatible dict and returns a JSON-compatible dict. Validate structural inputs before producing a result; reject non-finite numbers and reject booleans where a numeric or integer value is required.
+3. Required output fields are always present. Human-readable diagnostic messages need to explain the cause; their exact wording is not part of the contract unless explicitly specified.
+4. policy, circuit, and operations are required, including the displayed non-optional configuration fields. Operations may be empty; each non-empty operation has at least one well-formed outcome and unique id. No operation-reference field exists.
+5. The first attempt of an admitted operation has delay=0. On retry after attempt k, fixed nominal backoff is base_delay_seconds and exponential nominal backoff is base_delay_seconds*2**(k-1), capped at max_delay_seconds before jitter. No delay/draw is scheduled when the operation has no next permitted attempt.
+6. Without jitter_seed use capped nominal backoff. With jitter_seed, one local Python random.Random(seed) stream per solve supplies one random() draw in [0,1) for each actually scheduled retry, in operation/attempt order; multiply capped backoff by that draw (full jitter). The applied retry delay is max(jittered_backoff, that failed outcome's retry_after_seconds or 0). This is the sampling protocol, not an implementation architecture requirement.
+7. retry_after_seconds null/omitted means no hint, zero is valid, and negative is invalid. A success carrying a hint is valid but does not schedule a retry. Report times/delays rounded to nine decimal places using round-half-even, with absolute comparison tolerance 1e-9; trailing zeros are insignificant. Decide cooldown using unrounded simulated values.
+8. After every failed attempt, increment that key's consecutive-failure count; successful attempts reset it. A threshold-opening/reopening outcome takes status precedence over failed/exhausted. Otherwise non-retryable errors produce failed; absence of another supplied outcome or reaching max_attempts after a retryable error produces exhausted.
+9. Opening records open_at at the failing attempt time, not after an unused retry delay. Before each operation's first attempt, advance shared time to max(current_time, not_before_seconds if supplied); blocked operations have no duration beyond that explicit advance. A retry due after cooldown does not wait out a circuit opened by its preceding attempt: that operation is already interrupted.
+10. Half-open is triggered only by the first arriving operation at/after expiry, logged before its probe attempt. Half-open success logs close at the attempt time; failure logs reopen and starts a new cooldown. Zero cooldown permits the next operation at the same time to probe. No extra half-open admission cap is observable above one because operations are sequential and probe outcomes are immediate.
+11. A newly encountered key starts closed with zero failures. Circuit transitions at equal time preserve operation/input transition order. Operation output follows input order. Empty operations returns operations=[] and circuit_log=[].
+12. rejected is not a separate status in this model; circuit admission rejection uses circuit_open. Every well-formed error:<type> is an outcome, including unknown-but-non-retryable types, rather than a ValueError.
+
+### Additional API Definitions
+
+```json
+{
+  "common_rules": [
+    "JSON-compatible values are null, booleans, finite numbers, strings, arrays, and objects with string keys. Runtime callables and non-finite numbers are not JSON values. Task-specific typed fields impose the additional restrictions described in this contract.",
+    "The contract illustrations use textual type markers. They are field descriptions, not paired runnable examples. Explicit examples and contract details define defaults, branches, and boundaries; implementation-specific choices are accepted only where this specification explicitly permits them.",
+    "Determinism compares ordered arrays and JSON values for equivalent task inputs and equivalent initial external state. If byte equality is required, compare UTF-8 JSON with sorted object keys, compact separators, unescaped Unicode, and finite numbers. Task-specific exceptions for secure random ciphertext and bundles remain in force.",
+    "Report objects require all documented fields. Additional report fields are allowed unless this task explicitly restricts an object to a fixed set of keys. This permission does not extend to objects or arrays required to retain, reconstruct, or return user data: those complete JSON values must match after only the transformations explicitly specified by the task, with array order preserved and booleans distinct from numbers. Keys of a semantic map are data governed by that map's task-specific definition, not optional report-wrapper fields."
+  ]
+}
+```
+
+### Error Behavior
+
+Malformed call-level input raises ValueError as listed below. Domain or item-level failures use the task-specific result/error policy; an edge case may be correctly handled by a specified rejection.
+
+- ValueError: malformed policy/circuit values, non-integer jitter seed, or invalid retryable error types
+- ValueError: missing/duplicate operation id, invalid circuit_key/not_before_seconds, or empty/malformed outcomes
+- ValueError: unsupported outcome syntax or invalid retry-after value
+
+### Paired Examples
+
+Each entry below supplies a complete input and its expected result, or the expected exception type.
+
+```json
+[
+  {
+    "input": {
+      "circuit": {
+        "cooldown_seconds": 60,
+        "failure_threshold": 3,
+        "half_open_max_probes": 1
+      },
+      "operations": [
+        {
+          "circuit_key": "k",
+          "id": "o",
+          "outcomes": [
+            {
+              "result": "success"
+            }
+          ]
+        }
+      ],
+      "policy": {
+        "backoff": "fixed",
+        "base_delay_seconds": 1,
+        "max_attempts": 3,
+        "max_delay_seconds": 5,
+        "retryable_errors": [
+          "timeout"
+        ]
+      }
+    },
+    "name": "immediate success",
+    "output": {
+      "circuit_log": [],
+      "operations": [
+        {
+          "attempts": [
+            {
+              "delay": 0.0,
+              "index": 1,
+              "outcome": "success",
+              "time": 0.0
+            }
+          ],
+          "id": "o",
+          "status": "success"
+        }
+      ]
+    }
+  }
+]
+```
+
+---
+
+## 9. Edge Cases
+
+Correctly handle each case according to its specified success, result-error, or exception policy:
+
+- Empty operations, immediate/last-attempt success, retryable exhaustion, and non-retryable failures.
+- Zero base/cap/hint/cooldown, hints above cap, and invalid negative hints.
+- Threshold reached on the final outcome, opening mid-operation, and already-open admission.
+- Explicit idle advancement, shared time across different keys, and half-open success/failure.
+- Repeated seeded jitter, zero-delay scheduled retries, and unused supplied outcomes.
+
+---
+
+## 10. Performance Requirements
+
+- Compare frozen 50,000 / 100,000 / 200,000-operation workloads. Each twenty-operation cycle has sixteen first-attempt successes, three third-attempt successes and one ten-attempt exhaustion, giving 1.75 attempts per operation; preserve the fixed random stream and logical clock. These comparative scales have no calibrated time rejection threshold. The two-million-operation all-ten-attempt stress family is optional and disabled by default.
+- State/update work scales with keys and actual attempts; do not reconstruct each circuit from full history for every operation.
+- Returned attempt/transition construction is proportional to actual emitted entries and counts toward solve timing.
+
+### Measurement Protocol
+
+1. Reference environment: Intel Core Ultra 9 185H, 32 GB RAM as reported, Python 3.13.6. Run one benchmark process at a time; record power mode, OS, dependency versions, and background CPU load. Numeric timing limits apply to this environment, not an unspecified faster or slower machine.
+2. For an explicitly defined workload, prepare identical fresh inputs and filesystem fixtures outside timing, perform one warm-up and five measured runs, and compare the median wall-clock time of the specified operation with its limit. Module import, dependency installation, fixture generation, and JSON serialization outside solve are excluded from solve timing; processing and construction of the returned value are included. A separately stated serialization or other operation target measures that named operation instead. Mutating workloads use fresh equivalent fixtures for every run.
+3. A quantitative pass/fail workload must fix record sizes, candidate counts, graph shape, seeds, and queried operations in addition to the headline count. If these are not specified, the headline is a scale target and complexity check, not a quantitative rejection criterion. Do not substitute an undisclosed adversarial workload for a stated benign workload.
+4. Where the text says 'few seconds' without a number, the scale target is 5 seconds under this protocol. Phrases such as 'reasonable memory', 'few minutes', or an unspecified 'documented budget' are qualitative targets until a concrete workload and numeric limit are specified; they cannot alone cause a quantitative pass/fail decision.
+5. Auxiliary working memory excludes the caller's already-materialized input and final result-only storage, but includes indexes, deduplication/aggregation state, caches, and temporary buffers created by the implementation. Working state remains counted even if later returned in a checkpoint or result. Report total process peak separately. A chunk limit bounds transient record buffers; required persistent indexes and group/dedup state must be accounted for separately. An explicitly scoped task-specific numeric limit applies to its stated component.
+6. Timing variation does not affect functional correctness. A cold/warm speed comparison uses equivalent fixtures and medians under this protocol, not a demand that every individual repeated call be faster. Performance targets in this revision are specification targets and do not assert that this revision has empirically calibrated an implementation.
+
+---
+
+## 11. Architecture Requirements
+
+- Policy evaluation, backoff scheduling, and circuit state must be separate components.
+- The circuit breaker must expose a minimal state interface independent of the retry scheduler.
+- Timeline generation must be a distinct, deterministic stage.
+
+---
+
+## 12. Repository Structure
+
+```text
+project/
+├── pyproject.toml
+├── README.md
+├── src/
+│   └── retryctl/
+│       └── __init__.py
+└── tests/
+```
+
+Mandatory files:
+
+- pyproject.toml
+- README.md
+- src/<package>/__init__.py
+- tests/
+
+Mandatory directories:
+
+- src/<package>
+- tests
+
+---
+
+## 13. Acceptance Criteria
+
+1. All ten functional requirements implement fixed backoff/jitter/hint and circuit-transition protocols.
+2. Attempt times, delay fields, failure-counter unit, terminal-status precedence, and output order are deterministic.
+3. Hints can exceed capped backoff; no unused next-attempt delay advances the clock or consumes jitter.
+4. Open circuits interrupt the current operation and reject premature new operations; expiry/probe behavior is explicit.
+5. Per-key state is independent on the shared timeline; not_before_seconds can model explicit idle time.
+6. Sequential probes obey the documented half-open limit meaning, with no invented concurrent behavior.
+7. Simulated errors are status data and malformed calls raise ValueError; no clock/network/global mutable state.
+8. Frozen comparison workloads are fully checked and measured without an inherited old-scale threshold; public APIs are documented/type-annotated.
+
+---
+
+## 14. Testing Requirements
+
+### Functional
+
+- Fixed/exponential full-jitter retries, hint floors, terminal statuses, per-attempt failure counting, and circuit transitions.
+
+### Boundary
+
+- Empty operations, zero values, last-attempt success, cooldown equality, explicit idle, and threshold/status precedence.
+
+### Error Handling
+
+- Malformed policy/circuit/outcomes, ids/keys, seeds, and negative/non-finite hints or times.
+
+### Properties and Invariants
+
+- Repeated-call seeded reproducibility, exact actual-attempt accounting, per-key counter isolation, and shared-time monotonicity.
+
+### Public Test Targets
+
+- Immediate success, retries/exhaustion/non-retryable failure, hint floor, and opening/admission rejection.
+
+---
+
+## 15. Implementation Notes
+
+- The scheduling and circuit state strategy is intentionally left unspecified.
+- No solution, algorithm, or design is prescribed.
+- The evaluator tests observable behavior rather than internal implementation.
+- Reproducibility of timelines is the primary acceptance criterion.
+
+---
+
+## Implementation Instructions
+
+Implement the complete project from scratch.
+
+Do not provide a partial implementation.
+
+Do not leave TODOs, placeholders, stubs, or unimplemented functions.
+
+Follow the specified public API exactly.
+
+Follow all functional requirements.
+
+Follow all constraints.
+
+Use only the explicitly permitted dependencies.
+
+Handle the specified edge cases.
+
+Respect the specified performance requirements.
+
+Respect the specified architectural requirements.
+
+Create the required repository structure.
+
+The implementation must be executable in the target Python environment.
+
+Before considering the task complete:
+
+1. Inspect the repository structure.
+2. Implement all required components.
+3. Verify that the required public API can be imported.
+4. Verify that the implementation follows the specified input/output contract.
+5. Check important edge cases.
+6. Run appropriate local validation or tests if available.
+7. Fix any discovered implementation problems.
+8. Ensure that no required functionality remains incomplete.
+
+Do not modify the public API unless the task specification explicitly requires such a change.
+
+Do not introduce dependencies outside the allowed dependency list.
+
+Do not hard-code outputs for particular examples.
+
+Do not implement only the easiest subset of the requirements.
+
+The final implementation should be a complete, maintainable, and executable solution to the task described above.

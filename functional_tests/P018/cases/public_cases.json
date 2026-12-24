@@ -1,0 +1,683 @@
+[
+  {
+    "name": "int_boundary_generation",
+    "input": {
+      "fields": [
+        {
+          "name": "age",
+          "type": "int",
+          "min": 0,
+          "max": 10,
+          "required": true,
+          "nullable": false
+        }
+      ],
+      "options": {
+        "combination_mode": false,
+        "max_rows": 100,
+        "seed": 0
+      }
+    },
+    "expected": {},
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_generation",
+        "id": "check_generation[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_generation",
+        "id": "check_generation[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_generation",
+        "id": "check_generation[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_generation",
+        "id": "check_generation[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_generation",
+        "id": "check_generation[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_generation",
+        "id": "check_generation[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_generation",
+        "id": "check_generation[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_generation",
+        "id": "check_generation[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ]
+  },
+  {
+    "name": "enum_and_boolean_values",
+    "input": {
+      "fields": [
+        {
+          "name": "role",
+          "type": "enum",
+          "enum": [
+            "admin",
+            "user"
+          ],
+          "required": true,
+          "nullable": false
+        },
+        {
+          "name": "active",
+          "type": "boolean",
+          "required": false,
+          "nullable": true
+        }
+      ],
+      "options": {
+        "combination_mode": false,
+        "max_rows": 500,
+        "seed": 0
+      }
+    },
+    "expected": {},
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_generation",
+        "id": "check_generation[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_generation",
+        "id": "check_generation[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_generation",
+        "id": "check_generation[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_generation",
+        "id": "check_generation[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_generation",
+        "id": "check_generation[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_generation",
+        "id": "check_generation[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_generation",
+        "id": "check_generation[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_generation",
+        "id": "check_generation[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ]
+  },
+  {
+    "name": "combination_mode_full_product",
+    "input": {
+      "fields": [
+        {
+          "name": "x",
+          "type": "int",
+          "min": 1,
+          "max": 2,
+          "required": true,
+          "nullable": false
+        },
+        {
+          "name": "y",
+          "type": "string",
+          "min_length": 1,
+          "max_length": 2,
+          "required": true,
+          "nullable": false
+        }
+      ],
+      "options": {
+        "combination_mode": true,
+        "max_rows": 1000,
+        "seed": 0
+      }
+    },
+    "expected": {},
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_generation",
+        "id": "check_generation[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_generation",
+        "id": "check_generation[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_generation",
+        "id": "check_generation[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_generation",
+        "id": "check_generation[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_generation",
+        "id": "check_generation[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_generation",
+        "id": "check_generation[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_generation",
+        "id": "check_generation[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_generation",
+        "id": "check_generation[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_generation",
+        "id": "check_generation[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ]
+  },
+  {
+    "name": "max_rows_cap",
+    "input": {
+      "fields": [
+        {
+          "name": "a",
+          "type": "int",
+          "min": 0,
+          "max": 1000,
+          "required": true,
+          "nullable": false
+        },
+        {
+          "name": "b",
+          "type": "string",
+          "min_length": 1,
+          "max_length": 50,
+          "required": true,
+          "nullable": false
+        }
+      ],
+      "options": {
+        "combination_mode": true,
+        "max_rows": 1,
+        "seed": 0
+      }
+    },
+    "expected": {},
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_generation",
+        "id": "check_generation[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_generation",
+        "id": "check_generation[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_generation",
+        "id": "check_generation[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_generation",
+        "id": "check_generation[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_generation",
+        "id": "check_generation[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_generation",
+        "id": "check_generation[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_generation",
+        "id": "check_generation[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_generation",
+        "id": "check_generation[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_generation",
+        "id": "check_generation[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ]
+  },
+  {
+    "name": "min_equals_max_field",
+    "input": {
+      "fields": [
+        {
+          "name": "fixed",
+          "type": "int",
+          "min": 5,
+          "max": 5,
+          "required": true,
+          "nullable": false
+        }
+      ],
+      "options": {
+        "combination_mode": false,
+        "max_rows": 100,
+        "seed": 0
+      }
+    },
+    "expected": {},
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_generation",
+        "id": "check_generation[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_generation",
+        "id": "check_generation[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_generation",
+        "id": "check_generation[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_generation",
+        "id": "check_generation[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_generation",
+        "id": "check_generation[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_generation",
+        "id": "check_generation[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_generation",
+        "id": "check_generation[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_generation",
+        "id": "check_generation[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ]
+  },
+  {
+    "name": "err_unknown_type",
+    "input": {
+      "fields": [
+        {
+          "name": "birth",
+          "type": "date",
+          "required": true,
+          "nullable": false
+        }
+      ],
+      "options": {}
+    },
+    "expect_error": true,
+    "note": "Reject invalid input with ValueError.",
+    "requirements": [
+      "FR-01",
+      "FR-10"
+    ]
+  },
+  {
+    "name": "err_min_greater_than_max",
+    "input": {
+      "fields": [
+        {
+          "name": "age",
+          "type": "int",
+          "min": 10,
+          "max": 1,
+          "required": true,
+          "nullable": false
+        }
+      ],
+      "options": {}
+    },
+    "expect_error": true,
+    "note": "Reject invalid input with ValueError.",
+    "requirements": [
+      "FR-01",
+      "FR-10"
+    ]
+  },
+  {
+    "name": "err_empty_enum",
+    "input": {
+      "fields": [
+        {
+          "name": "role",
+          "type": "enum",
+          "enum": [],
+          "required": true,
+          "nullable": false
+        }
+      ],
+      "options": {}
+    },
+    "expect_error": true,
+    "note": "Reject invalid input with ValueError.",
+    "requirements": [
+      "FR-01",
+      "FR-10"
+    ]
+  },
+  {
+    "name": "err_duplicate_field_name",
+    "input": {
+      "fields": [
+        {
+          "name": "age",
+          "type": "int",
+          "min": 0,
+          "max": 10,
+          "required": true,
+          "nullable": false
+        },
+        {
+          "name": "age",
+          "type": "int",
+          "min": 0,
+          "max": 10,
+          "required": true,
+          "nullable": false
+        }
+      ],
+      "options": {}
+    },
+    "expect_error": true,
+    "note": "Reject invalid input with ValueError.",
+    "requirements": [
+      "FR-01",
+      "FR-10"
+    ]
+  },
+  {
+    "name": "err_invalid_max_rows",
+    "input": {
+      "fields": [
+        {
+          "name": "x",
+          "type": "int",
+          "min": 0,
+          "max": 5,
+          "required": true,
+          "nullable": false
+        }
+      ],
+      "options": {
+        "max_rows": 0
+      }
+    },
+    "expect_error": true,
+    "note": "Reject invalid input with ValueError.",
+    "requirements": [
+      "FR-01",
+      "FR-10"
+    ]
+  }
+]

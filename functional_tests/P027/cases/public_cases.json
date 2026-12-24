@@ -1,0 +1,597 @@
+[
+  {
+    "name": "put_get_delete_basics",
+    "input": {
+      "data_dir": "store",
+      "options": {
+        "compression": false
+      },
+      "operations": [
+        {
+          "op": "put",
+          "key": "a",
+          "value": 1
+        },
+        {
+          "op": "get",
+          "key": "a"
+        },
+        {
+          "op": "put",
+          "key": "a",
+          "value": 2
+        },
+        {
+          "op": "get",
+          "key": "a"
+        },
+        {
+          "op": "delete",
+          "key": "a"
+        },
+        {
+          "op": "get",
+          "key": "a"
+        }
+      ]
+    },
+    "expected": {
+      "results": [
+        {
+          "op": "put",
+          "key": "a"
+        },
+        {
+          "op": "get",
+          "key": "a",
+          "found": true,
+          "deleted": false,
+          "value": 1
+        },
+        {
+          "op": "put",
+          "key": "a"
+        },
+        {
+          "op": "get",
+          "key": "a",
+          "found": true,
+          "deleted": false,
+          "value": 2
+        },
+        {
+          "op": "delete",
+          "key": "a"
+        },
+        {
+          "op": "get",
+          "key": "a",
+          "found": false,
+          "deleted": true
+        }
+      ],
+      "summary": {
+        "operations": 6,
+        "live_keys": 0
+      }
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_store",
+        "id": "check_store[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_store",
+        "id": "check_store[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_store",
+        "id": "check_store[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_store",
+        "id": "check_store[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      }
+    ]
+  },
+  {
+    "name": "compaction_preserves_live_entries",
+    "input": {
+      "data_dir": "store",
+      "options": {
+        "compression": false
+      },
+      "operations": [
+        {
+          "op": "put",
+          "key": "a",
+          "value": 1
+        },
+        {
+          "op": "put",
+          "key": "b",
+          "value": 2
+        },
+        {
+          "op": "delete",
+          "key": "a"
+        },
+        {
+          "op": "stats"
+        },
+        {
+          "op": "compact"
+        },
+        {
+          "op": "stats"
+        },
+        {
+          "op": "export"
+        }
+      ]
+    },
+    "expected": {
+      "results": [
+        {
+          "op": "put",
+          "key": "a"
+        },
+        {
+          "op": "put",
+          "key": "b"
+        },
+        {
+          "op": "delete",
+          "key": "a"
+        },
+        {
+          "op": "stats",
+          "stats": {
+            "total_records": 3,
+            "live_keys": 1,
+            "tombstones": 1
+          }
+        },
+        {
+          "op": "compact"
+        },
+        {
+          "op": "stats",
+          "stats": {
+            "total_records": 1,
+            "live_keys": 1,
+            "tombstones": 0
+          }
+        },
+        {
+          "op": "export",
+          "snapshot": {
+            "entries": [
+              {
+                "key": "b",
+                "value": 2
+              }
+            ]
+          }
+        }
+      ],
+      "summary": {
+        "operations": 7,
+        "live_keys": 1
+      }
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_store",
+        "id": "check_store[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_store",
+        "id": "check_store[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_store",
+        "id": "check_store[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_store",
+        "id": "check_store[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      }
+    ]
+  },
+  {
+    "name": "export_sorted_by_key",
+    "input": {
+      "data_dir": "store",
+      "options": {
+        "compression": false
+      },
+      "operations": [
+        {
+          "op": "put",
+          "key": "c",
+          "value": 3
+        },
+        {
+          "op": "put",
+          "key": "a",
+          "value": 1
+        },
+        {
+          "op": "put",
+          "key": "b",
+          "value": {
+            "nested": [
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "op": "export"
+        }
+      ]
+    },
+    "expected": {
+      "results": [
+        {
+          "op": "put",
+          "key": "c"
+        },
+        {
+          "op": "put",
+          "key": "a"
+        },
+        {
+          "op": "put",
+          "key": "b"
+        },
+        {
+          "op": "export",
+          "snapshot": {
+            "entries": [
+              {
+                "key": "a",
+                "value": 1
+              },
+              {
+                "key": "b",
+                "value": {
+                  "nested": [
+                    1,
+                    2
+                  ]
+                }
+              },
+              {
+                "key": "c",
+                "value": 3
+              }
+            ]
+          }
+        }
+      ],
+      "summary": {
+        "operations": 4,
+        "live_keys": 3
+      }
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_store",
+        "id": "check_store[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_store",
+        "id": "check_store[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      }
+    ]
+  },
+  {
+    "name": "batch_put_atomic",
+    "input": {
+      "data_dir": "store",
+      "options": {
+        "compression": false
+      },
+      "operations": [
+        {
+          "op": "batch_put",
+          "pairs": [
+            {
+              "key": "x",
+              "value": 1
+            },
+            {
+              "key": "y",
+              "value": 2
+            }
+          ]
+        },
+        {
+          "op": "get",
+          "key": "x"
+        },
+        {
+          "op": "get",
+          "key": "y"
+        }
+      ]
+    },
+    "expected": {
+      "results": [
+        {
+          "op": "batch_put"
+        },
+        {
+          "op": "get",
+          "key": "x",
+          "found": true,
+          "value": 1
+        },
+        {
+          "op": "get",
+          "key": "y",
+          "found": true,
+          "value": 2
+        }
+      ],
+      "summary": {
+        "operations": 3,
+        "live_keys": 2
+      }
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_store",
+        "id": "check_store[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_store",
+        "id": "check_store[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_store",
+        "id": "check_store[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ]
+  },
+  {
+    "name": "stats_accuracy",
+    "input": {
+      "data_dir": "store",
+      "options": {
+        "compression": false
+      },
+      "operations": [
+        {
+          "op": "put",
+          "key": "a",
+          "value": 1
+        },
+        {
+          "op": "delete",
+          "key": "a"
+        },
+        {
+          "op": "put",
+          "key": "b",
+          "value": 2
+        },
+        {
+          "op": "stats"
+        }
+      ]
+    },
+    "expected": {
+      "results": [
+        {
+          "op": "put",
+          "key": "a"
+        },
+        {
+          "op": "delete",
+          "key": "a"
+        },
+        {
+          "op": "put",
+          "key": "b"
+        },
+        {
+          "op": "stats",
+          "stats": {
+            "total_records": 3,
+            "live_keys": 1,
+            "tombstones": 1
+          }
+        }
+      ],
+      "summary": {
+        "operations": 4,
+        "live_keys": 1
+      }
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_store",
+        "id": "check_store[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_store",
+        "id": "check_store[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      }
+    ]
+  },
+  {
+    "name": "err_batch_duplicate_keys",
+    "input": {
+      "data_dir": "store",
+      "options": {
+        "compression": false
+      },
+      "operations": [
+        {
+          "op": "batch_put",
+          "pairs": [
+            {
+              "key": "dup",
+              "value": 1
+            },
+            {
+              "key": "dup",
+              "value": 2
+            }
+          ]
+        }
+      ]
+    },
+    "expect_error": true,
+    "note": "Reject invalid input with ValueError.",
+    "requirements": [
+      "FR-10"
+    ]
+  },
+  {
+    "name": "err_operation_on_closed_store",
+    "input": {
+      "data_dir": "store",
+      "options": {
+        "compression": false
+      },
+      "operations": [
+        {
+          "op": "put",
+          "key": "a",
+          "value": 1
+        },
+        {
+          "op": "close"
+        },
+        {
+          "op": "get",
+          "key": "a"
+        }
+      ]
+    },
+    "expect_error": true,
+    "note": "Reject invalid input with ValueError.",
+    "requirements": [
+      "FR-01"
+    ]
+  },
+  {
+    "name": "err_missing_data_dir",
+    "input": {
+      "options": {
+        "compression": false
+      },
+      "operations": [
+        {
+          "op": "put",
+          "key": "a",
+          "value": 1
+        }
+      ]
+    },
+    "expect_error": true,
+    "note": "Reject invalid input with ValueError.",
+    "requirements": [
+      "FR-01"
+    ]
+  }
+]

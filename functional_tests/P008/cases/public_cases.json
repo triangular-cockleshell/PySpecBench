@@ -1,0 +1,602 @@
+[
+  {
+    "name": "fixed_backoff_success_on_retry",
+    "input": {
+      "policy": {
+        "max_attempts": 3,
+        "backoff": "fixed",
+        "base_delay_seconds": 1.0,
+        "max_delay_seconds": 10.0,
+        "retryable_errors": [
+          "timeout"
+        ]
+      },
+      "circuit": {
+        "failure_threshold": 10,
+        "cooldown_seconds": 60.0,
+        "half_open_max_probes": 1
+      },
+      "operations": [
+        {
+          "id": "op1",
+          "circuit_key": "api-x",
+          "outcomes": [
+            {
+              "result": "error:timeout",
+              "retry_after_seconds": null
+            },
+            {
+              "result": "success",
+              "retry_after_seconds": null
+            }
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "operations": [
+        {
+          "id": "op1",
+          "status": "success",
+          "attempts": [
+            {
+              "index": 1,
+              "time": 0.0,
+              "outcome": "error:timeout",
+              "delay": 0.0
+            },
+            {
+              "index": 2,
+              "time": 1.0,
+              "outcome": "success",
+              "delay": 1.0
+            }
+          ]
+        }
+      ],
+      "circuit_log": []
+    },
+    "note": "FR-01/FR-02 fixed backoff. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "retries",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        },
+        "id": "retries[FR-01]"
+      },
+      {
+        "name": "retries",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        },
+        "id": "retries[FR-02]"
+      }
+    ],
+    "tolerances": {
+      "$.operations[0].attempts[0].time": {
+        "absolute": 1e-09
+      },
+      "$.operations[0].attempts[0].delay": {
+        "absolute": 1e-09
+      },
+      "$.operations[0].attempts[1].time": {
+        "absolute": 1e-09
+      },
+      "$.operations[0].attempts[1].delay": {
+        "absolute": 1e-09
+      }
+    }
+  },
+  {
+    "name": "exponential_backoff_with_cap",
+    "input": {
+      "policy": {
+        "max_attempts": 4,
+        "backoff": "exponential",
+        "base_delay_seconds": 1.0,
+        "max_delay_seconds": 3.0,
+        "retryable_errors": [
+          "timeout"
+        ]
+      },
+      "circuit": {
+        "failure_threshold": 10,
+        "cooldown_seconds": 60.0,
+        "half_open_max_probes": 1
+      },
+      "operations": [
+        {
+          "id": "op1",
+          "circuit_key": "k",
+          "outcomes": [
+            {
+              "result": "error:timeout"
+            },
+            {
+              "result": "error:timeout"
+            },
+            {
+              "result": "error:timeout"
+            },
+            {
+              "result": "error:timeout"
+            }
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "operations": [
+        {
+          "id": "op1",
+          "status": "exhausted",
+          "attempts": [
+            {
+              "index": 1,
+              "time": 0.0,
+              "outcome": "error:timeout",
+              "delay": 0.0
+            },
+            {
+              "index": 2,
+              "time": 1.0,
+              "outcome": "error:timeout",
+              "delay": 1.0
+            },
+            {
+              "index": 3,
+              "time": 3.0,
+              "outcome": "error:timeout",
+              "delay": 2.0
+            },
+            {
+              "index": 4,
+              "time": 6.0,
+              "outcome": "error:timeout",
+              "delay": 3.0
+            }
+          ]
+        }
+      ],
+      "circuit_log": []
+    },
+    "note": "FR-02 exponential backoff with cap. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "retries",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        },
+        "id": "retries[FR-02]"
+      }
+    ],
+    "tolerances": {
+      "$.operations[0].attempts[0].time": {
+        "absolute": 1e-09
+      },
+      "$.operations[0].attempts[0].delay": {
+        "absolute": 1e-09
+      },
+      "$.operations[0].attempts[1].time": {
+        "absolute": 1e-09
+      },
+      "$.operations[0].attempts[1].delay": {
+        "absolute": 1e-09
+      },
+      "$.operations[0].attempts[2].time": {
+        "absolute": 1e-09
+      },
+      "$.operations[0].attempts[2].delay": {
+        "absolute": 1e-09
+      },
+      "$.operations[0].attempts[3].time": {
+        "absolute": 1e-09
+      },
+      "$.operations[0].attempts[3].delay": {
+        "absolute": 1e-09
+      }
+    }
+  },
+  {
+    "name": "non_retryable_error_stops",
+    "input": {
+      "policy": {
+        "max_attempts": 5,
+        "backoff": "fixed",
+        "base_delay_seconds": 1.0,
+        "max_delay_seconds": 10.0,
+        "retryable_errors": [
+          "timeout",
+          "http_500"
+        ]
+      },
+      "circuit": {
+        "failure_threshold": 10,
+        "cooldown_seconds": 60.0,
+        "half_open_max_probes": 1
+      },
+      "operations": [
+        {
+          "id": "op1",
+          "circuit_key": "k",
+          "outcomes": [
+            {
+              "result": "error:http_403"
+            },
+            {
+              "result": "success"
+            }
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "operations": [
+        {
+          "id": "op1",
+          "status": "failed",
+          "attempts": [
+            {
+              "index": 1,
+              "time": 0.0,
+              "outcome": "error:http_403",
+              "delay": 0.0
+            }
+          ]
+        }
+      ],
+      "circuit_log": []
+    },
+    "note": "FR-03. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "retries",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        },
+        "id": "retries[FR-03]"
+      }
+    ],
+    "tolerances": {
+      "$.operations[0].attempts[0].time": {
+        "absolute": 1e-09
+      },
+      "$.operations[0].attempts[0].delay": {
+        "absolute": 1e-09
+      }
+    }
+  },
+  {
+    "name": "retry_after_overrides_backoff",
+    "input": {
+      "policy": {
+        "max_attempts": 3,
+        "backoff": "fixed",
+        "base_delay_seconds": 1.0,
+        "max_delay_seconds": 2.0,
+        "retryable_errors": [
+          "timeout"
+        ]
+      },
+      "circuit": {
+        "failure_threshold": 10,
+        "cooldown_seconds": 60.0,
+        "half_open_max_probes": 1
+      },
+      "operations": [
+        {
+          "id": "op1",
+          "circuit_key": "k",
+          "outcomes": [
+            {
+              "result": "error:timeout",
+              "retry_after_seconds": 5.0
+            },
+            {
+              "result": "success"
+            }
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "operations": [
+        {
+          "id": "op1",
+          "status": "success",
+          "attempts": [
+            {
+              "index": 1,
+              "time": 0.0,
+              "outcome": "error:timeout",
+              "delay": 0.0
+            },
+            {
+              "index": 2,
+              "time": 5.0,
+              "outcome": "success",
+              "delay": 5.0
+            }
+          ]
+        }
+      ],
+      "circuit_log": []
+    },
+    "note": "FR-04 retry-after override. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "retries",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        },
+        "id": "retries[FR-04]"
+      }
+    ],
+    "tolerances": {
+      "$.operations[0].attempts[0].time": {
+        "absolute": 1e-09
+      },
+      "$.operations[0].attempts[0].delay": {
+        "absolute": 1e-09
+      },
+      "$.operations[0].attempts[1].time": {
+        "absolute": 1e-09
+      },
+      "$.operations[0].attempts[1].delay": {
+        "absolute": 1e-09
+      }
+    }
+  },
+  {
+    "name": "circuit_opens_after_threshold",
+    "input": {
+      "policy": {
+        "max_attempts": 3,
+        "backoff": "fixed",
+        "base_delay_seconds": 1.0,
+        "max_delay_seconds": 10.0,
+        "retryable_errors": [
+          "timeout"
+        ]
+      },
+      "circuit": {
+        "failure_threshold": 3,
+        "cooldown_seconds": 60.0,
+        "half_open_max_probes": 1
+      },
+      "operations": [
+        {
+          "id": "op1",
+          "circuit_key": "api-x",
+          "outcomes": [
+            {
+              "result": "error:timeout"
+            },
+            {
+              "result": "error:timeout"
+            },
+            {
+              "result": "error:timeout"
+            }
+          ]
+        },
+        {
+          "id": "op2",
+          "circuit_key": "api-x",
+          "outcomes": [
+            {
+              "result": "success"
+            }
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "operations": [
+        {
+          "id": "op1",
+          "status": "circuit_open",
+          "attempts": [
+            {
+              "index": 1,
+              "time": 0.0,
+              "outcome": "error:timeout",
+              "delay": 0.0
+            },
+            {
+              "index": 2,
+              "time": 1.0,
+              "outcome": "error:timeout",
+              "delay": 1.0
+            },
+            {
+              "index": 3,
+              "time": 2.0,
+              "outcome": "error:timeout",
+              "delay": 1.0
+            }
+          ]
+        },
+        {
+          "id": "op2",
+          "status": "circuit_open",
+          "attempts": []
+        }
+      ],
+      "circuit_log": [
+        {
+          "time": 2.0,
+          "key": "api-x",
+          "event": "open",
+          "operation": "op1"
+        }
+      ]
+    },
+    "note": "FR-05/FR-06 circuit opening. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "retries",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        },
+        "id": "retries[FR-05]"
+      },
+      {
+        "name": "retries",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        },
+        "id": "retries[FR-06]"
+      }
+    ],
+    "tolerances": {
+      "$.operations[0].attempts[0].time": {
+        "absolute": 1e-09
+      },
+      "$.operations[0].attempts[0].delay": {
+        "absolute": 1e-09
+      },
+      "$.operations[0].attempts[1].time": {
+        "absolute": 1e-09
+      },
+      "$.operations[0].attempts[1].delay": {
+        "absolute": 1e-09
+      },
+      "$.operations[0].attempts[2].time": {
+        "absolute": 1e-09
+      },
+      "$.operations[0].attempts[2].delay": {
+        "absolute": 1e-09
+      },
+      "$.circuit_log[0].time": {
+        "absolute": 1e-09
+      }
+    }
+  },
+  {
+    "name": "err_invalid_max_attempts",
+    "input": {
+      "policy": {
+        "max_attempts": 0,
+        "backoff": "fixed",
+        "base_delay_seconds": 1.0,
+        "max_delay_seconds": 10.0,
+        "retryable_errors": [
+          "timeout"
+        ]
+      },
+      "circuit": {
+        "failure_threshold": 3,
+        "cooldown_seconds": 60.0,
+        "half_open_max_probes": 1
+      },
+      "operations": []
+    },
+    "expect_error": true,
+    "note": "public_api.errors. Exact contract values and the named independent semantic checker determine acceptance."
+  },
+  {
+    "name": "err_empty_outcome_sequence",
+    "input": {
+      "policy": {
+        "max_attempts": 3,
+        "backoff": "fixed",
+        "base_delay_seconds": 1.0,
+        "max_delay_seconds": 10.0,
+        "retryable_errors": [
+          "timeout"
+        ]
+      },
+      "circuit": {
+        "failure_threshold": 3,
+        "cooldown_seconds": 60.0,
+        "half_open_max_probes": 1
+      },
+      "operations": [
+        {
+          "id": "op1",
+          "circuit_key": "k",
+          "outcomes": []
+        }
+      ]
+    },
+    "expect_error": true,
+    "note": "public_api.errors. Exact contract values and the named independent semantic checker determine acceptance."
+  },
+  {
+    "name": "err_unknown_outcome_result",
+    "input": {
+      "policy": {
+        "max_attempts": 3,
+        "backoff": "fixed",
+        "base_delay_seconds": 1.0,
+        "max_delay_seconds": 10.0,
+        "retryable_errors": [
+          "timeout"
+        ]
+      },
+      "circuit": {
+        "failure_threshold": 3,
+        "cooldown_seconds": 60.0,
+        "half_open_max_probes": 1
+      },
+      "operations": [
+        {
+          "id": "op1",
+          "circuit_key": "k",
+          "outcomes": [
+            {
+              "result": "explode"
+            }
+          ]
+        }
+      ]
+    },
+    "expect_error": true,
+    "note": "public_api.errors. Exact contract values and the named independent semantic checker determine acceptance."
+  },
+  {
+    "name": "err_invalid_circuit_config",
+    "input": {
+      "policy": {
+        "max_attempts": 3,
+        "backoff": "fixed",
+        "base_delay_seconds": 1.0,
+        "max_delay_seconds": 10.0,
+        "retryable_errors": [
+          "timeout"
+        ]
+      },
+      "circuit": {
+        "failure_threshold": 3,
+        "cooldown_seconds": -1.0,
+        "half_open_max_probes": 1
+      },
+      "operations": []
+    },
+    "expect_error": true,
+    "note": "public_api.errors. Exact contract values and the named independent semantic checker determine acceptance."
+  }
+]

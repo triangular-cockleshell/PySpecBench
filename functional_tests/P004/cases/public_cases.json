@@ -1,0 +1,493 @@
+[
+  {
+    "name": "err_missing_manifest_field",
+    "input": {
+      "plugins": [
+        {
+          "name": "broken",
+          "entry_point": "broken:Plugin",
+          "hooks": [
+            "activate"
+          ],
+          "provides": [],
+          "requires": []
+        }
+      ],
+      "failures": {},
+      "events": []
+    },
+    "expect_error": true,
+    "note": "public_api.errors. Exact contract values and the named independent semantic checker determine acceptance."
+  },
+  {
+    "name": "single_plugin_activation",
+    "input": {
+      "plugins": [
+        {
+          "name": "formatter",
+          "version": "1.2.0",
+          "entry_point": "formatter:Plugin",
+          "hooks": [
+            "pre_activate",
+            "activate",
+            "post_activate",
+            "on_event"
+          ],
+          "provides": [
+            {
+              "name": "format_api",
+              "version": "1.0"
+            }
+          ],
+          "requires": []
+        }
+      ],
+      "failures": {},
+      "events": []
+    },
+    "expected": {
+      "activation_order": [
+        "formatter"
+      ],
+      "status": {
+        "formatter": "activated"
+      },
+      "hook_log": {
+        "formatter": [
+          {
+            "hook": "pre_activate",
+            "args": {},
+            "result": "ok"
+          },
+          {
+            "hook": "activate",
+            "args": {},
+            "result": "ok"
+          },
+          {
+            "hook": "post_activate",
+            "args": {},
+            "result": "ok"
+          }
+        ]
+      },
+      "cycles": []
+    },
+    "note": "Boundary 'single plugin with no requirements'. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "plugins",
+        "requirements": [],
+        "args": {}
+      }
+    ],
+    "exact_paths": [
+      "/hook_log/formatter/0/args",
+      "/hook_log/formatter/1/args",
+      "/hook_log/formatter/2/args"
+    ]
+  },
+  {
+    "name": "dependency_ordering",
+    "input": {
+      "plugins": [
+        {
+          "name": "b",
+          "version": "1.0.0",
+          "entry_point": "b:Plugin",
+          "hooks": [
+            "activate"
+          ],
+          "provides": [],
+          "requires": [
+            {
+              "name": "core_api",
+              "version": ">=1.0"
+            }
+          ]
+        },
+        {
+          "name": "a",
+          "version": "1.0.0",
+          "entry_point": "a:Plugin",
+          "hooks": [
+            "activate"
+          ],
+          "provides": [
+            {
+              "name": "core_api",
+              "version": "1.0"
+            }
+          ],
+          "requires": []
+        }
+      ],
+      "failures": {},
+      "events": []
+    },
+    "expected": {
+      "activation_order": [
+        "a",
+        "b"
+      ],
+      "status": {
+        "a": "activated",
+        "b": "activated"
+      },
+      "hook_log": {
+        "a": [
+          {
+            "hook": "activate",
+            "args": {},
+            "result": "ok"
+          }
+        ],
+        "b": [
+          {
+            "hook": "activate",
+            "args": {},
+            "result": "ok"
+          }
+        ]
+      },
+      "cycles": []
+    },
+    "note": "FR-03/FR-04. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "plugins",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        },
+        "id": "plugins[FR-03]"
+      },
+      {
+        "name": "plugins",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        },
+        "id": "plugins[FR-04]"
+      }
+    ],
+    "exact_paths": [
+      "/hook_log/a/0/args",
+      "/hook_log/b/0/args"
+    ]
+  },
+  {
+    "name": "cycle_detection",
+    "input": {
+      "plugins": [
+        {
+          "name": "x",
+          "version": "1.0.0",
+          "entry_point": "x:Plugin",
+          "hooks": [
+            "activate"
+          ],
+          "provides": [
+            {
+              "name": "x_api",
+              "version": "1.0"
+            }
+          ],
+          "requires": [
+            {
+              "name": "y_api",
+              "version": ">=1.0"
+            }
+          ]
+        },
+        {
+          "name": "y",
+          "version": "1.0.0",
+          "entry_point": "y:Plugin",
+          "hooks": [
+            "activate"
+          ],
+          "provides": [
+            {
+              "name": "y_api",
+              "version": "1.0"
+            }
+          ],
+          "requires": [
+            {
+              "name": "x_api",
+              "version": ">=1.0"
+            }
+          ]
+        }
+      ],
+      "failures": {},
+      "events": []
+    },
+    "expected": {
+      "activation_order": [],
+      "status": {
+        "x": "skipped",
+        "y": "skipped"
+      },
+      "hook_log": {
+        "x": [],
+        "y": []
+      },
+      "cycles": [
+        [
+          "x",
+          "y"
+        ]
+      ]
+    },
+    "note": "FR-05. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "plugins",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        },
+        "id": "plugins[FR-05]"
+      }
+    ]
+  },
+  {
+    "name": "hook_simulation_logging",
+    "input": {
+      "plugins": [
+        {
+          "name": "p1",
+          "version": "1.0.0",
+          "entry_point": "p1:Plugin",
+          "hooks": [
+            "pre_activate",
+            "activate",
+            "post_activate",
+            "on_event"
+          ],
+          "provides": [],
+          "requires": []
+        }
+      ],
+      "failures": {},
+      "events": []
+    },
+    "expected": {
+      "activation_order": [
+        "p1"
+      ],
+      "status": {
+        "p1": "activated"
+      },
+      "hook_log": {
+        "p1": [
+          {
+            "hook": "pre_activate",
+            "args": {},
+            "result": "ok"
+          },
+          {
+            "hook": "activate",
+            "args": {},
+            "result": "ok"
+          },
+          {
+            "hook": "post_activate",
+            "args": {},
+            "result": "ok"
+          }
+        ]
+      },
+      "cycles": []
+    },
+    "note": "FR-06 hook simulation. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "plugins",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        },
+        "id": "plugins[FR-06]"
+      }
+    ],
+    "exact_paths": [
+      "/hook_log/p1/0/args",
+      "/hook_log/p1/1/args",
+      "/hook_log/p1/2/args"
+    ]
+  },
+  {
+    "name": "failure_injection_single_plugin",
+    "input": {
+      "plugins": [
+        {
+          "name": "formatter",
+          "version": "1.2.0",
+          "entry_point": "formatter:Plugin",
+          "hooks": [
+            "pre_activate",
+            "activate",
+            "post_activate",
+            "on_event"
+          ],
+          "provides": [
+            {
+              "name": "format_api",
+              "version": "1.0"
+            }
+          ],
+          "requires": []
+        }
+      ],
+      "failures": {
+        "formatter": {
+          "activate": "boom"
+        }
+      },
+      "events": []
+    },
+    "expected": {
+      "activation_order": [],
+      "status": {
+        "formatter": "failed"
+      },
+      "hook_log": {
+        "formatter": [
+          {
+            "hook": "pre_activate",
+            "args": {},
+            "result": "ok"
+          },
+          {
+            "hook": "activate",
+            "args": {},
+            "result": "failed"
+          }
+        ]
+      },
+      "cycles": []
+    },
+    "note": "FR-07. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "plugins",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        },
+        "id": "plugins[FR-07]"
+      }
+    ],
+    "exact_paths": [
+      "/hook_log/formatter/0/args",
+      "/hook_log/formatter/1/args"
+    ]
+  },
+  {
+    "name": "err_unknown_hook_name",
+    "input": {
+      "plugins": [
+        {
+          "name": "p",
+          "version": "1.0.0",
+          "entry_point": "p:Plugin",
+          "hooks": [
+            "activate",
+            "on_shutdown"
+          ],
+          "provides": [],
+          "requires": []
+        }
+      ],
+      "failures": {},
+      "events": []
+    },
+    "expect_error": true,
+    "note": "public_api.errors. Exact contract values and the named independent semantic checker determine acceptance."
+  },
+  {
+    "name": "err_duplicate_plugin_name",
+    "input": {
+      "plugins": [
+        {
+          "name": "dup",
+          "version": "1.0.0",
+          "entry_point": "a:Plugin",
+          "hooks": [
+            "activate"
+          ],
+          "provides": [],
+          "requires": []
+        },
+        {
+          "name": "dup",
+          "version": "2.0.0",
+          "entry_point": "b:Plugin",
+          "hooks": [
+            "activate"
+          ],
+          "provides": [],
+          "requires": []
+        }
+      ],
+      "failures": {},
+      "events": []
+    },
+    "expect_error": true,
+    "note": "FR-02. Exact contract values and the named independent semantic checker determine acceptance."
+  },
+  {
+    "name": "err_malformed_version_range",
+    "input": {
+      "plugins": [
+        {
+          "name": "a",
+          "version": "1.0.0",
+          "entry_point": "a:Plugin",
+          "hooks": [
+            "activate"
+          ],
+          "provides": [
+            {
+              "name": "api",
+              "version": "1.0"
+            }
+          ],
+          "requires": []
+        },
+        {
+          "name": "b",
+          "version": "1.0.0",
+          "entry_point": "b:Plugin",
+          "hooks": [
+            "activate"
+          ],
+          "provides": [],
+          "requires": [
+            {
+              "name": "api",
+              "version": "not-a-range"
+            }
+          ]
+        }
+      ],
+      "failures": {},
+      "events": []
+    },
+    "expect_error": true,
+    "note": "public_api.errors. Exact contract values and the named independent semantic checker determine acceptance."
+  }
+]

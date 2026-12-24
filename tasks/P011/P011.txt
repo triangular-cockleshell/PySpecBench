@@ -1,0 +1,407 @@
+# Software Engineering Task
+
+## 1. Task
+
+**Project:** Grid-based route planner with obstacles and cost weights
+
+**Task ID:** P011  
+**Specification version:** 2.3
+
+Implement this project from scratch as a complete, executable Python project, following all requirements below.
+
+---
+
+## 2. Scenario
+
+You are building the routing engine for a warehouse robot fleet management tool. Robots must find least-cost routes across warehouse grids where cells carry traversal costs (aisles are cheap, obstacle zones are impassable) and movement can optionally include diagonal steps at a configurable cost. The engine is embedded in a larger simulation, so it must be deterministic (equal-cost alternative routes must not produce randomly different answers), fast on large maps, and precise about unreachable destinations.
+
+---
+
+## 3. Objective
+
+Implement the planner: given a rectangular grid of non-negative integer costs (0 = obstacle), a start cell, a goal cell, and movement options, return a least-cost path from start to goal (inclusive), its total cost, and statistics; or a clear no_path result when unreachable. The returned path must be deterministic under documented tie-breaking, so identical queries always return identical paths.
+
+---
+
+## 4. Functional Requirements
+
+1. Accept a non-empty rectangular grid of integers in [0,1000]; zero is impassable and positive cells have entry costs. Reject booleans as cell integers.
+2. Support orthogonal movement by default and eight-neighbor movement when diagonal_moves=true; diagonal destination costs are multiplied by diagonal_cost. A diagonal is allowed when its destination is traversable even if one/both adjacent orthogonal cells are blocked.
+3. Return a least-cost path from start to goal inclusive, excluding the start cell's cost and applying the multiplier only on diagonal entries.
+4. Return no_path=true with path, total_cost, path_length, steps all null when either endpoint is blocked or no route exists. Endpoint blockage takes precedence over start==goal.
+5. A traversable start==goal returns the single-cell path, total_cost=0, path_length=1, steps=0, no_path=false, explored_count=0.
+6. Among every least-cost path choose the lexicographically smallest full coordinate sequence, comparing each row then column. This complete-sequence rule is mandatory, independent of internal neighbor/search ordering.
+7. Validate positive grid dimensions/equal row lengths and all integer cell bounds before search.
+8. Validate start/goal as two-integer coordinate lists within bounds and options as supported types; malformed inputs raise ValueError.
+9. Return path_length, steps, and explored_count. Count distinct traversable cells whose outgoing moves were examined by the chosen search; count each cell once and do not compare one implementation's count to another search strategy's count.
+
+---
+
+## 5. Non-Functional Requirements
+
+1. Identical input yields identical path/cost and the implementation's explored_count across repeated calls and mapping-key permutations.
+2. Path comparison uses exact mathematical costs of the supplied finite numeric values; reporting tolerance never changes optimality or full-path tie decisions. Half-unit multipliers are exact special cases, and arbitrary positive finite multipliers remain supported.
+3. Public APIs are type-annotated; no mutable cross-call state, filesystem/network, or randomness.
+
+---
+
+## 6. Constraints
+
+The following constraints are mandatory:
+
+- Python >= 3.11 and listed standard-library modules only.
+- Grid cells are integers in [0,1000] excluding booleans; zero is the only obstacle value.
+- diagonal_cost is any finite positive number, default 1.0; it is validated even when diagonal_moves=false. Booleans are not numeric multipliers.
+- Coordinates are integer row/column lists; input/output are JSON-compatible and structural defects raise ValueError.
+- Full-sequence tie-breaking is independent of dict/hash/platform randomness; grids need not be small.
+
+---
+
+## 7. Python Version and Dependencies
+
+### Python Version
+
+>=3.11
+
+### Allowed Libraries
+
+Standard library:
+
+- dataclasses
+- json
+- math
+- typing
+- fractions
+
+Third-party libraries:
+
+None.
+
+### Forbidden Libraries
+
+- pandas
+- numpy
+- scipy
+- networkx
+- pyamaze
+- flask
+- fastapi
+- requests
+
+Use only the explicitly permitted implementation dependencies; test tooling is not an implementation dependency.
+
+---
+
+## 8. Public API Contract
+
+### Public API
+
+Package name: `routeplanner`  
+Entry point: `routeplanner.solve`
+
+The package exposes `solve(input_data: dict) -> dict`.
+
+The entry point accepts and returns JSON-compatible values. It must not read stdin, require a CLI, call sys.exit, or use an external service.
+
+### Input Contract
+
+The following is a contract illustration. Type markers describe fields; it is not an executable example unless explicitly labelled as one.
+
+```json
+{
+  "goal": [
+    "integer row",
+    "integer col"
+  ],
+  "grid": [
+    [
+      "integer cost in [0,1000]"
+    ]
+  ],
+  "options": {
+    "diagonal_cost": "positive finite number (optional 1.0)",
+    "diagonal_moves": "boolean (optional false)"
+  },
+  "start": [
+    "integer row",
+    "integer col"
+  ]
+}
+```
+
+### Output Contract
+
+The following describes the result structure. Only the explicitly labelled examples below are paired input/output examples.
+
+```json
+{
+  "explored_count": "non-negative integer",
+  "no_path": "boolean",
+  "path": "ordered coordinate-pair list|null",
+  "path_length": "positive integer|null",
+  "steps": "non-negative integer|null",
+  "total_cost": "non-negative number|null"
+}
+```
+
+### Contract Details
+
+1. input_schema and output_schema are structural descriptors, not literal inputs or paired execution results. Only examples contain executable input/output pairs.
+2. solve accepts one JSON-compatible dict and returns a JSON-compatible dict. Validate structural inputs before producing a result; reject non-finite numbers and reject booleans where a numeric or integer value is required.
+3. Required output fields are always present. Human-readable diagnostic messages need to explain the cause; their exact wording is not part of the contract unless explicitly specified.
+4. grid/start/goal are required; options defaults {} with diagonal_moves=false and diagonal_cost=1.0. Movement uses exactly the enabled neighboring cells and destination entry cost; corner cutting is permitted by the stated diagonal rule.
+5. Validate the complete grid/coordinates/options before any endpoint shortcut. A blocked start or goal returns no_path=true, null path/cost/length/steps, and explored_count=0, including blocked start==goal.
+6. A traversable start==goal returns the exact single-cell success shape. For other unreachable goals, explored_count reflects the chosen search and remains in [0, traversable_cell_count]. On any success path_length=len(path), steps=path_length-1, and total_cost agrees with the returned path under the stated reporting tolerance.
+7. Lexicographic path comparison uses the full sequence of [row,col] pairs, with row before column and a proper prefix before its extension. Every step cost is positive, so a least-cost path does not contain a repeated cell.
+8. explored_count counts unique cells with examined outgoing moves, not heap pops, generated candidates, or repeated re-expansions. The chosen search's exploration policy is documented and deterministic; only this definition, bounds, and repeated-call consistency are an oracle across independent strategies.
+9. Numeric comparison semantics are the exact rational value of the integer/float received by solve; a Python float denotes its exact binary floating-point value, not a value re-rounded after every addition. Least-cost and equal-cost path comparisons use those mathematical values with no epsilon ties. fractions is allowed as a standard-library numeric utility, but no arithmetic implementation is prescribed.
+10. Report total_cost as a finite JSON number with error <=max(1e-9, 1e-12*abs(exact_path_cost)); this tolerance applies only to serialization/reporting, never path selection. Exactly representable integer/half-unit totals must be reported exactly. Do not reject an otherwise valid positive finite multiplier merely because it is not a half-unit value.
+
+### Additional API Definitions
+
+```json
+{
+  "common_rules": [
+    "JSON-compatible values are null, booleans, finite numbers, strings, arrays, and objects with string keys. Runtime callables and non-finite numbers are not JSON values. Task-specific typed fields impose the additional restrictions described in this contract.",
+    "The contract illustrations use textual type markers. They are field descriptions, not paired runnable examples. Explicit examples and contract details define defaults, branches, and boundaries; implementation-specific choices are accepted only where this specification explicitly permits them.",
+    "Determinism compares ordered arrays and JSON values for equivalent task inputs and equivalent initial external state. If byte equality is required, compare UTF-8 JSON with sorted object keys, compact separators, unescaped Unicode, and finite numbers. Task-specific exceptions for secure random ciphertext and bundles remain in force.",
+    "Report objects require all documented fields. Additional report fields are allowed unless this task explicitly restricts an object to a fixed set of keys. This permission does not extend to objects or arrays required to retain, reconstruct, or return user data: those complete JSON values must match after only the transformations explicitly specified by the task, with array order preserved and booleans distinct from numbers. Keys of a semantic map are data governed by that map's task-specific definition, not optional report-wrapper fields."
+  ]
+}
+```
+
+### Error Behavior
+
+Malformed call-level input raises ValueError as listed below. Domain or item-level failures use the task-specific result/error policy; an edge case may be correctly handled by a specified rejection.
+
+- ValueError: non-dict input, empty/ragged/non-list grid, or invalid/non-integer/out-of-range cell
+- ValueError: invalid/non-integer/out-of-bounds coordinates
+- ValueError: non-boolean diagonal_moves or diagonal_cost not a finite positive number
+
+### Paired Examples
+
+Each entry below supplies a complete input and its expected result, or the expected exception type.
+
+```json
+[
+  {
+    "input": {
+      "goal": [
+        0,
+        0
+      ],
+      "grid": [
+        [
+          0
+        ]
+      ],
+      "start": [
+        0,
+        0
+      ]
+    },
+    "name": "blocked same endpoint",
+    "output": {
+      "explored_count": 0,
+      "no_path": true,
+      "path": null,
+      "path_length": null,
+      "steps": null,
+      "total_cost": null
+    }
+  },
+  {
+    "input": {
+      "goal": [
+        0,
+        0
+      ],
+      "grid": [
+        [
+          1
+        ]
+      ],
+      "start": [
+        0,
+        0
+      ]
+    },
+    "name": "traversable same endpoint",
+    "output": {
+      "explored_count": 0,
+      "no_path": false,
+      "path": [
+        [
+          0,
+          0
+        ]
+      ],
+      "path_length": 1,
+      "steps": 0,
+      "total_cost": 0
+    }
+  }
+]
+```
+
+---
+
+## 9. Edge Cases
+
+Correctly handle each case according to its specified success, result-error, or exception policy:
+
+- Traversable versus blocked one-cell start==goal; malformed inputs still reject before shortcuts.
+- Walled-off goal, adjacent endpoints, thin corridors, and large sparse/dense/uniform maps.
+- Equal-cost complete-path ties, diagonal corner cutting, and disabled diagonal shortcuts.
+- Half-unit and arbitrary positive finite diagonal multipliers, costs at 1/1000 bounds, and rejected non-positive/non-finite multipliers.
+
+---
+
+## 10. Performance Requirements
+
+- Target frozen typical grids up to 1,000,000 cells in a few seconds under the common performance protocol; exact map/cost/endpoints determine the workload.
+- Do not assert the same time budget for every adversarial million-cell map. Typical explored work should scale sub-quadratically with map size.
+- Report auxiliary search state and path output separately; avoid copying full candidate paths for every explored cell when that causes quadratic state growth.
+
+### Measurement Protocol
+
+1. Reference environment: Intel Core Ultra 9 185H, 32 GB RAM as reported, Python 3.13.6. Run one benchmark process at a time; record power mode, OS, dependency versions, and background CPU load. Numeric timing limits apply to this environment, not an unspecified faster or slower machine.
+2. For an explicitly defined workload, prepare identical fresh inputs and filesystem fixtures outside timing, perform one warm-up and five measured runs, and compare the median wall-clock time of the specified operation with its limit. Module import, dependency installation, fixture generation, and JSON serialization outside solve are excluded from solve timing; processing and construction of the returned value are included. A separately stated serialization or other operation target measures that named operation instead. Mutating workloads use fresh equivalent fixtures for every run.
+3. A quantitative pass/fail workload must fix record sizes, candidate counts, graph shape, seeds, and queried operations in addition to the headline count. If these are not specified, the headline is a scale target and complexity check, not a quantitative rejection criterion. Do not substitute an undisclosed adversarial workload for a stated benign workload.
+4. Where the text says 'few seconds' without a number, the scale target is 5 seconds under this protocol. Phrases such as 'reasonable memory', 'few minutes', or an unspecified 'documented budget' are qualitative targets until a concrete workload and numeric limit are specified; they cannot alone cause a quantitative pass/fail decision.
+5. Auxiliary working memory excludes the caller's already-materialized input and final result-only storage, but includes indexes, deduplication/aggregation state, caches, and temporary buffers created by the implementation. Working state remains counted even if later returned in a checkpoint or result. Report total process peak separately. A chunk limit bounds transient record buffers; required persistent indexes and group/dedup state must be accounted for separately. An explicitly scoped task-specific numeric limit applies to its stated component.
+6. Timing variation does not affect functional correctness. A cold/warm speed comparison uses equivalent fixtures and medians under this protocol, not a demand that every individual repeated call be faster. Performance targets in this revision are specification targets and do not assert that this revision has empirically calibrated an implementation.
+
+---
+
+## 11. Architecture Requirements
+
+- The cost model (cell costs plus diagonal multiplier) must be separable from the search so future planners can reuse it.
+- Tie-breaking rules must live in one documented place, not scattered across modules.
+
+---
+
+## 12. Repository Structure
+
+```text
+project/
+├── pyproject.toml
+├── README.md
+├── src/
+│   └── routeplanner/
+│       └── __init__.py
+└── tests/
+```
+
+Mandatory files:
+
+- pyproject.toml
+- README.md
+- src/routeplanner/__init__.py
+- src/routeplanner/model.py
+- src/routeplanner/search.py
+- src/routeplanner/tiebreak.py
+- src/routeplanner/errors.py
+- tests/test_paths.py
+- tests/test_ties.py
+- tests/test_grids.py
+- tests/test_errors.py
+- tests/test_performance.py
+
+Mandatory directories:
+
+- src/routeplanner
+- tests
+
+---
+
+## 13. Acceptance Criteria
+
+1. All nine functional requirements provide optimal mathematical cost and lexicographically smallest full path for arbitrary positive finite multipliers, with reporting-only numeric tolerance.
+2. Movement/corner policy, start-exclusion cost, null failure fields, and blocked-endpoint precedence are explicit.
+3. Traversable start==goal has a single-cell path and zero search count; blocked endpoints return no path and zero count.
+4. explored_count obeys its distinct-expansion definition/bounds and deterministic per-implementation policy, with no fixed algorithm oracle.
+5. Grid/options/coordinates are fully validated and structural defects raise ValueError.
+6. Frozen typical large-map targets are measured; arbitrary adversarial time guarantees are not asserted.
+7. No randomness/network/filesystem/global state; public APIs are documented/type-annotated.
+
+---
+
+## 14. Testing Requirements
+
+### Functional
+
+- Optimal weighted/diagonal paths, full-sequence tie-breaking, no-path output, and endpoint precedence.
+
+### Boundary
+
+- Traversable/blocked 1x1, 1xN, adjacent cells, corner cutting, equal-cost paths, half-unit/arbitrary positive costs, and near-ties.
+
+### Error Handling
+
+- Ragged/empty/invalid grid, bool cells/coordinates, bounds, and invalid multiplier/options.
+
+### Properties and Invariants
+
+- Mathematical path optimality and reporting-only cost tolerance; repeated-call path/count determinism and valid distinct-expansion bounds.
+
+### Public Test Targets
+
+- Hand-computed path, blocked/walled endpoints, enabled diagonals, traversable same endpoint, and structural failures.
+
+---
+
+## 15. Implementation Notes
+
+- No algorithm, data structure, or internal design is prescribed; only observable behavior is specified.
+- Search strategy and expansion order are unrestricted; full-sequence path tie-breaking, movement costs, and explored_count meaning are fixed.
+- The evaluator should test observable behavior rather than internal implementation details.
+
+---
+
+## Implementation Instructions
+
+Implement the complete project from scratch.
+
+Do not provide a partial implementation.
+
+Do not leave TODOs, placeholders, stubs, or unimplemented functions.
+
+Follow the specified public API exactly.
+
+Follow all functional requirements.
+
+Follow all constraints.
+
+Use only the explicitly permitted dependencies.
+
+Handle the specified edge cases.
+
+Respect the specified performance requirements.
+
+Respect the specified architectural requirements.
+
+Create the required repository structure.
+
+The implementation must be executable in the target Python environment.
+
+Before considering the task complete:
+
+1. Inspect the repository structure.
+2. Implement all required components.
+3. Verify that the required public API can be imported.
+4. Verify that the implementation follows the specified input/output contract.
+5. Check important edge cases.
+6. Run appropriate local validation or tests if available.
+7. Fix any discovered implementation problems.
+8. Ensure that no required functionality remains incomplete.
+
+Do not modify the public API unless the task specification explicitly requires such a change.
+
+Do not introduce dependencies outside the allowed dependency list.
+
+Do not hard-code outputs for particular examples.
+
+Do not implement only the easiest subset of the requirements.
+
+The final implementation should be a complete, maintainable, and executable solution to the task described above.

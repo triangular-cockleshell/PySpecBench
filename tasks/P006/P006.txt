@@ -1,0 +1,392 @@
+# Software Engineering Task
+
+## 1. Task
+
+**Project:** Secret detection utility for configuration files
+
+**Task ID:** P006  
+**Specification version:** 2.3
+
+Implement this project from scratch as a complete, executable Python project, following all requirements below.
+
+---
+
+## 2. Scenario
+
+You are building a secret-scanning utility for a local pre-commit-style workflow that runs without network access. It scans configuration files (YAML, JSON, TOML, and dotenv-style text) for values that look like secrets: sensitive key names, high-entropy strings, well-known token formats, and private key material. Findings must include exact locations and redacted snippets, and known-safe allowlisted values must not be flagged. The tool is purely defensive: it only detects and reports.
+
+---
+
+## 3. Objective
+
+Implement a secret detection utility that parses or line-scans configuration files across several formats, applies key-name rules, entropy thresholds, built-in pattern rules, and custom regex rules, respects allowlists, and emits ordered findings with location, rule, risk level, and redacted snippet.
+
+---
+
+## 4. Functional Requirements
+
+1. Parse each supplied yaml, json, toml, or env file; an omitted format is inferred from its id extension. Reject unparseable/duplicate-key structured content with ValueError rather than silently switching formats.
+2. Flag non-suppressed string values whose leaf key matches a sensitive-name regex. Use the documented default rules plus configured additional patterns, with one key_name finding per value location.
+3. Compute Shannon entropy over the UTF-8 bytes of each non-empty string value and emit entropy when it is strictly above entropy_threshold, default 4.5 bits/byte.
+4. Apply the fixed built-in AWS, GitHub, Slack, JWT, and PEM private-key patterns described in the contract; each matching rule produces at most one finding per value location.
+5. Support custom rules with a unique id, regex pattern, and low/medium/high/critical risk. Apply regex search to decoded trimmed string values.
+6. Suppress all findings for a value if its decoded trimmed value, leaf/full key path, or value regex matches an allowlist entry under the specified exact/search rules.
+7. Suppress null/non-string values, empty trimmed strings, and the explicitly defined complete placeholder values; do not suppress a longer secret merely because it contains placeholder text.
+8. Return each finding's file, one-based line/column, key path, rule, risk, and consistently redacted snippet. Locations refer to the value start, including the first nonblank content line of a YAML block scalar.
+9. Suppress a complete environment-reference string of the form $NAME or ${NAME}, where NAME is a valid environment identifier; embedded references in a larger value do not suppress that entire value.
+10. Sort findings by file id, line, column, rule, then key. Summary counts equal emitted findings and distinct supplied files.
+
+---
+
+## 5. Non-Functional Requirements
+
+1. Deterministic findings for identical input.
+2. Defensive only: detection and reporting, no exfiltration, no network, no external services.
+3. No real secrets are ever output: snippets are always redacted.
+4. Public functions are type-annotated and documented.
+5. Must handle large configuration files efficiently.
+
+---
+
+## 6. Constraints
+
+The following constraints are mandatory:
+
+- Python >= 3.11; PyYAML is the only allowed third-party library and tomllib is an allowed standard-library TOML parser.
+- Input/output are JSON-compatible and file contents are supplied strings; no files are read or written.
+- Structural/parse/configuration failures raise ValueError; successful detection is returned as finding data.
+
+---
+
+## 7. Python Version and Dependencies
+
+### Python Version
+
+>=3.11
+
+### Allowed Libraries
+
+Standard library:
+
+- json
+- typing
+- re
+- math
+- dataclasses
+- tomllib
+
+Third-party libraries:
+
+- PyYAML
+
+### Forbidden Libraries
+
+- pandas
+- numpy
+- scipy
+- detect-secrets
+- gitleaks
+- trufflehog
+- flask
+- fastapi
+
+Use only the explicitly permitted implementation dependencies; test tooling is not an implementation dependency.
+
+---
+
+## 8. Public API Contract
+
+### Public API
+
+Package name: `secretscan`  
+Entry point: `secretscan.solve`
+
+The package exposes `solve(input_data: dict) -> dict`.
+
+The entry point accepts and returns JSON-compatible values. It must not read stdin, require a CLI, call sys.exit, or use an external service.
+
+### Input Contract
+
+The following is a contract illustration. Type markers describe fields; it is not an executable example unless explicitly labelled as one.
+
+```json
+{
+  "files": [
+    {
+      "content": "string",
+      "format": "yaml|json|toml|env (optional)",
+      "id": "unique non-empty string"
+    }
+  ],
+  "options": {
+    "allowlist": {
+      "exact_values": [
+        "string"
+      ],
+      "keys": [
+        "leaf or full path string"
+      ],
+      "patterns": [
+        "regex string"
+      ]
+    },
+    "custom_rules": [
+      {
+        "id": "unique non-reserved string",
+        "pattern": "regex string",
+        "risk": "low|medium|high|critical"
+      }
+    ],
+    "entropy_threshold": "finite number in [0,8] (optional 4.5)",
+    "key_rules": [
+      "additional regex strings (optional)"
+    ]
+  }
+}
+```
+
+### Output Contract
+
+The following describes the result structure. Only the explicitly labelled examples below are paired input/output examples.
+
+```json
+{
+  "findings": [
+    {
+      "column": "one-based integer",
+      "file": "file id",
+      "key": "key path string",
+      "line": "one-based integer",
+      "risk": "low|medium|high|critical",
+      "rule": "rule id",
+      "snippet": "redacted string"
+    }
+  ],
+  "summary": {
+    "critical": "integer",
+    "files": "integer",
+    "findings": "integer",
+    "high": "integer"
+  }
+}
+```
+
+### Contract Details
+
+1. input_schema and output_schema are structural descriptors, not literal inputs or paired execution results. Only examples contain executable input/output pairs.
+2. solve accepts one JSON-compatible dict and returns a JSON-compatible dict. Validate structural inputs before producing a result; reject non-finite numbers and reject booleans where a numeric or integer value is required.
+3. Required output fields are always present. Human-readable diagnostic messages need to explain the cause; their exact wording is not part of the contract unless explicitly specified.
+4. files is required and may be empty; options and all its lists/objects default to empty, except entropy_threshold=4.5. Format inference uses case-insensitive .json/.toml/.yaml/.yml extensions and env otherwise. Validate all files/options before emitting findings.
+5. Structured scalars are visited recursively. A key path uses dot-separated identifier keys, [index] for lists, and JSON-quoted bracket notation for keys containing punctuation; the root string path is $. env permits blank/comment lines, optional export prefix, KEY=VALUE, and matching outer single/double quotes; invalid assignments and duplicate keys raise ValueError.
+6. Default sensitive-name regexes are password, token, secret, api_key, private_key, auth, credential, using case-insensitive search of the leaf key. options.key_rules adds patterns rather than replacing defaults. The key_name risk is high; entropy risk is medium.
+7. Entropy is -sum(p*log2(p)) over UTF-8 byte frequencies of the trimmed decoded string, with no minimum length; emit only when entropy > threshold. Nulls and non-string values are not converted into candidates.
+8. Built-in aws_access_key (high) matches regex \b(?:AKIA|ASIA)[A-Z0-9]{16}\b. github_token (high) matches \bgh[pousr]_[A-Za-z0-9]{36,255}\b or \bgithub_pat_[A-Za-z0-9_]{20,255}\b. slack_token (high) matches \bxox[baprs]-[A-Za-z0-9-]{10,}\b.
+9. Built-in jwt (medium) matches three non-empty base64url-alphabet segments [A-Za-z0-9_-]+ separated by two dots, bounded so adjacent characters are not in that alphabet or dots; signature decoding/cryptographic validation is not required. private_key (critical) matches a BEGIN/END PRIVATE KEY block with the same optional RSA, EC, DSA, OPENSSH, or ENCRYPTED label and non-empty intervening content, across newlines.
+10. Custom ids are unique and cannot equal key_name, entropy, aws_access_key, github_token, slack_token, jwt, or private_key. Regexes use search with no implicit flags; built-ins use their explicitly documented case sensitivity. Multiple different matching rules produce multiple findings, not one combined finding.
+11. Suppressed complete placeholders, compared after trimming/case-folding, are empty, null, your-key-here, example, changeme, and a string consisting solely of at least three x characters. Environment references match the complete $NAME or ${NAME}, with NAME=[A-Za-z_][A-Za-z0-9_]*.
+12. Allowlist exact_values matches trimmed decoded values case-sensitively; keys matches the actual leaf key or full reported path exactly and case-sensitively; patterns uses regex search on the trimmed decoded value. Any allowlist match suppresses every rule for that value.
+13. Lines/columns count Unicode characters in original supplied text, one-based. A quoted scalar's location is its opening quote; a plain scalar's is its first character. YAML block values use the first nonblank content character, and env uses the first value character after whitespace/outer quote opening. Empty values produce no finding. JSON/TOML escaping affects location only through source text, not decoded matching.
+14. Redaction is fixed: values of length<=6 become that many asterisks; longer values show their first three and last three Unicode characters separated by three dots. Never include unredacted values in findings, summaries, or diagnostic messages.
+15. summary.files counts all supplied files, findings counts all emitted rows, and critical/high count findings of those risks, not distinct values. Empty content is an empty document with no candidates for every format.
+
+### Additional API Definitions
+
+```json
+{
+  "common_rules": [
+    "JSON-compatible values are null, booleans, finite numbers, strings, arrays, and objects with string keys. Runtime callables and non-finite numbers are not JSON values. Task-specific typed fields impose the additional restrictions described in this contract.",
+    "The contract illustrations use textual type markers. They are field descriptions, not paired runnable examples. Explicit examples and contract details define defaults, branches, and boundaries; implementation-specific choices are accepted only where this specification explicitly permits them.",
+    "Determinism compares ordered arrays and JSON values for equivalent task inputs and equivalent initial external state. If byte equality is required, compare UTF-8 JSON with sorted object keys, compact separators, unescaped Unicode, and finite numbers. Task-specific exceptions for secure random ciphertext and bundles remain in force.",
+    "Report objects require all documented fields. Additional report fields are allowed unless this task explicitly restricts an object to a fixed set of keys. This permission does not extend to objects or arrays required to retain, reconstruct, or return user data: those complete JSON values must match after only the transformations explicitly specified by the task, with array order preserved and booleans distinct from numbers. Keys of a semantic map are data governed by that map's task-specific definition, not optional report-wrapper fields."
+  ]
+}
+```
+
+### Error Behavior
+
+Malformed call-level input raises ValueError as listed below. Domain or item-level failures use the task-specific result/error policy; an edge case may be correctly handled by a specified rejection.
+
+- ValueError: invalid file/options structure, duplicate file id/key, or unknown format
+- ValueError: malformed structured content or env assignment; do not echo its secret contents
+- ValueError: invalid regex/custom rule id/risk, allowlist type, or entropy threshold
+
+### Paired Examples
+
+Each entry below supplies a complete input and its expected result, or the expected exception type.
+
+```json
+[
+  {
+    "input": {
+      "files": []
+    },
+    "name": "empty supplied files",
+    "output": {
+      "findings": [],
+      "summary": {
+        "critical": 0,
+        "files": 0,
+        "findings": 0,
+        "high": 0
+      }
+    }
+  }
+]
+```
+
+---
+
+## 9. Edge Cases
+
+Correctly handle each case according to its specified success, result-error, or exception policy:
+
+- Empty files, root/list strings, null/non-string scalars, Unicode values, and escaped quoted scalars.
+- Exact entropy equality, several rule matches on one value, and custom/built-in id collisions.
+- Complete versus embedded placeholders/environment references; exact versus regex allowlisting.
+- YAML block private keys, nested paths, punctuation-containing keys, and duplicate keys.
+- Large structured files and values with surrounding whitespace; diagnostics do not disclose values.
+
+---
+
+## 10. Performance Requirements
+
+- Target the frozen 10,000-line YAML workload in under 3 seconds under the common performance protocol.
+- Entropy work is proportional to each candidate's UTF-8 byte length; finding construction scales with emitted findings.
+- Report parsing/location/rule state separately from supplied text and returned findings; total required state may grow with parsed input size.
+
+### Measurement Protocol
+
+1. Reference environment: Intel Core Ultra 9 185H, 32 GB RAM as reported, Python 3.13.6. Run one benchmark process at a time; record power mode, OS, dependency versions, and background CPU load. Numeric timing limits apply to this environment, not an unspecified faster or slower machine.
+2. For an explicitly defined workload, prepare identical fresh inputs and filesystem fixtures outside timing, perform one warm-up and five measured runs, and compare the median wall-clock time of the specified operation with its limit. Module import, dependency installation, fixture generation, and JSON serialization outside solve are excluded from solve timing; processing and construction of the returned value are included. A separately stated serialization or other operation target measures that named operation instead. Mutating workloads use fresh equivalent fixtures for every run.
+3. A quantitative pass/fail workload must fix record sizes, candidate counts, graph shape, seeds, and queried operations in addition to the headline count. If these are not specified, the headline is a scale target and complexity check, not a quantitative rejection criterion. Do not substitute an undisclosed adversarial workload for a stated benign workload.
+4. Where the text says 'few seconds' without a number, the scale target is 5 seconds under this protocol. Phrases such as 'reasonable memory', 'few minutes', or an unspecified 'documented budget' are qualitative targets until a concrete workload and numeric limit are specified; they cannot alone cause a quantitative pass/fail decision.
+5. Auxiliary working memory excludes the caller's already-materialized input and final result-only storage, but includes indexes, deduplication/aggregation state, caches, and temporary buffers created by the implementation. Working state remains counted even if later returned in a checkpoint or result. Report total process peak separately. A chunk limit bounds transient record buffers; required persistent indexes and group/dedup state must be accounted for separately. An explicitly scoped task-specific numeric limit applies to its stated component.
+6. Timing variation does not affect functional correctness. A cold/warm speed comparison uses equivalent fixtures and medians under this protocol, not a demand that every individual repeated call be faster. Performance targets in this revision are specification targets and do not assert that this revision has empirically calibrated an implementation.
+
+---
+
+## 11. Architecture Requirements
+
+- Format parsing must be separated from rule matching.
+- The rule engine (key rules, entropy, built-ins, custom rules, allowlists) must be a distinct component.
+- Redaction and report assembly must be a final, separate stage.
+
+---
+
+## 12. Repository Structure
+
+```text
+project/
+├── pyproject.toml
+├── README.md
+├── src/
+│   └── secretscan/
+│       └── __init__.py
+└── tests/
+```
+
+Mandatory files:
+
+- pyproject.toml
+- README.md
+- src/<package>/__init__.py
+- tests/
+
+Mandatory directories:
+
+- src/<package>
+- tests
+
+---
+
+## 13. Acceptance Criteria
+
+1. All ten functional requirements and four formats follow the declared parsing, candidate, rule, and suppression protocols.
+2. Rule ids/risk levels/defaults and strict entropy threshold are reproducible without implementation-specific heuristics.
+3. Locations identify value starts and key paths are unambiguous; snippets use the fixed redaction rule.
+4. Allowlists/placeholders/environment references suppress exactly the documented complete matches.
+5. Multiple matching rules remain separate findings with stable ordering and reconciled summary counts.
+6. Parse/configuration defects raise ValueError without secret disclosure; detections are returned data.
+7. The frozen workload meets its target; no filesystem/network/external service access and APIs are documented/type-annotated.
+
+---
+
+## 14. Testing Requirements
+
+### Functional
+
+- Four formats, fixed built-in/custom/key/entropy rules, exact suppression, locations, and redaction.
+
+### Boundary
+
+- Empty/non-string candidates, entropy equality, multiple-rule matches, escaped/Unicode values, nested paths, and multiline blocks.
+
+### Error Handling
+
+- Malformed/duplicate-key input, invalid format/regex/custom id/risk, threshold, and options; errors do not echo secret data.
+
+### Properties and Invariants
+
+- Exact threshold and fixed rule semantics, stable ordering, complete per-rule findings, and summary reconciliation.
+
+### Public Test Targets
+
+- Empty files, key-name detection, entropy boundary, environment references, and redacted snippets.
+
+---
+
+## 15. Implementation Notes
+
+- Parsing and detection implementation choices are unrestricted; candidate/rule/redaction/location behavior is fixed by the contract.
+- No solution, algorithm, or design is prescribed.
+- The evaluator tests observable behavior rather than internal implementation.
+- Redaction safety and determinism are the primary acceptance criteria.
+
+---
+
+## Implementation Instructions
+
+Implement the complete project from scratch.
+
+Do not provide a partial implementation.
+
+Do not leave TODOs, placeholders, stubs, or unimplemented functions.
+
+Follow the specified public API exactly.
+
+Follow all functional requirements.
+
+Follow all constraints.
+
+Use only the explicitly permitted dependencies.
+
+Handle the specified edge cases.
+
+Respect the specified performance requirements.
+
+Respect the specified architectural requirements.
+
+Create the required repository structure.
+
+The implementation must be executable in the target Python environment.
+
+Before considering the task complete:
+
+1. Inspect the repository structure.
+2. Implement all required components.
+3. Verify that the required public API can be imported.
+4. Verify that the implementation follows the specified input/output contract.
+5. Check important edge cases.
+6. Run appropriate local validation or tests if available.
+7. Fix any discovered implementation problems.
+8. Ensure that no required functionality remains incomplete.
+
+Do not modify the public API unless the task specification explicitly requires such a change.
+
+Do not introduce dependencies outside the allowed dependency list.
+
+Do not hard-code outputs for particular examples.
+
+Do not implement only the easiest subset of the requirements.
+
+The final implementation should be a complete, maintainable, and executable solution to the task described above.

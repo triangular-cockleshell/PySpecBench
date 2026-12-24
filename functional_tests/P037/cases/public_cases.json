@@ -1,0 +1,439 @@
+[
+  {
+    "name": "full_lifecycle",
+    "input": {
+      "default_ttl_seconds": 3600,
+      "timestamp_format": "iso",
+      "state": {
+        "keys": {}
+      },
+      "operations": [
+        {
+          "op": "start",
+          "key": "k1",
+          "request_hash": "h1",
+          "timestamp": "2026-08-01T10:00:00Z",
+          "ttl_seconds": null,
+          "outcome": null
+        },
+        {
+          "op": "complete",
+          "key": "k1",
+          "request_hash": "h1",
+          "timestamp": "2026-08-01T10:00:05Z",
+          "ttl_seconds": null,
+          "outcome": {
+            "status": "ok",
+            "response": {
+              "id": 1
+            }
+          }
+        },
+        {
+          "op": "get",
+          "key": "k1",
+          "request_hash": "h1",
+          "timestamp": "2026-08-01T10:00:06Z",
+          "ttl_seconds": null,
+          "outcome": null
+        }
+      ]
+    },
+    "expected": {
+      "results": [
+        {
+          "op": "start",
+          "key": "k1",
+          "found": false,
+          "status": "in_progress",
+          "outcome": null
+        },
+        {
+          "op": "complete",
+          "key": "k1",
+          "found": true,
+          "status": "completed",
+          "outcome": {
+            "status": "ok",
+            "response": {
+              "id": 1
+            }
+          }
+        },
+        {
+          "op": "get",
+          "key": "k1",
+          "found": true,
+          "status": "completed",
+          "outcome": {
+            "status": "ok",
+            "response": {
+              "id": 1
+            }
+          }
+        }
+      ],
+      "state": {
+        "keys": {
+          "k1": {
+            "request_hash": "h1",
+            "status": "completed",
+            "started_at": "2026-08-01T10:00:00Z",
+            "ttl_seconds": 3600,
+            "outcome": {
+              "status": "ok",
+              "response": {
+                "id": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    "note": "FR-01/FR-02/FR-03: start registers in-progress with the default ttl; complete stores the outcome after hash verification; get returns the exact stored outcome. Timestamps are ISO strings with Z suffix.",
+    "checks": []
+  },
+  {
+    "name": "same_hash_idempotent",
+    "input": {
+      "default_ttl_seconds": 3600,
+      "timestamp_format": "iso",
+      "state": {
+        "keys": {}
+      },
+      "operations": [
+        {
+          "op": "start",
+          "key": "k",
+          "request_hash": "h",
+          "timestamp": "2026-08-01T10:00:00Z",
+          "ttl_seconds": null,
+          "outcome": null
+        },
+        {
+          "op": "start",
+          "key": "k",
+          "request_hash": "h",
+          "timestamp": "2026-08-01T10:00:10Z",
+          "ttl_seconds": null,
+          "outcome": null
+        }
+      ]
+    },
+    "expected": {
+      "results": [
+        {
+          "op": "start",
+          "key": "k",
+          "found": false,
+          "status": "in_progress",
+          "outcome": null
+        },
+        {
+          "op": "start",
+          "key": "k",
+          "found": true,
+          "status": "in_progress",
+          "outcome": null
+        }
+      ],
+      "state": {
+        "keys": {
+          "k": {
+            "request_hash": "h",
+            "status": "in_progress",
+            "started_at": "2026-08-01T10:00:00Z",
+            "ttl_seconds": 3600,
+            "outcome": null
+          }
+        }
+      }
+    },
+    "note": "FR-01/AC-02: restarting an existing in-progress key with the same hash returns the existing record without changing started_at.",
+    "checks": []
+  },
+  {
+    "name": "in_progress_get_marker",
+    "input": {
+      "default_ttl_seconds": 3600,
+      "timestamp_format": "iso",
+      "state": {
+        "keys": {}
+      },
+      "operations": [
+        {
+          "op": "start",
+          "key": "k",
+          "request_hash": "h",
+          "timestamp": "2026-08-01T10:00:00Z",
+          "ttl_seconds": null,
+          "outcome": null
+        },
+        {
+          "op": "get",
+          "key": "k",
+          "request_hash": "h",
+          "timestamp": "2026-08-01T10:00:01Z",
+          "ttl_seconds": null,
+          "outcome": null
+        }
+      ]
+    },
+    "expected": {
+      "results": [
+        {
+          "op": "start",
+          "key": "k",
+          "found": false,
+          "status": "in_progress",
+          "outcome": null
+        },
+        {
+          "op": "get",
+          "key": "k",
+          "found": true,
+          "status": "in_progress",
+          "outcome": null
+        }
+      ],
+      "state": {
+        "keys": {
+          "k": {
+            "request_hash": "h",
+            "status": "in_progress",
+            "started_at": "2026-08-01T10:00:00Z",
+            "ttl_seconds": 3600,
+            "outcome": null
+          }
+        }
+      }
+    },
+    "note": "FR-03: getting an in-progress key returns the in-progress marker (status in_progress, outcome null).",
+    "checks": []
+  },
+  {
+    "name": "ttl_expiry_and_restart",
+    "input": {
+      "default_ttl_seconds": 3600,
+      "timestamp_format": "iso",
+      "state": {
+        "keys": {}
+      },
+      "operations": [
+        {
+          "op": "start",
+          "key": "k",
+          "request_hash": "h",
+          "timestamp": "2026-08-01T10:00:00Z",
+          "ttl_seconds": 60,
+          "outcome": null
+        },
+        {
+          "op": "get",
+          "key": "k",
+          "request_hash": "h",
+          "timestamp": "2026-08-01T10:01:01Z",
+          "ttl_seconds": null,
+          "outcome": null
+        },
+        {
+          "op": "start",
+          "key": "k",
+          "request_hash": "h",
+          "timestamp": "2026-08-01T10:01:01Z",
+          "ttl_seconds": 60,
+          "outcome": null
+        }
+      ]
+    },
+    "expected": {
+      "results": [
+        {
+          "op": "start",
+          "key": "k",
+          "found": false,
+          "status": "in_progress",
+          "outcome": null
+        },
+        {
+          "op": "get",
+          "key": "k",
+          "found": false,
+          "status": "absent",
+          "outcome": null
+        },
+        {
+          "op": "start",
+          "key": "k",
+          "found": false,
+          "status": "in_progress",
+          "outcome": null
+        }
+      ],
+      "state": {
+        "keys": {
+          "k": {
+            "request_hash": "h",
+            "status": "in_progress",
+            "started_at": "2026-08-01T10:01:01Z",
+            "ttl_seconds": 60,
+            "outcome": null
+          }
+        }
+      }
+    },
+    "note": "FR-05: 61 seconds after start the ttl-60 key is expired; get reports absent, found=false and outcome=null. A new start registers a fresh record at the supplied timestamp.",
+    "checks": []
+  },
+  {
+    "name": "err_different_hash_conflict",
+    "input": {
+      "default_ttl_seconds": 3600,
+      "timestamp_format": "iso",
+      "state": {
+        "keys": {}
+      },
+      "operations": [
+        {
+          "op": "start",
+          "key": "k",
+          "request_hash": "h1",
+          "timestamp": "2026-08-01T10:00:00Z",
+          "ttl_seconds": null,
+          "outcome": null
+        },
+        {
+          "op": "start",
+          "key": "k",
+          "request_hash": "h2",
+          "timestamp": "2026-08-01T10:00:01Z",
+          "ttl_seconds": null,
+          "outcome": null
+        }
+      ]
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'idempotency key reused with a different request hash' - FR-04 rejects reuse with a mismatched hash."
+  },
+  {
+    "name": "err_empty_key",
+    "input": {
+      "default_ttl_seconds": 3600,
+      "timestamp_format": "iso",
+      "state": {
+        "keys": {}
+      },
+      "operations": [
+        {
+          "op": "start",
+          "key": "",
+          "request_hash": "h",
+          "timestamp": "2026-08-01T10:00:00Z",
+          "ttl_seconds": null,
+          "outcome": null
+        }
+      ]
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'empty or whitespace-only key'."
+  },
+  {
+    "name": "err_invalid_timestamp",
+    "input": {
+      "default_ttl_seconds": 3600,
+      "timestamp_format": "iso",
+      "state": {
+        "keys": {}
+      },
+      "operations": [
+        {
+          "op": "start",
+          "key": "k",
+          "request_hash": "h",
+          "timestamp": "yesterday",
+          "ttl_seconds": null,
+          "outcome": null
+        }
+      ]
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'invalid timestamp string'."
+  },
+  {
+    "name": "err_complete_unknown_key",
+    "input": {
+      "default_ttl_seconds": 3600,
+      "timestamp_format": "iso",
+      "state": {
+        "keys": {}
+      },
+      "operations": [
+        {
+          "op": "complete",
+          "key": "ghost",
+          "request_hash": "h",
+          "timestamp": "2026-08-01T10:00:00Z",
+          "ttl_seconds": null,
+          "outcome": {
+            "status": "ok",
+            "response": null
+          }
+        }
+      ]
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'complete on an unknown key'."
+  },
+  {
+    "name": "err_complete_mismatched_hash",
+    "input": {
+      "default_ttl_seconds": 3600,
+      "timestamp_format": "iso",
+      "state": {
+        "keys": {}
+      },
+      "operations": [
+        {
+          "op": "start",
+          "key": "k",
+          "request_hash": "h1",
+          "timestamp": "2026-08-01T10:00:00Z",
+          "ttl_seconds": null,
+          "outcome": null
+        },
+        {
+          "op": "complete",
+          "key": "k",
+          "request_hash": "h2",
+          "timestamp": "2026-08-01T10:00:01Z",
+          "ttl_seconds": null,
+          "outcome": {
+            "status": "ok",
+            "response": null
+          }
+        }
+      ]
+    },
+    "expect_error": true,
+    "note": "Error handling 'complete with mismatched hash' raises ValueError."
+  },
+  {
+    "name": "err_unknown_op",
+    "input": {
+      "default_ttl_seconds": 3600,
+      "timestamp_format": "iso",
+      "state": {
+        "keys": {}
+      },
+      "operations": [
+        {
+          "op": "touch",
+          "key": "k",
+          "timestamp": "2026-08-01T10:00:00Z"
+        }
+      ]
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'unknown op string'."
+  }
+]

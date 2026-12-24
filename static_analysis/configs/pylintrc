@@ -1,0 +1,20 @@
+[MAIN]
+py-version=3.13
+jobs=1
+load-plugins=
+init-hook=
+unsafe-load-any-extension=no
+extension-pkg-allow-list=
+persistent=no
+ignore=
+ignore-patterns=
+
+[REPORTS]
+output-format=json
+reports=no
+score=no
+
+[MESSAGES CONTROL]
+enable=all
+disable=
+

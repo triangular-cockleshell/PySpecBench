@@ -1,0 +1,909 @@
+[
+  {
+    "name": "simple_positional_dispatch",
+    "input": {
+      "commands": [
+        {
+          "name": "greet",
+          "aliases": [],
+          "description": "greet someone",
+          "args": [
+            {
+              "name": "name",
+              "kind": "positional",
+              "type": "string",
+              "required": true
+            }
+          ],
+          "subcommands": [],
+          "handler_id": "v2_echo"
+        }
+      ],
+      "argv": [
+        "greet",
+        "ada"
+      ],
+      "hook_defs": [],
+      "handlers": {
+        "v2_echo": {
+          "kind": "echo_args"
+        }
+      }
+    },
+    "expected": {
+      "command_path": [
+        "greet"
+      ],
+      "parsed_args": {
+        "name": "ada"
+      },
+      "result": {
+        "name": "ada"
+      },
+      "help": null,
+      "hook_log": [],
+      "errors": []
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      }
+    ]
+  },
+  {
+    "name": "typed_args_defaults_and_boolean",
+    "input": {
+      "commands": [
+        {
+          "name": "run",
+          "aliases": [],
+          "description": "run a job",
+          "args": [
+            {
+              "name": "count",
+              "kind": "positional",
+              "type": "int",
+              "required": true
+            },
+            {
+              "name": "level",
+              "kind": "named",
+              "type": "int",
+              "required": false,
+              "default": 1,
+              "flag": "--level"
+            },
+            {
+              "name": "verbose",
+              "kind": "boolean",
+              "type": "bool",
+              "required": false,
+              "default": false,
+              "flag": "--verbose"
+            }
+          ],
+          "subcommands": [],
+          "handler_id": "v2_echo"
+        }
+      ],
+      "argv": [
+        "run",
+        "5",
+        "--level",
+        "3",
+        "--verbose"
+      ],
+      "hook_defs": [],
+      "handlers": {
+        "v2_echo": {
+          "kind": "echo_args"
+        }
+      }
+    },
+    "expected": {
+      "command_path": [
+        "run"
+      ],
+      "parsed_args": {
+        "count": 5,
+        "level": 3,
+        "verbose": true
+      },
+      "result": {
+        "count": 5,
+        "level": 3,
+        "verbose": true
+      },
+      "help": null,
+      "hook_log": [],
+      "errors": []
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      }
+    ]
+  },
+  {
+    "name": "nested_subcommand_aliases",
+    "input": {
+      "commands": [
+        {
+          "name": "remote",
+          "aliases": [
+            "r"
+          ],
+          "description": "remote control",
+          "args": [],
+          "subcommands": [
+            {
+              "name": "add",
+              "aliases": [
+                "a"
+              ],
+              "description": "add remote",
+              "args": [
+                {
+                  "name": "url",
+                  "kind": "named",
+                  "type": "string",
+                  "required": true,
+                  "flag": "--url"
+                }
+              ],
+              "subcommands": [],
+              "handler_id": "v2_echo"
+            }
+          ],
+          "handler_id": "v2_echo"
+        }
+      ],
+      "argv": [
+        "r",
+        "a",
+        "--url",
+        "git@example.com"
+      ],
+      "hook_defs": [],
+      "handlers": {
+        "v2_echo": {
+          "kind": "echo_args"
+        }
+      }
+    },
+    "expected": {
+      "command_path": [
+        "remote",
+        "add"
+      ],
+      "parsed_args": {
+        "url": "git@example.com"
+      },
+      "result": {
+        "url": "git@example.com"
+      },
+      "help": null,
+      "hook_log": [],
+      "errors": []
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      }
+    ]
+  },
+  {
+    "name": "help_for_nested_command",
+    "input": {
+      "commands": [
+        {
+          "name": "remote",
+          "aliases": [],
+          "description": "remote control",
+          "args": [],
+          "subcommands": [
+            {
+              "name": "add",
+              "aliases": [
+                "a"
+              ],
+              "description": "add remote",
+              "args": [
+                {
+                  "name": "url",
+                  "kind": "named",
+                  "type": "string",
+                  "required": true,
+                  "flag": "--url"
+                }
+              ],
+              "subcommands": [],
+              "handler_id": "v2_echo"
+            }
+          ],
+          "handler_id": "v2_echo"
+        }
+      ],
+      "argv": [
+        "remote",
+        "add",
+        "--help"
+      ],
+      "hook_defs": [],
+      "handlers": {
+        "v2_echo": {
+          "kind": "echo_args"
+        }
+      }
+    },
+    "expected": {
+      "command_path": [
+        "remote",
+        "add"
+      ],
+      "parsed_args": {},
+      "result": null,
+      "help": {
+        "name": "remote add",
+        "description": "add remote",
+        "aliases": [
+          "a"
+        ],
+        "args": [
+          {
+            "name": "url",
+            "kind": "named",
+            "type": "string",
+            "flag": "--url",
+            "required": true,
+            "default": null,
+            "choices": null
+          }
+        ],
+        "commands": []
+      },
+      "hook_log": [],
+      "errors": []
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      }
+    ]
+  },
+  {
+    "name": "aggregated_argument_errors",
+    "input": {
+      "commands": [
+        {
+          "name": "run",
+          "aliases": [],
+          "description": "run",
+          "args": [
+            {
+              "name": "count",
+              "kind": "positional",
+              "type": "int",
+              "required": true
+            },
+            {
+              "name": "level",
+              "kind": "named",
+              "type": "int",
+              "required": true,
+              "flag": "--level"
+            }
+          ],
+          "subcommands": [],
+          "handler_id": "v2_echo"
+        }
+      ],
+      "argv": [
+        "run",
+        "notanint",
+        "--unknown",
+        "1"
+      ],
+      "hook_defs": [],
+      "handlers": {
+        "v2_echo": {
+          "kind": "echo_args"
+        }
+      }
+    },
+    "expected": {
+      "command_path": [
+        "run"
+      ],
+      "parsed_args": {},
+      "result": null,
+      "help": null,
+      "hook_log": [],
+      "errors": [
+        {
+          "code": "invalid_value",
+          "argument": "count",
+          "position": 1
+        },
+        {
+          "code": "missing_argument",
+          "argument": "level",
+          "position": null
+        },
+        {
+          "code": "unknown_argument",
+          "argument": null,
+          "position": 2
+        },
+        {
+          "code": "unknown_argument",
+          "argument": null,
+          "position": 3
+        }
+      ]
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      }
+    ]
+  },
+  {
+    "name": "err_unknown_root_command",
+    "input": {
+      "commands": [
+        {
+          "name": "greet",
+          "aliases": [],
+          "description": "",
+          "args": [],
+          "subcommands": [],
+          "handler_id": "v2_echo"
+        }
+      ],
+      "argv": [
+        "nope"
+      ],
+      "hook_defs": [],
+      "handlers": {
+        "v2_echo": {
+          "kind": "echo_args"
+        }
+      }
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "expected": {
+      "command_path": [],
+      "parsed_args": {},
+      "result": null,
+      "help": null,
+      "hook_log": [],
+      "errors": [
+        {
+          "code": "unknown_command",
+          "argument": null,
+          "position": 0
+        }
+      ]
+    },
+    "checks": [
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      }
+    ]
+  },
+  {
+    "name": "err_duplicate_command_name",
+    "input": {
+      "commands": [
+        {
+          "name": "dup",
+          "aliases": [],
+          "description": "",
+          "args": [],
+          "subcommands": [],
+          "handler_id": "v2_echo"
+        },
+        {
+          "name": "dup",
+          "aliases": [],
+          "description": "",
+          "args": [],
+          "subcommands": [],
+          "handler_id": "v2_echo"
+        }
+      ],
+      "argv": [],
+      "hook_defs": [],
+      "handlers": {
+        "v2_echo": {
+          "kind": "echo_args"
+        }
+      }
+    },
+    "expect_error": true,
+    "note": "Reject invalid input with ValueError.",
+    "requirements": [
+      "FR-01"
+    ]
+  },
+  {
+    "name": "err_duplicate_alias",
+    "input": {
+      "commands": [
+        {
+          "name": "a",
+          "aliases": [
+            "x"
+          ],
+          "description": "",
+          "args": [],
+          "subcommands": [],
+          "handler_id": "v2_echo"
+        },
+        {
+          "name": "b",
+          "aliases": [
+            "x"
+          ],
+          "description": "",
+          "args": [],
+          "subcommands": [],
+          "handler_id": "v2_echo"
+        }
+      ],
+      "argv": [],
+      "hook_defs": [],
+      "handlers": {
+        "v2_echo": {
+          "kind": "echo_args"
+        }
+      }
+    },
+    "expect_error": true,
+    "note": "Reject invalid input with ValueError.",
+    "requirements": [
+      "FR-01"
+    ]
+  },
+  {
+    "name": "err_unknown_nested_command",
+    "input": {
+      "commands": [
+        {
+          "name": "remote",
+          "aliases": [],
+          "description": "",
+          "args": [],
+          "subcommands": [
+            {
+              "name": "add",
+              "aliases": [],
+              "description": "",
+              "args": [],
+              "subcommands": [],
+              "handler_id": "v2_echo"
+            }
+          ],
+          "handler_id": "v2_echo"
+        }
+      ],
+      "argv": [
+        "remote",
+        "remove"
+      ],
+      "hook_defs": [],
+      "handlers": {
+        "v2_echo": {
+          "kind": "echo_args"
+        }
+      }
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "expected": {
+      "command_path": [
+        "remote"
+      ],
+      "parsed_args": {},
+      "result": null,
+      "help": null,
+      "hook_log": [],
+      "errors": [
+        {
+          "code": "unknown_command",
+          "argument": null,
+          "position": 1
+        }
+      ]
+    },
+    "checks": [
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      }
+    ]
+  }
+]

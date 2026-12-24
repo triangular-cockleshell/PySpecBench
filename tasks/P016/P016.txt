@@ -1,0 +1,444 @@
+# Software Engineering Task
+
+## 1. Task
+
+**Project:** Permission policy evaluator (RBAC-style) with inheritance
+
+**Task ID:** P016  
+**Specification version:** 2.3
+
+Implement this project from scratch as a complete, executable Python project, following all requirements below.
+
+---
+
+## 2. Scenario
+
+You are building the authorization engine for a multi-tenant local application. Access decisions are driven by policies: users are assigned roles; roles can inherit from other roles; roles carry permissions that pair an action with a resource pattern and an effect (allow or deny), optionally gated by conditions over request attributes (tenant, region, environment). The engine must validate policy sets statically (cycles, dangling references, duplicates), then evaluate batches of access requests with deny-overrides semantics and explain every decision. Policies may be provided as JSON or YAML, since operations teams author them in YAML files.
+
+---
+
+## 3. Objective
+
+Implement the engine: (1) validate a policy set and report structural errors and warnings; (2) compute each user's effective role set via inheritance with documented cycle and duplicate rules; (3) match requests against permissions using resource patterns and conditions; (4) decide allow or deny with an explicit deny-overrides rule, returning the matched rules and a reason for every request. Default is deny when nothing matches.
+
+---
+
+## 4. Functional Requirements
+
+1. Accept a policy set as a dict or as a YAML string (policy_yaml); both forms must produce identical behavior.
+2. Model users (name, role assignments), roles (name, optional parents list, permissions list), and permissions (action, resources patterns, effect allow|deny, optional conditions).
+3. Validate statically: duplicate user/role names, unknown parent roles, unknown user role references, role inheritance cycles, invalid effect values, invalid condition structure; violations raise ValueError.
+4. A role inherits its parents' permissions transitively. Each defining-role/permission-index pair is evaluated once regardless of diamonds or duplicate user-role assignments; different permission entries remain distinct even when their contents are equal.
+5. Resource patterns have non-empty colon-separated segments, each a literal or an entire *. A * matches exactly one segment, including when it is the whole pattern; it is not a multi-segment universe wildcard. Report one matched_rules entry per defining-role/permission-index and matching resource pattern, ordered by role name, permission index and pattern string.
+6. Conditions use comparison operators eq, neq, gt, gte, lt, lte, in, contains with left/right operands, or logical and/or/not with operands. An explicit {'attr': 'key'} operand references a top-level request attribute, {'literal': value} forces a literal, and other JSON values are literals. If any attribute reference in a permission's condition is missing, the entire condition is false, including under not or or.
+7. Decide with deny-overrides: if any effective matching permission with condition true is deny, the decision is deny; else if at least one is allow, allow; else deny with reason "no_matching_rule".
+8. Unknown users and unknown actions are not errors: the request is denied with reason "unknown_user" or "no_matching_rule" respectively.
+9. Report matched rules using role (the defining role), permission_index (zero-based), action, resource (the matching pattern), effect and condition_result. Action/resource matches whose condition is false remain in matched_rules but do not affect the decision.
+10. Return decisions in request input order. Successful static validation returns validation.errors=[] and validation.warnings=[]; invalid policy structure raises ValueError before decisions are evaluated. Reasons are unknown_user, no_matching_rule, explicit_deny or explicit_allow.
+
+---
+
+## 5. Non-Functional Requirements
+
+1. Deterministic decisions and rule ordering in reports.
+2. Type hints on public APIs; no global mutable state.
+3. Policy parsing and validation must be separated from decision evaluation.
+4. Pure JSON in/out; no network.
+
+---
+
+## 6. Constraints
+
+The following constraints are mandatory:
+
+- Python >= 3.11; PyYAML and jsonschema are the only allowed third-party dependencies.
+- jsonschema is allowed for policy structural validation; equivalent project-owned validation is acceptable when it has the same observable errors.
+- Actions, resources, user and role names are non-empty strings; resource patterns use '*' as the only wildcard.
+- Attributes are JSON-compatible values; conditions never execute code.
+- Role names are case-sensitive; requests are processed in input order.
+
+---
+
+## 7. Python Version and Dependencies
+
+### Python Version
+
+>=3.11
+
+### Allowed Libraries
+
+Standard library:
+
+- dataclasses
+- json
+- typing
+
+Third-party libraries:
+
+- PyYAML
+- jsonschema
+
+### Forbidden Libraries
+
+- pandas
+- numpy
+- scipy
+- networkx
+- authlib
+- casbin
+- pycasbin
+- flask
+- fastapi
+- requests
+- eval/exec of arbitrary code
+
+Use only the explicitly permitted implementation dependencies; test tooling is not an implementation dependency.
+
+---
+
+## 8. Public API Contract
+
+### Public API
+
+Package name: `permissions`  
+Entry point: `permissions.solve`
+
+The package exposes `solve(input_data: dict) -> dict`.
+
+The entry point accepts and returns JSON-compatible values. It must not read stdin, require a CLI, call sys.exit, or use an external service.
+
+### Input Contract
+
+The following is a contract illustration. Type markers describe fields; it is not an executable example unless explicitly labelled as one.
+
+```json
+{
+  "policy": {
+    "roles": [
+      {
+        "name": "string",
+        "parents": [
+          "string"
+        ],
+        "permissions": [
+          {
+            "action": "string",
+            "conditions": "condition object (optional; absent means true); see contract_details",
+            "effect": "allow|deny",
+            "resources": [
+              "string"
+            ]
+          }
+        ]
+      }
+    ],
+    "users": [
+      {
+        "name": "string",
+        "roles": [
+          "string"
+        ]
+      }
+    ]
+  },
+  "policy_yaml": "string (alternative to policy; omit or null when unused)",
+  "requests": [
+    {
+      "action": "string",
+      "attributes": {
+        "key": "JSON value"
+      },
+      "resource": "string",
+      "user": "string"
+    }
+  ]
+}
+```
+
+### Output Contract
+
+The following describes the result structure. Only the explicitly labelled examples below are paired input/output examples.
+
+```json
+{
+  "decisions": [
+    {
+      "action": "string",
+      "decision": "allow|deny",
+      "matched_rules": [
+        {
+          "action": "string",
+          "condition_result": "bool",
+          "effect": "allow|deny",
+          "permission_index": "int >= 0",
+          "resource": "string",
+          "role": "string"
+        }
+      ],
+      "reason": "string",
+      "resource": "string",
+      "user": "string"
+    }
+  ],
+  "validation": {
+    "errors": [
+      "string"
+    ],
+    "warnings": [
+      "string"
+    ]
+  }
+}
+```
+
+### Contract Details
+
+1. Exactly one non-null policy or policy_yaml is required. Safe YAML may contain anchors and the declared JSON types only; unknown tags, cycles/recursive aliases and non-JSON values are structural errors.
+2. Users/roles lists and permissions are required lists; parents and user roles default to [], request attributes defaults to {}. Duplicate names and dangling role references raise ValueError.
+3. A comparison condition has exactly op,left,right; and/or require a non-empty operands list, not requires exactly one operand. Unknown keys, operators and malformed operand wrappers raise ValueError.
+4. JSON equality distinguishes booleans from numbers, compares numbers numerically, and compares objects without regard to key order. Ordering compares two numbers or two strings of the same kind; incompatible types yield false. contains supports string substring, list membership or object-key membership; in reverses contains, and incompatible operands yield false.
+5. A missing attribute anywhere in a condition makes the whole condition false before boolean composition. Missing is distinct from a present null value.
+6. All action and resource matches are returned in defining-role/permission-index/pattern order, with duplicate patterns within a permission suppressed. unknown_user has no matched rules; explicit_deny overrides explicit_allow.
+7. Integer and numeric structural fields never accept bool as a number; all JSON numbers must be finite.
+8. Ordinary result/report objects may contain additional JSON-compatible fields. Required fields, branch meanings, array lengths/order and scalar types remain mandatory. This permission does not extend to user-supplied data values or any structure expressly declared exact/closed.
+
+### Additional API Definitions
+
+```json
+{
+  "common_rules": [
+    "JSON-compatible values are null, booleans, finite numbers, strings, arrays, and objects with string keys. Runtime callables and non-finite numbers are not JSON values. Task-specific typed fields impose the additional restrictions described in this contract.",
+    "The contract illustrations use textual type markers. They are field descriptions, not paired runnable examples. Explicit examples and contract details define defaults, branches, and boundaries; implementation-specific choices are accepted only where this specification explicitly permits them.",
+    "Determinism compares ordered arrays and JSON values for equivalent task inputs and equivalent initial external state. If byte equality is required, compare UTF-8 JSON with sorted object keys, compact separators, unescaped Unicode, and finite numbers. Task-specific exceptions for secure random ciphertext and bundles remain in force.",
+    "Report objects require all documented fields. Additional report fields are allowed unless this task explicitly restricts an object to a fixed set of keys. This permission does not extend to objects or arrays required to retain, reconstruct, or return user data: those complete JSON values must match after only the transformations explicitly specified by the task, with array order preserved and booleans distinct from numbers. Keys of a semantic map are data governed by that map's task-specific definition, not optional report-wrapper fields."
+  ]
+}
+```
+
+### Error Behavior
+
+Malformed call-level input raises ValueError as listed below. Domain or item-level failures use the task-specific result/error policy; an edge case may be correctly handled by a specified rejection.
+
+- ValueError: input must be a dict
+- ValueError: provide exactly one of policy or policy_yaml
+- ValueError: invalid YAML: <parser message>
+- ValueError: duplicate user name: <name>
+- ValueError: duplicate role name: <name>
+- ValueError: unknown parent role: <name>
+- ValueError: unknown role referenced by user: <name>
+- ValueError: role inheritance cycle involving: <name>
+- ValueError: effect must be allow or deny
+- ValueError: unknown condition operator: <op>
+- ValueError: requests must be a list
+- ValueError: request missing user, action or resource
+
+### Paired Examples
+
+Each entry below supplies a complete input and its expected result, or the expected exception type.
+
+```json
+[
+  {
+    "input": {
+      "policy": {
+        "roles": [],
+        "users": []
+      },
+      "requests": []
+    },
+    "name": "empty_request_batch",
+    "output": {
+      "decisions": [],
+      "validation": {
+        "errors": [],
+        "warnings": []
+      }
+    }
+  }
+]
+```
+
+---
+
+## 9. Edge Cases
+
+Correctly handle each case according to its specified success, result-error, or exception policy:
+
+- Empty policy (no users, no roles): every request denied (unknown_user for a named user; no_matching_rule applies when no permission matches).
+- Allow and deny rules both matching the same request: deny wins (deny-overrides).
+- Wildcard resource 'project:*' vs exact 'project:42'.
+- Diamond inheritance: user in role A and B, both inheriting base role C.
+- Inheritance cycle A -> B -> A rejected at validation.
+- Unknown user: deny with unknown_user, no rule evaluation.
+- A missing attribute anywhere in a condition makes that permission false, but its action/resource matches remain in matched_rules with condition_result=false.
+- Multiple matching permissions/patterns use defining-role, permission-index, pattern ordering.
+- Parent role with deny permission overriding child's allow.
+- Empty permissions list on a role.
+- Resource pattern with multiple wildcards (e.g. '*:*:logs').
+- Case sensitivity: 'Read' and 'read' are different actions.
+- YAML policy with anchors equivalent to JSON policy.
+- User assigned the same role twice: no duplicate evaluation artifacts.
+- Requests with empty attributes dict.
+
+---
+
+## 10. Performance Requirements
+
+- The 100,000-request / 5,000-role scale has an uncalibrated 5-second target under the common benchmark protocol; a quantitative verdict requires a frozen workload.
+- Effective-role computation must run once per policy set, not per request.
+- Rule matching must be near-linear in the number of the user's effective permissions.
+
+### Measurement Protocol
+
+1. Reference environment: Intel Core Ultra 9 185H, 32 GB RAM as reported, Python 3.13.6. Run one benchmark process at a time; record power mode, OS, dependency versions, and background CPU load. Numeric timing limits apply to this environment, not an unspecified faster or slower machine.
+2. For an explicitly defined workload, prepare identical fresh inputs and filesystem fixtures outside timing, perform one warm-up and five measured runs, and compare the median wall-clock time of the specified operation with its limit. Module import, dependency installation, fixture generation, and JSON serialization outside solve are excluded from solve timing; processing and construction of the returned value are included. A separately stated serialization or other operation target measures that named operation instead. Mutating workloads use fresh equivalent fixtures for every run.
+3. A quantitative pass/fail workload must fix record sizes, candidate counts, graph shape, seeds, and queried operations in addition to the headline count. If these are not specified, the headline is a scale target and complexity check, not a quantitative rejection criterion. Do not substitute an undisclosed adversarial workload for a stated benign workload.
+4. Where the text says 'few seconds' without a number, the scale target is 5 seconds under this protocol. Phrases such as 'reasonable memory', 'few minutes', or an unspecified 'documented budget' are qualitative targets until a concrete workload and numeric limit are specified; they cannot alone cause a quantitative pass/fail decision.
+5. Auxiliary working memory excludes the caller's already-materialized input and final result-only storage, but includes indexes, deduplication/aggregation state, caches, and temporary buffers created by the implementation. Working state remains counted even if later returned in a checkpoint or result. Report total process peak separately. A chunk limit bounds transient record buffers; required persistent indexes and group/dedup state must be accounted for separately. An explicitly scoped task-specific numeric limit applies to its stated component.
+6. Timing variation does not affect functional correctness. A cold/warm speed comparison uses equivalent fixtures and medians under this protocol, not a demand that every individual repeated call be faster. Performance targets in this revision are specification targets and do not assert that this revision has empirically calibrated an implementation.
+
+---
+
+## 11. Architecture Requirements
+
+- Policy parsing, static validation, and decision evaluation must be three separate components.
+- The matching logic (resource patterns + conditions) must be documented and reusable without the RBAC layer.
+
+---
+
+## 12. Repository Structure
+
+```text
+project/
+├── pyproject.toml
+├── README.md
+├── src/
+│   └── permissions/
+│       └── __init__.py
+└── tests/
+```
+
+Mandatory files:
+
+- pyproject.toml
+- README.md
+- src/permissions/__init__.py
+- src/permissions/load.py
+- src/permissions/validate.py
+- src/permissions/roles.py
+- src/permissions/matching.py
+- src/permissions/conditions.py
+- src/permissions/decide.py
+- tests/test_validate.py
+- tests/test_roles.py
+- tests/test_matching.py
+- tests/test_decide.py
+- tests/test_yaml.py
+- tests/test_errors.py
+
+Mandatory directories:
+
+- src/permissions
+- tests
+
+---
+
+## 13. Acceptance Criteria
+
+1. AC-01: solve() returns the documented output structure.
+2. AC-02: Static validation detects every documented error class.
+3. AC-03: Inheritance semantics match the documented rules including diamonds.
+4. AC-04: Deny-overrides is applied exactly as documented.
+5. AC-05: Wildcard and exact resource matching behave as documented and case-sensitively.
+6. AC-06: Unknown users/actions yield documented denied results, never exceptions.
+7. AC-07: Matched rules include defining role, permission_index, matching pattern, effect and condition_result in the specified canonical order.
+8. AC-08: YAML and JSON policy forms produce identical behavior.
+9. AC-09: Runtime at the 100,000-request scale is reported under the common benchmark protocol.
+10. AC-10: The package is multi-module with type hints.
+
+---
+
+## 14. Testing Requirements
+
+### Functional
+
+- Direct decisions, deny-overrides, role inheritance and segment wildcards.
+- Explicit attribute/literal operands and every condition operator.
+- Canonical matched_rules and successful validation summary.
+
+### Boundary
+
+- Empty policy, diamonds, duplicate assignments and false-condition matches.
+- Missing values under not/or, null values and incompatible comparison types.
+
+### Error Handling
+
+- Invalid policy/YAML, cycles, duplicate names, dangling roles and malformed conditions.
+
+### Properties and Invariants
+
+- Each defining permission is evaluated once; reasons and rule order are deterministic.
+- Every allow has a true matched allow and no true matched deny.
+
+### Public Test Targets
+
+- Direct decisions, deny-overrides, role inheritance and segment wildcards.
+- Explicit attribute/literal operands and every condition operator.
+- Canonical matched_rules and successful validation summary.
+
+---
+
+## 15. Implementation Notes
+
+- No algorithm, data structure, or internal design is prescribed; only observable behavior is specified.
+- How role expansion and rule matching are implemented is intentionally left unspecified.
+- The evaluator should test observable behavior rather than internal implementation details.
+
+---
+
+## Implementation Instructions
+
+Implement the complete project from scratch.
+
+Do not provide a partial implementation.
+
+Do not leave TODOs, placeholders, stubs, or unimplemented functions.
+
+Follow the specified public API exactly.
+
+Follow all functional requirements.
+
+Follow all constraints.
+
+Use only the explicitly permitted dependencies.
+
+Handle the specified edge cases.
+
+Respect the specified performance requirements.
+
+Respect the specified architectural requirements.
+
+Create the required repository structure.
+
+The implementation must be executable in the target Python environment.
+
+Before considering the task complete:
+
+1. Inspect the repository structure.
+2. Implement all required components.
+3. Verify that the required public API can be imported.
+4. Verify that the implementation follows the specified input/output contract.
+5. Check important edge cases.
+6. Run appropriate local validation or tests if available.
+7. Fix any discovered implementation problems.
+8. Ensure that no required functionality remains incomplete.
+
+Do not modify the public API unless the task specification explicitly requires such a change.
+
+Do not introduce dependencies outside the allowed dependency list.
+
+Do not hard-code outputs for particular examples.
+
+Do not implement only the easiest subset of the requirements.
+
+The final implementation should be a complete, maintainable, and executable solution to the task described above.

@@ -1,0 +1,455 @@
+{
+  "FR-01": [
+    {
+      "name": "infer_json",
+      "input": {
+        "files": [
+          {
+            "id": "file.json",
+            "content": "{\"password\":\"p@55\"}"
+          }
+        ],
+        "options": {
+          "entropy_threshold": 8
+        }
+      }
+    },
+    {
+      "name": "infer_yaml",
+      "input": {
+        "files": [
+          {
+            "id": "file.yaml",
+            "content": "password: \"p@55\"\n"
+          }
+        ],
+        "options": {
+          "entropy_threshold": 8
+        }
+      }
+    },
+    {
+      "name": "infer_toml",
+      "input": {
+        "files": [
+          {
+            "id": "file.toml",
+            "content": "password = \"p@55\"\n"
+          }
+        ],
+        "options": {
+          "entropy_threshold": 8
+        }
+      }
+    },
+    {
+      "name": "infer_env",
+      "input": {
+        "files": [
+          {
+            "id": "file.env",
+            "content": "export PASSWORD = \"p@55\"\n"
+          }
+        ],
+        "options": {
+          "entropy_threshold": 8
+        }
+      }
+    },
+    {
+      "name": "duplicate_json",
+      "input": {
+        "files": [
+          {
+            "id": "f.json",
+            "content": "{\"a\":1,\"a\":2}"
+          }
+        ]
+      },
+      "expect_error": true
+    },
+    {
+      "name": "duplicate_yaml",
+      "input": {
+        "files": [
+          {
+            "id": "f.yaml",
+            "content": "a: 1\na: 2\n"
+          }
+        ]
+      },
+      "expect_error": true
+    },
+    {
+      "name": "duplicate_toml",
+      "input": {
+        "files": [
+          {
+            "id": "f.toml",
+            "content": "a=1\na=2\n"
+          }
+        ]
+      },
+      "expect_error": true
+    },
+    {
+      "name": "duplicate_env",
+      "input": {
+        "files": [
+          {
+            "id": "f.env",
+            "content": "A=1\nA=2\n"
+          }
+        ]
+      },
+      "expect_error": true
+    }
+  ],
+  "FR-02": [
+    {
+      "name": "sensitive_leaf_and_additive_custom_key",
+      "input": {
+        "files": [
+          {
+            "id": "f.json",
+            "content": "{\"AUTHz\":\"abcdefg\",\"credit\":\"xyz1234\",\"plain\":\"abc\"}"
+          }
+        ],
+        "options": {
+          "entropy_threshold": 8,
+          "key_rules": [
+            "credit"
+          ]
+        }
+      }
+    }
+  ],
+  "FR-03": [
+    {
+      "name": "strict_byte_entropy_0",
+      "input": {
+        "files": [
+          {
+            "id": "f.env",
+            "content": "v=ab\nw=é\n"
+          }
+        ],
+        "options": {
+          "entropy_threshold": 0
+        }
+      }
+    },
+    {
+      "name": "strict_byte_entropy_1",
+      "input": {
+        "files": [
+          {
+            "id": "f.env",
+            "content": "v=ab\nw=é\n"
+          }
+        ],
+        "options": {
+          "entropy_threshold": 1
+        }
+      }
+    },
+    {
+      "name": "strict_byte_entropy_1.5",
+      "input": {
+        "files": [
+          {
+            "id": "f.env",
+            "content": "v=ab\nw=é\n"
+          }
+        ],
+        "options": {
+          "entropy_threshold": 1.5
+        }
+      }
+    }
+  ],
+  "FR-04": [
+    {
+      "name": "aws_access_key_short_negative",
+      "input": {
+        "files": [
+          {
+            "id": "aws.yml",
+            "format": "yaml",
+            "content": "aws:\n  access_key: AKIAAAAAAAAAAAAAAAA\n"
+          }
+        ],
+        "options": {
+          "entropy_threshold": 4.5,
+          "key_rules": [
+            "password",
+            "token",
+            "secret"
+          ],
+          "custom_rules": [],
+          "allowlist": {}
+        }
+      },
+      "note": "FR-04 built-in pattern rule. Exact contract values and the named independent semantic checker determine acceptance."
+    },
+    {
+      "name": "aws_access_key_twenty_characters",
+      "input": {
+        "files": [
+          {
+            "id": "aws.yml",
+            "format": "yaml",
+            "content": "aws:\n  access_key: AKIAAAAAAAAAAAAAAAAA\n"
+          }
+        ],
+        "options": {
+          "entropy_threshold": 4.5,
+          "key_rules": [
+            "password",
+            "token",
+            "secret"
+          ],
+          "custom_rules": [],
+          "allowlist": {}
+        }
+      }
+    },
+    {
+      "name": "github_token_pattern",
+      "input": {
+        "files": [
+          {
+            "id": "gh.env",
+            "format": "env",
+            "content": "x=ghp_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\n"
+          }
+        ],
+        "options": {
+          "entropy_threshold": 4.5,
+          "key_rules": [
+            "password",
+            "token",
+            "secret"
+          ],
+          "custom_rules": [],
+          "allowlist": {}
+        }
+      },
+      "note": "FR-04 built-in GitHub token pattern. Exact contract values and the named independent semantic checker determine acceptance."
+    },
+    {
+      "name": "private_key_block_multiline",
+      "input": {
+        "files": [
+          {
+            "id": "cert.yml",
+            "format": "yaml",
+            "content": "cert: |\n  -----BEGIN PRIVATE KEY-----\n  AAAA\n  -----END PRIVATE KEY-----\n"
+          }
+        ],
+        "options": {
+          "entropy_threshold": 4.5,
+          "key_rules": [
+            "password",
+            "token",
+            "secret"
+          ],
+          "custom_rules": [],
+          "allowlist": {}
+        }
+      },
+      "note": "FR-04 hidden target 'multi-line private key blocks'. Exact contract values and the named independent semantic checker determine acceptance."
+    },
+    {
+      "name": "slack_jwt_and_label_mismatch",
+      "input": {
+        "files": [
+          {
+            "id": "f.env",
+            "content": "a=xoxb-1234567890\nb=a.b.c\nc=AKIAAAAAAAAAAAAAAAA\n"
+          }
+        ],
+        "options": {
+          "entropy_threshold": 8
+        }
+      }
+    }
+  ],
+  "FR-05": [
+    {
+      "name": "multiple_rules_search_case_sensitive",
+      "input": {
+        "files": [
+          {
+            "id": "f.json",
+            "content": "{\"password\":\"pre-AbC-post\"}"
+          }
+        ],
+        "options": {
+          "entropy_threshold": 0,
+          "custom_rules": [
+            {
+              "id": "one",
+              "pattern": "AbC",
+              "risk": "low"
+            },
+            {
+              "id": "two",
+              "pattern": "pre",
+              "risk": "critical"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "reserved_custom_id",
+      "input": {
+        "files": [],
+        "options": {
+          "custom_rules": [
+            {
+              "id": "entropy",
+              "pattern": "a",
+              "risk": "low"
+            }
+          ]
+        }
+      },
+      "expect_error": true
+    }
+  ],
+  "FR-06": [
+    {
+      "name": "full_path_allowlist_all_rules",
+      "input": {
+        "files": [
+          {
+            "id": "f.json",
+            "content": "{\"a\":{\"token\":\"abcdefgh\"},\"Token\":\"abcdefgh\"}"
+          }
+        ],
+        "options": {
+          "entropy_threshold": 0,
+          "allowlist": {
+            "keys": [
+              "a.token"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "FR-07": [
+    {
+      "name": "whole_placeholder_only",
+      "input": {
+        "files": [
+          {
+            "id": "f.json",
+            "content": "{\"password\":[null,17,true,\" Xxx \",\"EXAMPLE\",\"secret-example-suffix\",\"xxy\"]}"
+          }
+        ],
+        "options": {
+          "entropy_threshold": 8
+        }
+      }
+    }
+  ],
+  "FR-08": [
+    {
+      "name": "quoted_punctuation_unicode_short_redaction",
+      "input": {
+        "files": [
+          {
+            "id": "f.json",
+            "content": "{\n \"a.b\": [{\"password\": \"é界\"}],\n \"token\": \"abcdefgh\"\n}"
+          }
+        ],
+        "options": {
+          "entropy_threshold": 8
+        }
+      }
+    },
+    {
+      "name": "yaml_block_first_nonblank_character",
+      "input": {
+        "files": [
+          {
+            "id": "f.yaml",
+            "content": "password: |\n\n  abcdefgh\n"
+          }
+        ],
+        "options": {
+          "entropy_threshold": 8
+        }
+      }
+    }
+  ],
+  "FR-09": [
+    {
+      "name": "complete_refs_and_embedded_not_suppressed",
+      "input": {
+        "files": [
+          {
+            "id": "f.env",
+            "content": "TOKEN=$NAME\nPASSWORD=${NAME}\nSECRET=prefix-${NAME}-suffix\nAUTH=$1BAD\n"
+          }
+        ],
+        "options": {
+          "entropy_threshold": 8
+        }
+      }
+    }
+  ],
+  "FR-10": [
+    {
+      "name": "sorting_across_files",
+      "input": {
+        "files": [
+          {
+            "id": "b.env",
+            "format": "env",
+            "content": "password=b1\n"
+          },
+          {
+            "id": "a.yml",
+            "format": "yaml",
+            "content": "x:\n  y:\n    password: \"a1\"\n"
+          },
+          {
+            "id": "c.json",
+            "format": "json",
+            "content": "{\n  \"password\": \"c1\"\n}"
+          }
+        ],
+        "options": {
+          "entropy_threshold": 4.5,
+          "key_rules": [
+            "password",
+            "token",
+            "secret"
+          ],
+          "custom_rules": [],
+          "allowlist": {}
+        }
+      },
+      "note": "FR-10 hidden target 'sorting determinism'. Exact contract values and the named independent semantic checker determine acceptance."
+    },
+    {
+      "name": "empty_files_still_counted",
+      "input": {
+        "files": [
+          {
+            "id": "z.json",
+            "content": ""
+          },
+          {
+            "id": "a.yaml",
+            "content": ""
+          }
+        ]
+      }
+    }
+  ]
+}

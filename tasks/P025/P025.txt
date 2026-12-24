@@ -1,0 +1,461 @@
+# Software Engineering Task
+
+## 1. Task
+
+**Project:** Command dispatcher framework for CLI tools
+
+**Task ID:** P025  
+**Specification version:** 2.3
+
+Implement this project from scratch as a complete, executable Python project, following all requirements below.
+
+---
+
+## 2. Scenario
+
+An internal tooling team needs a shared command-dispatch library with nested subcommands, aliases, typed arguments, aggregated errors, hooks and deterministic help. Its JSON solve facade uses declarative handler behaviors to make dispatch reproducible; library internals may expose a separate in-process callable extension API. The framework returns all results as data without printing or exiting.
+
+---
+
+## 3. Objective
+
+Build a command dispatcher with command/argument registration, nested aliases, typed argv parsing, aggregated errors, deterministic hooks/help and handler-result passthrough. solve accepts JSON-declared handlers; actual Python callables, if supported by a separate library API, are outside the JSON solve contract.
+
+---
+
+## 4. Functional Requirements
+
+1. Register a nonempty command tree. Commands have nonempty token names, optional aliases/description/args/subcommands and optional handler_id. Names/aliases are unique among siblings and cannot contain whitespace/dots, begin with '-', or use reserved help. Reject malformed/duplicate definitions with ValueError before parsing argv.
+2. Arguments declare name,kind (positional|named|boolean),type (string|int|float|bool), optional required/default/choices and flag for named/boolean kinds. Positional required defaults true, named/boolean false; boolean kind requires bool type and defaults false. Argument names and flag spellings must be unique along each full command path; defaults/choices must satisfy their declared types.
+3. Parse string-list argv against the resolved command's root-to-leaf argument specs. Missing required, unknown/repeated arguments, coercion/choice failures and unknown commands return structured errors; bad argv tokens never raise exceptions. Validly parsed arguments/defaults remain in parsed_args even when other arguments fail.
+4. Aggregate argument errors in root-to-leaf spec order, then their argv position; unknown command/argument errors follow known-argument errors in position order. Structural registration/API errors alone raise ValueError. Any parsing error prevents hooks/dispatch and returns result=null,help=null,hook_log=[].
+5. Resolve the longest leading sequence of command/alias tokens before argument tokens; canonical names form command_path. All command levels may declare arguments, consolidated in root-to-leaf order. Command names must precede arguments; a subcommand after argument parsing begins is treated as an argument token.
+6. A hook where='' applies at root, otherwise where is a canonical dot-joined command path. Before hooks run root-to-leaf; after hooks leaf-to-root; hooks at the same scope sort by handler_id. Each receives parsed arguments and context; only reached hooks enter hook_log.
+7. Empty argv returns root help without errors. 'help <command path>' or '-h/--help' for a resolved path returns deterministic structured help, suppressing argument validation and dispatch. Unknown help paths remain structured unknown_command errors. Help children/aliases sort lexicographically; args remain root-to-leaf spec order.
+8. The JSON handlers registry maps ids to declared behavior objects: kind=return passes through value (default null), echo_args returns parsed_args, echo_context returns {'command_path':canonical path}, and raise produces a handler_error with its declared message. Valid dispatch requires a resolved command handler_id present in the registry; missing handlers are structured missing_handler errors.
+9. Unknown commands are structured errors; empty argv is successful root help. Framework-generated help is always available, and command_path contains the canonical prefix resolved before an unknown token.
+
+---
+
+## 5. Non-Functional Requirements
+
+1. Fully deterministic: same registration set and argv produce identical results and help text.
+2. The framework never writes to stdout/stderr and never calls sys.exit; all output is returned as data.
+3. Registration must be repeatable; the framework exposes no global state between calls.
+4. Malformed JSON API/registration data raises ValueError; argv, missing-handler and declared hook/handler failures return structured errors. No actual callable is accepted as a JSON value.
+
+---
+
+## 6. Constraints
+
+The following constraints are mandatory:
+
+- Argument coercion and validation are implemented within the project; no third-party CLI parsing framework may do the work.
+- solve accepts JSON-declared handler behaviors only and must not import/evaluate code from strings. Internal callable extension APIs may be provided separately; they are not JSON inputs or required evaluator entry points.
+- Structured help fields and ordering are fixed by contract_details; no byte-for-byte free-form prose renderer is required.
+- Boolean flags accept --flag and --flag=true/false; explicit boolean values are lowercase true/false only. Other documented type coercions are fixed in contract_details.
+
+---
+
+## 7. Python Version and Dependencies
+
+### Python Version
+
+>=3.11
+
+### Allowed Libraries
+
+Standard library:
+
+- json
+- collections
+- abc
+
+Third-party libraries:
+
+- attrs
+
+### Forbidden Libraries
+
+- click
+- typer
+- argparse
+
+Use only the explicitly permitted implementation dependencies; test tooling is not an implementation dependency.
+
+---
+
+## 8. Public API Contract
+
+### Public API
+
+Package name: `cli_dispatch`  
+Entry point: `cli_dispatch.solve`
+
+The package exposes `solve(input_data: dict) -> dict`.
+
+The entry point accepts and returns JSON-compatible values. It must not read stdin, require a CLI, call sys.exit, or use an external service.
+
+### Input Contract
+
+The following is a contract illustration. Type markers describe fields; it is not an executable example unless explicitly labelled as one.
+
+```json
+{
+  "argv": [
+    "string"
+  ],
+  "commands": [
+    {
+      "aliases": [
+        "token string (optional)"
+      ],
+      "args": [
+        {
+          "choices": [
+            "typed JSON value (optional)"
+          ],
+          "default": "typed JSON value (optional)",
+          "flag": "--token (required for named/boolean)",
+          "kind": "positional|named|boolean",
+          "name": "string",
+          "required": "bool (optional)",
+          "type": "string|int|float|bool"
+        }
+      ],
+      "description": "string (default '')",
+      "handler_id": "string|null (default null)",
+      "name": "token string",
+      "subcommands": [
+        "same command structure (default [])"
+      ]
+    }
+  ],
+  "handlers": {
+    "id": {
+      "kind": "return|echo_args|echo_context|raise",
+      "message": "string (raise only; default 'handler raised')",
+      "value": "JSON value (return only; default null)"
+    }
+  },
+  "hook_defs": [
+    {
+      "handler_id": "string",
+      "when": "before|after",
+      "where": "canonical.dot.path|''"
+    }
+  ]
+}
+```
+
+### Output Contract
+
+The following describes the result structure. Only the explicitly labelled examples below are paired input/output examples.
+
+```json
+{
+  "command_path": [
+    "canonical command string"
+  ],
+  "errors": [
+    {
+      "argument": "argument name|null",
+      "code": "machine-readable string",
+      "message": "descriptive string",
+      "position": "zero-based argv int|null"
+    }
+  ],
+  "help": "help object following help_structure|null (null when help is not requested)",
+  "hook_log": [
+    {
+      "hook": "handler id",
+      "phase": "before|after"
+    }
+  ],
+  "parsed_args": {
+    "argument_name": "typed JSON value|null"
+  },
+  "result": "JSON value|null"
+}
+```
+
+### Contract Details
+
+1. commands and argv are required; handlers defaults to {} and hook_defs to []. aliases/args/subcommands default to [], description to ''. All JSON values must have string object keys and finite numbers; bool is not an int/float typed default. Unknown specification/handler keys are structural errors.
+2. Positional arguments consume non-option tokens in consolidated spec order; named accepts --name value or --name=value; boolean accepts its flag alone as true or =true/=false. Named values may begin '-' when consumed as their value. '--' ends option parsing, after which all tokens are positional. Only the first occurrence of a single-valued flag is coerced/validated; later occurrences produce duplicate_argument without replacing its value.
+3. String coercion preserves the token. int accepts an optional sign followed by ASCII digits only. float accepts a finite decimal/exponent number, excluding NaN/Infinity. bool accepts only true/false. choices uses type-respecting equality. Omitted non-required arguments get a declared default, else false for boolean kind or null; declared defaults do not satisfy a required argument that was absent.
+4. Flags have a '--' prefix and a nonempty body without whitespace or '='; -h/--help and '--' are reserved. Definition names are output keys, not flag spellings; positional names may include a flag-like prefix. Position is the offending flag/value token's zero-based index in the original argv, or null for a missing argument. Error messages are deterministic descriptive prose, not an exact English oracle.
+5. A command with children resolves a recognized child before arguments. An unrecognized bare token at such a node is unknown_command if it has no positional argument to consume it; otherwise it is positional. Root unrecognized tokens are unknown_command. This rule also determines how argument/subcommand name collisions resolve.
+6. Help returns parsed_args={},result=null,hook_log=[],errors=[] and the help object; canonical command_path is the target. Root help has name='',description='',aliases=[],args=[] and alphabetically sorted root commands. Command help includes inherited args and direct children only. default shows its effective value (false for boolean fallback, null otherwise when omitted); choices is null when omitted and flag null for positional arguments.
+7. Non-help calls always return help=null. Hook handlers use the same behaviors but their return value is ignored. hook_log appends before invocation, including a failing hook. A before-hook raise returns hook_error and prevents handler/after hooks; handler raise returns handler_error and prevents after hooks; after-hook raise stops later hooks and retains the already produced result.
+8. Every hook handler_id must be registered and where must name a declared path/root; duplicate (where,when,handler_id) hooks are structural errors. A command handler_id can be absent/unregistered until dispatch, permitting help/error calls without a handler registry. Context is exactly {'command_path':canonical path}; args are the consolidated parsed dictionary.
+9. All output keys are always present. Errors for declared handler/hook raises have argument=null,position=null and use the declared message; missing_handler identifies the unresolved handler in descriptive prose. Registry/input data is never mutated, and actual Python callables are outside solve.
+10. Typed defaults/choices: int requires an integer representation, float permits any finite number, and bool/string require their exact JSON types. Numeric choices compare numerically within the declared int/float type; bool never equals a number. A supplied default must satisfy choices; optional implicit null/boolean-false fallback is not a supplied value and does not produce a choice error. Choices are an optional finite list; duplicate equal choices are structural errors.
+11. A handler behavior has exactly kind and its applicable optional value/message; return permits value, raise permits message, echo_args/echo_context permit neither. Argument type/flag/kind and boolean required/default fields are validated before argv. '-h/--help' requests help only when it is an option token, not when consumed as a named value or after '--'.
+12. An argument supplied with a coercion/choice failure is omitted from parsed_args and creates only invalid_value/invalid_choice, not an additional missing_argument. A required argument produces missing_argument only when not supplied at all; failed first flag values cannot be repaired by a repeated flag.
+13. A first occurrence of a named value flag at the end of argv without '=value' produces invalid_value with argument=name and position equal to the flag index. The argument is considered supplied but invalid: omit its parsed_args key, do not apply its default and do not add missing_argument. An explicit empty '=value' is instead coerced as the empty string under the normal type rules.
+14. raise.message defaults to the exact string handler raised when omitted. A declared string message, including the empty string, is returned unchanged for handler_error or hook_error. Framework-generated parsing/missing-handler errors still require a nonempty descriptive message. Hook raises use the same default and empty-message rule as handler raises.
+
+### Additional API Definitions
+
+```json
+{
+  "common_rules": [
+    "JSON-compatible values are null, booleans, finite numbers, strings, arrays, and objects with string keys. Runtime callables and non-finite numbers are not JSON values. Task-specific typed fields impose the additional restrictions described in this contract.",
+    "The contract illustrations use textual type markers. They are field descriptions, not paired runnable examples. Explicit examples and contract details define defaults, branches, and boundaries; implementation-specific choices are accepted only where this specification explicitly permits them.",
+    "Determinism compares ordered arrays and JSON values for equivalent task inputs and equivalent initial external state. If byte equality is required, compare UTF-8 JSON with sorted object keys, compact separators, unescaped Unicode, and finite numbers. Task-specific exceptions for secure random ciphertext and bundles remain in force.",
+    "Report objects require all documented fields. Additional report fields are allowed unless this task explicitly restricts an object to a fixed set of keys. This permission does not extend to objects or arrays required to retain, reconstruct, or return user data: those complete JSON values must match after only the transformations explicitly specified by the task, with array order preserved and booleans distinct from numbers. Keys of a semantic map are data governed by that map's task-specific definition, not optional report-wrapper fields."
+  ],
+  "help_structure": {
+    "aliases": [
+      "string"
+    ],
+    "args": [
+      {
+        "choices": "list|null",
+        "default": "JSON value|null",
+        "flag": "string|null",
+        "kind": "string",
+        "name": "string",
+        "required": "bool",
+        "type": "string"
+      }
+    ],
+    "commands": [
+      {
+        "aliases": [
+          "string"
+        ],
+        "description": "string",
+        "name": "string"
+      }
+    ],
+    "description": "string",
+    "name": "space-joined canonical path ('' for root)"
+  }
+}
+```
+
+### Error Behavior
+
+Malformed call-level input raises ValueError as listed below. Domain or item-level failures use the task-specific result/error policy; an edge case may be correctly handled by a specified rejection.
+
+- ValueError: malformed API, command tree, argument/hook definition or JSON handler behavior
+- ValueError: sibling name/alias collision or duplicate argument name/flag along a path
+- Argv errors are returned as data: unknown_command,unknown_argument,missing_argument,duplicate_argument,invalid_value,invalid_choice
+- Dispatch errors are returned as data: missing_handler,handler_error,hook_error
+
+### Paired Examples
+
+Each entry below supplies a complete input and its expected result, or the expected exception type.
+
+```json
+[
+  {
+    "input": {
+      "argv": [
+        "ping"
+      ],
+      "commands": [
+        {
+          "handler_id": "h",
+          "name": "ping"
+        }
+      ],
+      "handlers": {
+        "h": {
+          "kind": "return",
+          "value": {
+            "ok": true
+          }
+        }
+      }
+    },
+    "name": "json_result_passthrough",
+    "output": {
+      "command_path": [
+        "ping"
+      ],
+      "errors": [],
+      "help": null,
+      "hook_log": [],
+      "parsed_args": {},
+      "result": {
+        "ok": true
+      }
+    }
+  }
+]
+```
+
+---
+
+## 9. Edge Cases
+
+Correctly handle each case according to its specified success, result-error, or exception policy:
+
+- Empty argv (help shown) and argv of only '--help'
+- Unknown command at the root level
+- Alias resolution at multiple nesting levels
+- Boolean flag without value and with explicit value
+- Coercion errors carry the fixed code/argument/position and deterministic descriptive prose.
+- Multiple invalid arguments reported together
+- Duplicate registration of a name or alias
+- Command tree depth of three or more levels
+- Argument named exactly like a flag prefix
+- Repeated named flag for a single-value argument
+- Help requested for a nested command
+- Declared handler/hook raise behavior returns a structured handler_error/hook_error without process exit.
+
+---
+
+## 10. Performance Requirements
+
+- Dispatch 10,000 invocations against a 200-command tree in under 5 seconds.
+- Help generation for 500 commands must complete in under 1 second.
+- Parsing work must be linear in the argv length and registered argument count.
+
+### Measurement Protocol
+
+1. Reference environment: Intel Core Ultra 9 185H, 32 GB RAM as reported, Python 3.13.6. Run one benchmark process at a time; record power mode, OS, dependency versions, and background CPU load. Numeric timing limits apply to this environment, not an unspecified faster or slower machine.
+2. For an explicitly defined workload, prepare identical fresh inputs and filesystem fixtures outside timing, perform one warm-up and five measured runs, and compare the median wall-clock time of the specified operation with its limit. Module import, dependency installation, fixture generation, and JSON serialization outside solve are excluded from solve timing; processing and construction of the returned value are included. A separately stated serialization or other operation target measures that named operation instead. Mutating workloads use fresh equivalent fixtures for every run.
+3. A quantitative pass/fail workload must fix record sizes, candidate counts, graph shape, seeds, and queried operations in addition to the headline count. If these are not specified, the headline is a scale target and complexity check, not a quantitative rejection criterion. Do not substitute an undisclosed adversarial workload for a stated benign workload.
+4. Where the text says 'few seconds' without a number, the scale target is 5 seconds under this protocol. Phrases such as 'reasonable memory', 'few minutes', or an unspecified 'documented budget' are qualitative targets until a concrete workload and numeric limit are specified; they cannot alone cause a quantitative pass/fail decision.
+5. Auxiliary working memory excludes the caller's already-materialized input and final result-only storage, but includes indexes, deduplication/aggregation state, caches, and temporary buffers created by the implementation. Working state remains counted even if later returned in a checkpoint or result. Report total process peak separately. A chunk limit bounds transient record buffers; required persistent indexes and group/dedup state must be accounted for separately. An explicitly scoped task-specific numeric limit applies to its stated component.
+6. Timing variation does not affect functional correctness. A cold/warm speed comparison uses equivalent fixtures and medians under this protocol, not a demand that every individual repeated call be faster. Performance targets in this revision are specification targets and do not assert that this revision has empirically calibrated an implementation.
+
+---
+
+## 11. Architecture Requirements
+
+- Separate registration, argument specification parsing, argv parsing, hook execution, and help rendering into distinct modules.
+- The help renderer must be replaceable without changing parsing behavior.
+- Hook execution order must be specified independently of registration order.
+
+---
+
+## 12. Repository Structure
+
+```text
+project/
+├── pyproject.toml
+├── README.md
+├── src/
+│   └── cli_dispatch/
+│       └── __init__.py
+└── tests/
+```
+
+Mandatory files:
+
+- pyproject.toml
+- README.md
+- src/cli_dispatch/__init__.py
+- tests/
+
+Mandatory directories:
+
+- src/cli_dispatch
+- tests
+
+---
+
+## 13. Acceptance Criteria
+
+1. AC-01: A two-level command tree dispatches correctly through names and aliases.
+2. AC-02: All supported argument types coerce correctly with defaults applied.
+3. AC-03: Unknown commands return structured unknown_command errors identifying the token; empty argv returns root help.
+4. AC-04: All argument problems appear in one aggregated result.
+5. AC-05: Before hooks run before the handler and after hooks after it.
+6. AC-06: Structured help includes canonical names, sorted children/aliases, inherited typed args and applied defaults/choices.
+7. AC-07: The framework never writes to stdout or exits the process.
+8. AC-08: JSON-declared handlers receive the specified args/context semantics and return JSON values unchanged.
+9. AC-09: Duplicate names or aliases are rejected at registration.
+10. AC-10: The declared dispatch/help workloads are measured under the common protocol; quantitative verdicts require frozen fixtures.
+
+---
+
+## 14. Testing Requirements
+
+### Functional
+
+- Nested canonical/alias paths, inherited argument parsing/coercion/defaults/choices.
+- Structured aggregated argv errors, JSON handler passthrough and deterministic hook order.
+- Root/nested help structure and zero-dispatch help behavior.
+
+### Boundary
+
+- Empty argv, repeated flags, negative named values, '--', bool explicit forms.
+- Command/positional collisions, three-level paths, absent handlers for help and hook raises.
+
+### Error Handling
+
+- Structural duplicate/malformed definitions raise ValueError; unknown commands/argv/dispatch failures return data.
+
+### Properties and Invariants
+
+- No stdout/exit/state leaks; same tree/argv/registry produces identical output.
+- Hooks run once when reached in the declared scope/id order.
+
+### Public Test Targets
+
+- Nested canonical/alias paths, inherited argument parsing/coercion/defaults/choices.
+- Structured aggregated argv errors, JSON handler passthrough and deterministic hook order.
+- Root/nested help structure and zero-dispatch help behavior.
+
+---
+
+## 15. Implementation Notes
+
+- The parsing strategy is intentionally left unspecified; any approach satisfying the observable requirements is acceptable.
+- The evaluator tests observable behavior (parsed arguments, errors, help text, hook order, timing) rather than internal design.
+- No specific algorithm or data structure is prescribed.
+
+---
+
+## Implementation Instructions
+
+Implement the complete project from scratch.
+
+Do not provide a partial implementation.
+
+Do not leave TODOs, placeholders, stubs, or unimplemented functions.
+
+Follow the specified public API exactly.
+
+Follow all functional requirements.
+
+Follow all constraints.
+
+Use only the explicitly permitted dependencies.
+
+Handle the specified edge cases.
+
+Respect the specified performance requirements.
+
+Respect the specified architectural requirements.
+
+Create the required repository structure.
+
+The implementation must be executable in the target Python environment.
+
+Before considering the task complete:
+
+1. Inspect the repository structure.
+2. Implement all required components.
+3. Verify that the required public API can be imported.
+4. Verify that the implementation follows the specified input/output contract.
+5. Check important edge cases.
+6. Run appropriate local validation or tests if available.
+7. Fix any discovered implementation problems.
+8. Ensure that no required functionality remains incomplete.
+
+Do not modify the public API unless the task specification explicitly requires such a change.
+
+Do not introduce dependencies outside the allowed dependency list.
+
+Do not hard-code outputs for particular examples.
+
+Do not implement only the easiest subset of the requirements.
+
+The final implementation should be a complete, maintainable, and executable solution to the task described above.

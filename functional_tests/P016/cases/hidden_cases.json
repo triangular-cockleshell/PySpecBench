@@ -1,0 +1,3517 @@
+[
+  {
+    "name": "diamond_inheritance_no_double_eval",
+    "input": {
+      "policy": {
+        "users": [
+          {
+            "name": "u",
+            "roles": [
+              "left",
+              "right"
+            ]
+          }
+        ],
+        "roles": [
+          {
+            "name": "base",
+            "parents": [],
+            "permissions": [
+              {
+                "action": "read",
+                "resources": [
+                  "doc:*"
+                ],
+                "effect": "allow"
+              }
+            ]
+          },
+          {
+            "name": "left",
+            "parents": [
+              "base"
+            ],
+            "permissions": []
+          },
+          {
+            "name": "right",
+            "parents": [
+              "base"
+            ],
+            "permissions": []
+          }
+        ]
+      },
+      "policy_yaml": null,
+      "requests": [
+        {
+          "user": "u",
+          "action": "read",
+          "resource": "doc:7",
+          "attributes": {}
+        }
+      ]
+    },
+    "expected": {
+      "validation": {
+        "errors": [],
+        "warnings": []
+      },
+      "decisions": [
+        {
+          "user": "u",
+          "action": "read",
+          "resource": "doc:7",
+          "decision": "allow",
+          "reason": "explicit_allow",
+          "matched_rules": [
+            {
+              "role": "base",
+              "permission_index": 0,
+              "action": "read",
+              "resource": "doc:*",
+              "effect": "allow",
+              "condition_result": true
+            }
+          ]
+        }
+      ]
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ]
+  },
+  {
+    "name": "condition_and_operators",
+    "input": {
+      "policy": {
+        "users": [
+          {
+            "name": "u",
+            "roles": [
+              "r"
+            ]
+          }
+        ],
+        "roles": [
+          {
+            "name": "r",
+            "parents": [],
+            "permissions": [
+              {
+                "action": "write",
+                "resources": [
+                  "db:*"
+                ],
+                "effect": "allow",
+                "conditions": {
+                  "op": "and",
+                  "operands": [
+                    {
+                      "op": "eq",
+                      "left": {
+                        "attr": "tenant"
+                      },
+                      "right": "t1"
+                    },
+                    {
+                      "op": "in",
+                      "left": {
+                        "attr": "region"
+                      },
+                      "right": [
+                        "eu",
+                        "us"
+                      ]
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "policy_yaml": null,
+      "requests": [
+        {
+          "user": "u",
+          "action": "write",
+          "resource": "db:1",
+          "attributes": {
+            "tenant": "t1",
+            "region": "eu"
+          }
+        },
+        {
+          "user": "u",
+          "action": "write",
+          "resource": "db:1",
+          "attributes": {
+            "tenant": "t2",
+            "region": "eu"
+          }
+        },
+        {
+          "user": "u",
+          "action": "write",
+          "resource": "db:1",
+          "attributes": {
+            "tenant": "t1",
+            "region": "asia"
+          }
+        }
+      ]
+    },
+    "expected": {
+      "validation": {
+        "errors": [],
+        "warnings": []
+      },
+      "decisions": [
+        {
+          "user": "u",
+          "action": "write",
+          "resource": "db:1",
+          "decision": "allow",
+          "reason": "explicit_allow",
+          "matched_rules": [
+            {
+              "role": "r",
+              "permission_index": 0,
+              "action": "write",
+              "resource": "db:*",
+              "effect": "allow",
+              "condition_result": true
+            }
+          ]
+        },
+        {
+          "user": "u",
+          "action": "write",
+          "resource": "db:1",
+          "decision": "deny",
+          "reason": "no_matching_rule",
+          "matched_rules": [
+            {
+              "role": "r",
+              "permission_index": 0,
+              "action": "write",
+              "resource": "db:*",
+              "effect": "allow",
+              "condition_result": false
+            }
+          ]
+        },
+        {
+          "user": "u",
+          "action": "write",
+          "resource": "db:1",
+          "decision": "deny",
+          "reason": "no_matching_rule",
+          "matched_rules": [
+            {
+              "role": "r",
+              "permission_index": 0,
+              "action": "write",
+              "resource": "db:*",
+              "effect": "allow",
+              "condition_result": false
+            }
+          ]
+        }
+      ]
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ]
+  },
+  {
+    "name": "missing_attribute_condition_false",
+    "input": {
+      "policy": {
+        "users": [
+          {
+            "name": "u",
+            "roles": [
+              "r"
+            ]
+          }
+        ],
+        "roles": [
+          {
+            "name": "r",
+            "parents": [],
+            "permissions": [
+              {
+                "action": "read",
+                "resources": [
+                  "*"
+                ],
+                "effect": "allow",
+                "conditions": {
+                  "op": "eq",
+                  "left": {
+                    "attr": "plan"
+                  },
+                  "right": "gold"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "policy_yaml": null,
+      "requests": [
+        {
+          "user": "u",
+          "action": "read",
+          "resource": "x",
+          "attributes": {}
+        }
+      ]
+    },
+    "expected": {
+      "validation": {
+        "errors": [],
+        "warnings": []
+      },
+      "decisions": [
+        {
+          "user": "u",
+          "action": "read",
+          "resource": "x",
+          "decision": "deny",
+          "reason": "no_matching_rule",
+          "matched_rules": [
+            {
+              "role": "r",
+              "permission_index": 0,
+              "action": "read",
+              "resource": "*",
+              "effect": "allow",
+              "condition_result": false
+            }
+          ]
+        }
+      ]
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ]
+  },
+  {
+    "name": "multi_wildcard_pattern",
+    "input": {
+      "policy": {
+        "users": [
+          {
+            "name": "u",
+            "roles": [
+              "r"
+            ]
+          }
+        ],
+        "roles": [
+          {
+            "name": "r",
+            "parents": [],
+            "permissions": [
+              {
+                "action": "access",
+                "resources": [
+                  "*:*:logs"
+                ],
+                "effect": "allow"
+              }
+            ]
+          }
+        ]
+      },
+      "policy_yaml": null,
+      "requests": [
+        {
+          "user": "u",
+          "action": "access",
+          "resource": "a:b:logs",
+          "attributes": {}
+        },
+        {
+          "user": "u",
+          "action": "access",
+          "resource": "a:b:c:logs",
+          "attributes": {}
+        }
+      ]
+    },
+    "expected": {
+      "validation": {
+        "errors": [],
+        "warnings": []
+      },
+      "decisions": [
+        {
+          "user": "u",
+          "action": "access",
+          "resource": "a:b:logs",
+          "decision": "allow",
+          "reason": "explicit_allow",
+          "matched_rules": [
+            {
+              "role": "r",
+              "permission_index": 0,
+              "action": "access",
+              "resource": "*:*:logs",
+              "effect": "allow",
+              "condition_result": true
+            }
+          ]
+        },
+        {
+          "user": "u",
+          "action": "access",
+          "resource": "a:b:c:logs",
+          "decision": "deny",
+          "reason": "no_matching_rule",
+          "matched_rules": []
+        }
+      ]
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ]
+  },
+  {
+    "name": "case_sensitive_actions",
+    "input": {
+      "policy": {
+        "users": [
+          {
+            "name": "u",
+            "roles": [
+              "r"
+            ]
+          }
+        ],
+        "roles": [
+          {
+            "name": "r",
+            "parents": [],
+            "permissions": [
+              {
+                "action": "read",
+                "resources": [
+                  "*"
+                ],
+                "effect": "allow"
+              }
+            ]
+          }
+        ]
+      },
+      "policy_yaml": null,
+      "requests": [
+        {
+          "user": "u",
+          "action": "Read",
+          "resource": "x",
+          "attributes": {}
+        }
+      ]
+    },
+    "expected": {
+      "validation": {
+        "errors": [],
+        "warnings": []
+      },
+      "decisions": [
+        {
+          "user": "u",
+          "action": "Read",
+          "resource": "x",
+          "decision": "deny",
+          "reason": "no_matching_rule",
+          "matched_rules": []
+        }
+      ]
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ]
+  },
+  {
+    "name": "duplicate_role_assignment_no_artifact",
+    "input": {
+      "policy": {
+        "users": [
+          {
+            "name": "u",
+            "roles": [
+              "r",
+              "r"
+            ]
+          }
+        ],
+        "roles": [
+          {
+            "name": "r",
+            "parents": [],
+            "permissions": [
+              {
+                "action": "read",
+                "resources": [
+                  "*"
+                ],
+                "effect": "allow"
+              }
+            ]
+          }
+        ]
+      },
+      "policy_yaml": null,
+      "requests": [
+        {
+          "user": "u",
+          "action": "read",
+          "resource": "x",
+          "attributes": {}
+        }
+      ]
+    },
+    "expected": {
+      "validation": {
+        "errors": [],
+        "warnings": []
+      },
+      "decisions": [
+        {
+          "user": "u",
+          "action": "read",
+          "resource": "x",
+          "decision": "allow",
+          "reason": "explicit_allow",
+          "matched_rules": [
+            {
+              "role": "r",
+              "permission_index": 0,
+              "action": "read",
+              "resource": "*",
+              "effect": "allow",
+              "condition_result": true
+            }
+          ]
+        }
+      ]
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ]
+  },
+  {
+    "name": "empty_policy_default_deny",
+    "input": {
+      "policy": {
+        "users": [],
+        "roles": []
+      },
+      "policy_yaml": null,
+      "requests": [
+        {
+          "user": "nobody",
+          "action": "read",
+          "resource": "x",
+          "attributes": {}
+        }
+      ]
+    },
+    "expected": {
+      "validation": {
+        "errors": [],
+        "warnings": []
+      },
+      "decisions": [
+        {
+          "user": "nobody",
+          "action": "read",
+          "resource": "x",
+          "decision": "deny",
+          "reason": "unknown_user",
+          "matched_rules": []
+        }
+      ]
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ]
+  },
+  {
+    "name": "yaml_policy_equivalence",
+    "input": {
+      "policy": null,
+      "policy_yaml": "users:\n  - name: alice\n    roles: [reader]\nroles:\n  - name: reader\n    parents: []\n    permissions:\n      - action: read\n        resources: [\"doc:*\"]\n        effect: allow\n",
+      "requests": [
+        {
+          "user": "alice",
+          "action": "read",
+          "resource": "doc:9",
+          "attributes": {}
+        }
+      ]
+    },
+    "expected": {
+      "validation": {
+        "errors": [],
+        "warnings": []
+      },
+      "decisions": [
+        {
+          "user": "alice",
+          "action": "read",
+          "resource": "doc:9",
+          "decision": "allow",
+          "reason": "explicit_allow",
+          "matched_rules": [
+            {
+              "role": "reader",
+              "permission_index": 0,
+              "action": "read",
+              "resource": "doc:*",
+              "effect": "allow",
+              "condition_result": true
+            }
+          ]
+        }
+      ]
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ]
+  },
+  {
+    "name": "parent_deny_overrides_child_allow",
+    "input": {
+      "policy": {
+        "users": [
+          {
+            "name": "u",
+            "roles": [
+              "child"
+            ]
+          }
+        ],
+        "roles": [
+          {
+            "name": "base",
+            "parents": [],
+            "permissions": [
+              {
+                "action": "delete",
+                "resources": [
+                  "obj:*"
+                ],
+                "effect": "deny"
+              }
+            ]
+          },
+          {
+            "name": "child",
+            "parents": [
+              "base"
+            ],
+            "permissions": [
+              {
+                "action": "delete",
+                "resources": [
+                  "obj:*"
+                ],
+                "effect": "allow"
+              }
+            ]
+          }
+        ]
+      },
+      "policy_yaml": null,
+      "requests": [
+        {
+          "user": "u",
+          "action": "delete",
+          "resource": "obj:1",
+          "attributes": {}
+        }
+      ]
+    },
+    "expected": {
+      "validation": {
+        "errors": [],
+        "warnings": []
+      },
+      "decisions": [
+        {
+          "user": "u",
+          "action": "delete",
+          "resource": "obj:1",
+          "decision": "deny",
+          "reason": "explicit_deny",
+          "matched_rules": [
+            {
+              "role": "base",
+              "permission_index": 0,
+              "action": "delete",
+              "resource": "obj:*",
+              "effect": "deny",
+              "condition_result": true
+            },
+            {
+              "role": "child",
+              "permission_index": 0,
+              "action": "delete",
+              "resource": "obj:*",
+              "effect": "allow",
+              "condition_result": true
+            }
+          ]
+        }
+      ]
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ]
+  },
+  {
+    "name": "err_unknown_user_role_reference",
+    "input": {
+      "policy": {
+        "users": [
+          {
+            "name": "u",
+            "roles": [
+              "ghost-role"
+            ]
+          }
+        ],
+        "roles": []
+      },
+      "policy_yaml": null,
+      "requests": []
+    },
+    "expect_error": true,
+    "note": "Reject invalid input with ValueError.",
+    "requirements": [
+      "FR-03"
+    ]
+  },
+  {
+    "name": "err_invalid_effect",
+    "input": {
+      "policy": {
+        "users": [],
+        "roles": [
+          {
+            "name": "r",
+            "parents": [],
+            "permissions": [
+              {
+                "action": "read",
+                "resources": [
+                  "*"
+                ],
+                "effect": "maybe"
+              }
+            ]
+          }
+        ]
+      },
+      "policy_yaml": null,
+      "requests": []
+    },
+    "expect_error": true,
+    "note": "Reject invalid input with ValueError.",
+    "requirements": [
+      "FR-03"
+    ]
+  },
+  {
+    "name": "err_unknown_condition_operator",
+    "input": {
+      "policy": {
+        "users": [],
+        "roles": [
+          {
+            "name": "r",
+            "parents": [],
+            "permissions": [
+              {
+                "action": "read",
+                "resources": [
+                  "*"
+                ],
+                "effect": "allow",
+                "conditions": {
+                  "op": "regex",
+                  "left": "x",
+                  "right": "y"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "policy_yaml": null,
+      "requests": []
+    },
+    "expect_error": true,
+    "note": "Reject invalid input with ValueError.",
+    "requirements": [
+      "FR-03"
+    ]
+  },
+  {
+    "name": "err_duplicate_user_name",
+    "input": {
+      "policy": {
+        "users": [
+          {
+            "name": "dup",
+            "roles": []
+          },
+          {
+            "name": "dup",
+            "roles": []
+          }
+        ],
+        "roles": []
+      },
+      "policy_yaml": null,
+      "requests": []
+    },
+    "expect_error": true,
+    "note": "Reject invalid input with ValueError.",
+    "requirements": [
+      "FR-03"
+    ]
+  },
+  {
+    "name": "v2_literal_vs_attr_bool_number",
+    "input": {
+      "policy": {
+        "users": [
+          {
+            "name": "u",
+            "roles": [
+              "r",
+              "r"
+            ]
+          }
+        ],
+        "roles": [
+          {
+            "name": "r",
+            "permissions": [
+              {
+                "action": "read",
+                "resources": [
+                  "doc:*"
+                ],
+                "effect": "allow",
+                "conditions": {
+                  "op": "eq",
+                  "left": {
+                    "attr": "x"
+                  },
+                  "right": 1
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "requests": [
+        {
+          "user": "u",
+          "action": "read",
+          "resource": "doc:one",
+          "attributes": {
+            "x": true
+          }
+        },
+        {
+          "user": "u",
+          "action": "read",
+          "resource": "doc:one",
+          "attributes": {
+            "x": 1.0
+          }
+        }
+      ]
+    },
+    "expected": {
+      "validation": {
+        "errors": [],
+        "warnings": []
+      },
+      "decisions": [
+        {
+          "user": "u",
+          "action": "read",
+          "resource": "doc:one",
+          "decision": "deny",
+          "reason": "no_matching_rule",
+          "matched_rules": [
+            {
+              "role": "r",
+              "permission_index": 0,
+              "action": "read",
+              "resource": "doc:*",
+              "effect": "allow",
+              "condition_result": false
+            }
+          ]
+        },
+        {
+          "user": "u",
+          "action": "read",
+          "resource": "doc:one",
+          "decision": "allow",
+          "reason": "explicit_allow",
+          "matched_rules": [
+            {
+              "role": "r",
+              "permission_index": 0,
+              "action": "read",
+              "resource": "doc:*",
+              "effect": "allow",
+              "condition_result": true
+            }
+          ]
+        }
+      ]
+    },
+    "checks": [
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_missing_inside_or",
+    "input": {
+      "policy": {
+        "users": [
+          {
+            "name": "u",
+            "roles": [
+              "r",
+              "r"
+            ]
+          }
+        ],
+        "roles": [
+          {
+            "name": "r",
+            "permissions": [
+              {
+                "action": "read",
+                "resources": [
+                  "doc:*"
+                ],
+                "effect": "allow",
+                "conditions": {
+                  "op": "or",
+                  "operands": [
+                    {
+                      "op": "eq",
+                      "left": 1,
+                      "right": 1
+                    },
+                    {
+                      "op": "eq",
+                      "left": {
+                        "attr": "absent"
+                      },
+                      "right": null
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "requests": [
+        {
+          "user": "u",
+          "action": "read",
+          "resource": "doc:one",
+          "attributes": {}
+        }
+      ]
+    },
+    "expected": {
+      "validation": {
+        "errors": [],
+        "warnings": []
+      },
+      "decisions": [
+        {
+          "user": "u",
+          "action": "read",
+          "resource": "doc:one",
+          "decision": "deny",
+          "reason": "no_matching_rule",
+          "matched_rules": [
+            {
+              "role": "r",
+              "permission_index": 0,
+              "action": "read",
+              "resource": "doc:*",
+              "effect": "allow",
+              "condition_result": false
+            }
+          ]
+        }
+      ]
+    },
+    "checks": [
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_duplicate_permission_patterns",
+    "input": {
+      "policy": {
+        "users": [
+          {
+            "name": "u",
+            "roles": [
+              "r",
+              "r"
+            ]
+          }
+        ],
+        "roles": [
+          {
+            "name": "r",
+            "permissions": [
+              {
+                "action": "read",
+                "resources": [
+                  "doc:*",
+                  "doc:*",
+                  "doc:one"
+                ],
+                "effect": "allow"
+              },
+              {
+                "action": "read",
+                "resources": [
+                  "doc:*",
+                  "doc:*",
+                  "doc:one"
+                ],
+                "effect": "allow"
+              }
+            ]
+          }
+        ]
+      },
+      "requests": [
+        {
+          "user": "u",
+          "action": "read",
+          "resource": "doc:one",
+          "attributes": {}
+        }
+      ]
+    },
+    "expected": {
+      "validation": {
+        "errors": [],
+        "warnings": []
+      },
+      "decisions": [
+        {
+          "user": "u",
+          "action": "read",
+          "resource": "doc:one",
+          "decision": "allow",
+          "reason": "explicit_allow",
+          "matched_rules": [
+            {
+              "role": "r",
+              "permission_index": 0,
+              "action": "read",
+              "resource": "doc:*",
+              "effect": "allow",
+              "condition_result": true
+            },
+            {
+              "role": "r",
+              "permission_index": 0,
+              "action": "read",
+              "resource": "doc:one",
+              "effect": "allow",
+              "condition_result": true
+            },
+            {
+              "role": "r",
+              "permission_index": 1,
+              "action": "read",
+              "resource": "doc:*",
+              "effect": "allow",
+              "condition_result": true
+            },
+            {
+              "role": "r",
+              "permission_index": 1,
+              "action": "read",
+              "resource": "doc:one",
+              "effect": "allow",
+              "condition_result": true
+            }
+          ]
+        }
+      ]
+    },
+    "checks": [
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_single_segment_star",
+    "input": {
+      "policy": {
+        "users": [
+          {
+            "name": "u",
+            "roles": [
+              "r",
+              "r"
+            ]
+          }
+        ],
+        "roles": [
+          {
+            "name": "r",
+            "permissions": [
+              {
+                "action": "read",
+                "resources": [
+                  "*"
+                ],
+                "effect": "allow"
+              }
+            ]
+          }
+        ]
+      },
+      "requests": [
+        {
+          "user": "u",
+          "action": "read",
+          "resource": "one",
+          "attributes": {}
+        },
+        {
+          "user": "u",
+          "action": "read",
+          "resource": "doc:one",
+          "attributes": {}
+        }
+      ]
+    },
+    "expected": {
+      "validation": {
+        "errors": [],
+        "warnings": []
+      },
+      "decisions": [
+        {
+          "user": "u",
+          "action": "read",
+          "resource": "one",
+          "decision": "allow",
+          "reason": "explicit_allow",
+          "matched_rules": [
+            {
+              "role": "r",
+              "permission_index": 0,
+              "action": "read",
+              "resource": "*",
+              "effect": "allow",
+              "condition_result": true
+            }
+          ]
+        },
+        {
+          "user": "u",
+          "action": "read",
+          "resource": "doc:one",
+          "decision": "deny",
+          "reason": "no_matching_rule",
+          "matched_rules": []
+        }
+      ]
+    },
+    "checks": [
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_operator_neq",
+    "input": {
+      "policy": {
+        "users": [
+          {
+            "name": "u",
+            "roles": [
+              "r",
+              "r"
+            ]
+          }
+        ],
+        "roles": [
+          {
+            "name": "r",
+            "permissions": [
+              {
+                "action": "read",
+                "resources": [
+                  "doc:*"
+                ],
+                "effect": "allow",
+                "conditions": {
+                  "op": "neq",
+                  "left": {
+                    "literal": true
+                  },
+                  "right": {
+                    "literal": 1
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "requests": [
+        {
+          "user": "u",
+          "action": "read",
+          "resource": "doc:one",
+          "attributes": {}
+        }
+      ]
+    },
+    "expected": {
+      "validation": {
+        "errors": [],
+        "warnings": []
+      },
+      "decisions": [
+        {
+          "user": "u",
+          "action": "read",
+          "resource": "doc:one",
+          "decision": "allow",
+          "reason": "explicit_allow",
+          "matched_rules": [
+            {
+              "role": "r",
+              "permission_index": 0,
+              "action": "read",
+              "resource": "doc:*",
+              "effect": "allow",
+              "condition_result": true
+            }
+          ]
+        }
+      ]
+    },
+    "checks": [
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_operator_gt",
+    "input": {
+      "policy": {
+        "users": [
+          {
+            "name": "u",
+            "roles": [
+              "r",
+              "r"
+            ]
+          }
+        ],
+        "roles": [
+          {
+            "name": "r",
+            "permissions": [
+              {
+                "action": "read",
+                "resources": [
+                  "doc:*"
+                ],
+                "effect": "allow",
+                "conditions": {
+                  "op": "gt",
+                  "left": {
+                    "literal": 2
+                  },
+                  "right": {
+                    "literal": 1
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "requests": [
+        {
+          "user": "u",
+          "action": "read",
+          "resource": "doc:one",
+          "attributes": {}
+        }
+      ]
+    },
+    "expected": {
+      "validation": {
+        "errors": [],
+        "warnings": []
+      },
+      "decisions": [
+        {
+          "user": "u",
+          "action": "read",
+          "resource": "doc:one",
+          "decision": "allow",
+          "reason": "explicit_allow",
+          "matched_rules": [
+            {
+              "role": "r",
+              "permission_index": 0,
+              "action": "read",
+              "resource": "doc:*",
+              "effect": "allow",
+              "condition_result": true
+            }
+          ]
+        }
+      ]
+    },
+    "checks": [
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_operator_gte",
+    "input": {
+      "policy": {
+        "users": [
+          {
+            "name": "u",
+            "roles": [
+              "r",
+              "r"
+            ]
+          }
+        ],
+        "roles": [
+          {
+            "name": "r",
+            "permissions": [
+              {
+                "action": "read",
+                "resources": [
+                  "doc:*"
+                ],
+                "effect": "allow",
+                "conditions": {
+                  "op": "gte",
+                  "left": {
+                    "literal": 1
+                  },
+                  "right": {
+                    "literal": 1
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "requests": [
+        {
+          "user": "u",
+          "action": "read",
+          "resource": "doc:one",
+          "attributes": {}
+        }
+      ]
+    },
+    "expected": {
+      "validation": {
+        "errors": [],
+        "warnings": []
+      },
+      "decisions": [
+        {
+          "user": "u",
+          "action": "read",
+          "resource": "doc:one",
+          "decision": "allow",
+          "reason": "explicit_allow",
+          "matched_rules": [
+            {
+              "role": "r",
+              "permission_index": 0,
+              "action": "read",
+              "resource": "doc:*",
+              "effect": "allow",
+              "condition_result": true
+            }
+          ]
+        }
+      ]
+    },
+    "checks": [
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_operator_lt",
+    "input": {
+      "policy": {
+        "users": [
+          {
+            "name": "u",
+            "roles": [
+              "r",
+              "r"
+            ]
+          }
+        ],
+        "roles": [
+          {
+            "name": "r",
+            "permissions": [
+              {
+                "action": "read",
+                "resources": [
+                  "doc:*"
+                ],
+                "effect": "allow",
+                "conditions": {
+                  "op": "lt",
+                  "left": {
+                    "literal": "a"
+                  },
+                  "right": {
+                    "literal": "b"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "requests": [
+        {
+          "user": "u",
+          "action": "read",
+          "resource": "doc:one",
+          "attributes": {}
+        }
+      ]
+    },
+    "expected": {
+      "validation": {
+        "errors": [],
+        "warnings": []
+      },
+      "decisions": [
+        {
+          "user": "u",
+          "action": "read",
+          "resource": "doc:one",
+          "decision": "allow",
+          "reason": "explicit_allow",
+          "matched_rules": [
+            {
+              "role": "r",
+              "permission_index": 0,
+              "action": "read",
+              "resource": "doc:*",
+              "effect": "allow",
+              "condition_result": true
+            }
+          ]
+        }
+      ]
+    },
+    "checks": [
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_operator_lte",
+    "input": {
+      "policy": {
+        "users": [
+          {
+            "name": "u",
+            "roles": [
+              "r",
+              "r"
+            ]
+          }
+        ],
+        "roles": [
+          {
+            "name": "r",
+            "permissions": [
+              {
+                "action": "read",
+                "resources": [
+                  "doc:*"
+                ],
+                "effect": "allow",
+                "conditions": {
+                  "op": "lte",
+                  "left": {
+                    "literal": 2
+                  },
+                  "right": {
+                    "literal": 2
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "requests": [
+        {
+          "user": "u",
+          "action": "read",
+          "resource": "doc:one",
+          "attributes": {}
+        }
+      ]
+    },
+    "expected": {
+      "validation": {
+        "errors": [],
+        "warnings": []
+      },
+      "decisions": [
+        {
+          "user": "u",
+          "action": "read",
+          "resource": "doc:one",
+          "decision": "allow",
+          "reason": "explicit_allow",
+          "matched_rules": [
+            {
+              "role": "r",
+              "permission_index": 0,
+              "action": "read",
+              "resource": "doc:*",
+              "effect": "allow",
+              "condition_result": true
+            }
+          ]
+        }
+      ]
+    },
+    "checks": [
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_operator_in",
+    "input": {
+      "policy": {
+        "users": [
+          {
+            "name": "u",
+            "roles": [
+              "r",
+              "r"
+            ]
+          }
+        ],
+        "roles": [
+          {
+            "name": "r",
+            "permissions": [
+              {
+                "action": "read",
+                "resources": [
+                  "doc:*"
+                ],
+                "effect": "allow",
+                "conditions": {
+                  "op": "in",
+                  "left": {
+                    "literal": {
+                      "a": [
+                        1
+                      ]
+                    }
+                  },
+                  "right": {
+                    "literal": [
+                      {
+                        "a": [
+                          1.0
+                        ]
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "requests": [
+        {
+          "user": "u",
+          "action": "read",
+          "resource": "doc:one",
+          "attributes": {}
+        }
+      ]
+    },
+    "expected": {
+      "validation": {
+        "errors": [],
+        "warnings": []
+      },
+      "decisions": [
+        {
+          "user": "u",
+          "action": "read",
+          "resource": "doc:one",
+          "decision": "allow",
+          "reason": "explicit_allow",
+          "matched_rules": [
+            {
+              "role": "r",
+              "permission_index": 0,
+              "action": "read",
+              "resource": "doc:*",
+              "effect": "allow",
+              "condition_result": true
+            }
+          ]
+        }
+      ]
+    },
+    "checks": [
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_operator_contains",
+    "input": {
+      "policy": {
+        "users": [
+          {
+            "name": "u",
+            "roles": [
+              "r",
+              "r"
+            ]
+          }
+        ],
+        "roles": [
+          {
+            "name": "r",
+            "permissions": [
+              {
+                "action": "read",
+                "resources": [
+                  "doc:*"
+                ],
+                "effect": "allow",
+                "conditions": {
+                  "op": "contains",
+                  "left": {
+                    "literal": {
+                      "key": 0
+                    }
+                  },
+                  "right": {
+                    "literal": "key"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "requests": [
+        {
+          "user": "u",
+          "action": "read",
+          "resource": "doc:one",
+          "attributes": {}
+        }
+      ]
+    },
+    "expected": {
+      "validation": {
+        "errors": [],
+        "warnings": []
+      },
+      "decisions": [
+        {
+          "user": "u",
+          "action": "read",
+          "resource": "doc:one",
+          "decision": "allow",
+          "reason": "explicit_allow",
+          "matched_rules": [
+            {
+              "role": "r",
+              "permission_index": 0,
+              "action": "read",
+              "resource": "doc:*",
+              "effect": "allow",
+              "condition_result": true
+            }
+          ]
+        }
+      ]
+    },
+    "checks": [
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_policy",
+        "id": "check_policy[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_partial_wildcard_invalid",
+    "input": {
+      "policy": {
+        "users": [
+          {
+            "name": "u",
+            "roles": [
+              "r",
+              "r"
+            ]
+          }
+        ],
+        "roles": [
+          {
+            "name": "r",
+            "permissions": [
+              {
+                "action": "read",
+                "resources": [
+                  "doc:a*"
+                ],
+                "effect": "allow"
+              }
+            ]
+          }
+        ]
+      },
+      "requests": [
+        {
+          "user": "u",
+          "action": "read",
+          "resource": "doc:one",
+          "attributes": {}
+        }
+      ]
+    },
+    "expect_error": true,
+    "requirements": [
+      "FR-03",
+      "FR-05"
+    ],
+    "note": "Reject invalid input with ValueError."
+  },
+  {
+    "name": "v2_condition_extra_key",
+    "input": {
+      "policy": {
+        "users": [
+          {
+            "name": "u",
+            "roles": [
+              "r",
+              "r"
+            ]
+          }
+        ],
+        "roles": [
+          {
+            "name": "r",
+            "permissions": [
+              {
+                "action": "read",
+                "resources": [
+                  "doc:*"
+                ],
+                "effect": "allow",
+                "conditions": {
+                  "op": "eq",
+                  "left": 1,
+                  "right": 1,
+                  "extra": 0
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "requests": [
+        {
+          "user": "u",
+          "action": "read",
+          "resource": "doc:one",
+          "attributes": {}
+        }
+      ]
+    },
+    "expect_error": true,
+    "requirements": [
+      "FR-03",
+      "FR-06"
+    ],
+    "note": "Reject invalid input with ValueError."
+  }
+]

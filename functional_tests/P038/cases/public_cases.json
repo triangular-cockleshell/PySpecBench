@@ -1,0 +1,674 @@
+[
+  {
+    "name": "basic_delivery_state_mutation",
+    "input": {
+      "actors": [
+        {
+          "id": "a",
+          "initial_state": {
+            "count": 0,
+            "name": ""
+          },
+          "capacity": 5,
+          "max_restarts": 1,
+          "handlers": [
+            {
+              "on": "inc",
+              "ops": [
+                {
+                  "op": "increment",
+                  "field": "count",
+                  "amount": 1
+                }
+              ]
+            },
+            {
+              "on": "rename",
+              "ops": [
+                {
+                  "op": "set",
+                  "field": "name",
+                  "value": "ada"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "messages": [
+        {
+          "id": "m1",
+          "tick": 0,
+          "to": "a",
+          "type": "inc",
+          "payload": {}
+        },
+        {
+          "id": "m2",
+          "tick": 0,
+          "to": "a",
+          "type": "rename",
+          "payload": {}
+        }
+      ],
+      "ticks": 2
+    },
+    "expected": {
+      "actors": [
+        {
+          "id": "a",
+          "state": {
+            "count": 1,
+            "name": "ada"
+          },
+          "terminated": false,
+          "restarts": 0,
+          "processed": 2
+        }
+      ],
+      "processed": [
+        {
+          "tick": 0,
+          "actor": "a",
+          "message_id": "m1"
+        },
+        {
+          "tick": 1,
+          "actor": "a",
+          "message_id": "m2"
+        }
+      ],
+      "rejected": [],
+      "dead_letters": [],
+      "summary": {
+        "messages": 2,
+        "processed": 2,
+        "rejected": 0,
+        "dead": 0,
+        "terminated_actors": 0,
+        "unhandled": 0,
+        "pending": 0
+      }
+    },
+    "note": "FR-02/FR-03/FR-04: the actor processes one message per tick in FIFO arrival order; m1 increments count and m2 sets name. The global processed order is (tick, actor id).",
+    "checks": [
+      {
+        "name": "lifecycle_accounting",
+        "requirements": [
+          "FR-10"
+        ]
+      },
+      {
+        "name": "snapshot_clock",
+        "requirements": [
+          "FR-10"
+        ]
+      },
+      {
+        "name": "actor_states_exact",
+        "args": {
+          "states": {
+            "a": {
+              "count": 1,
+              "name": "ada"
+            }
+          }
+        },
+        "requirements": [
+          "FR-04"
+        ]
+      },
+      {
+        "name": "snapshot_actor_states_match",
+        "requirements": [
+          "FR-10"
+        ]
+      }
+    ],
+    "exact_paths": [
+      "/actors/*/state"
+    ]
+  },
+  {
+    "name": "fifo_per_actor",
+    "input": {
+      "actors": [
+        {
+          "id": "a",
+          "initial_state": {
+            "seen": []
+          },
+          "capacity": 10,
+          "max_restarts": 1,
+          "handlers": [
+            {
+              "on": "tag",
+              "ops": [
+                {
+                  "op": "append",
+                  "field": "seen",
+                  "item": "x"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "messages": [
+        {
+          "id": "m1",
+          "tick": 0,
+          "to": "a",
+          "type": "tag",
+          "payload": {}
+        },
+        {
+          "id": "m2",
+          "tick": 0,
+          "to": "a",
+          "type": "tag",
+          "payload": {}
+        },
+        {
+          "id": "m3",
+          "tick": 0,
+          "to": "a",
+          "type": "tag",
+          "payload": {}
+        }
+      ],
+      "ticks": 4
+    },
+    "expected": {
+      "actors": [
+        {
+          "id": "a",
+          "state": {
+            "seen": [
+              "x",
+              "x",
+              "x"
+            ]
+          },
+          "terminated": false,
+          "restarts": 0,
+          "processed": 3
+        }
+      ],
+      "processed": [
+        {
+          "tick": 0,
+          "actor": "a",
+          "message_id": "m1"
+        },
+        {
+          "tick": 1,
+          "actor": "a",
+          "message_id": "m2"
+        },
+        {
+          "tick": 2,
+          "actor": "a",
+          "message_id": "m3"
+        }
+      ],
+      "rejected": [],
+      "dead_letters": [],
+      "summary": {
+        "messages": 3,
+        "processed": 3,
+        "rejected": 0,
+        "dead": 0,
+        "terminated_actors": 0,
+        "unhandled": 0,
+        "pending": 0
+      }
+    },
+    "note": "FR-02/FR-03: three messages arriving at the same tick are processed in arrival order over three ticks (one per tick per actor).",
+    "checks": [
+      {
+        "name": "lifecycle_accounting",
+        "requirements": [
+          "FR-10"
+        ]
+      },
+      {
+        "name": "snapshot_clock",
+        "requirements": [
+          "FR-10"
+        ]
+      },
+      {
+        "name": "actor_states_exact",
+        "args": {
+          "states": {
+            "a": {
+              "seen": [
+                "x",
+                "x",
+                "x"
+              ]
+            }
+          }
+        },
+        "requirements": [
+          "FR-04"
+        ]
+      },
+      {
+        "name": "snapshot_actor_states_match",
+        "requirements": [
+          "FR-10"
+        ]
+      }
+    ],
+    "exact_paths": [
+      "/actors/*/state"
+    ]
+  },
+  {
+    "name": "scheduled_message_delay",
+    "input": {
+      "actors": [
+        {
+          "id": "a",
+          "initial_state": {
+            "n": 0
+          },
+          "capacity": 5,
+          "max_restarts": 1,
+          "handlers": [
+            {
+              "on": "tick",
+              "ops": [
+                {
+                  "op": "increment",
+                  "field": "n",
+                  "amount": 1
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "messages": [
+        {
+          "id": "m1",
+          "tick": 0,
+          "to": "a",
+          "type": "tick",
+          "payload": {},
+          "delay_ticks": 2
+        }
+      ],
+      "ticks": 3
+    },
+    "expected": {
+      "actors": [
+        {
+          "id": "a",
+          "state": {
+            "n": 1
+          },
+          "terminated": false,
+          "restarts": 0,
+          "processed": 1
+        }
+      ],
+      "processed": [
+        {
+          "tick": 2,
+          "actor": "a",
+          "message_id": "m1"
+        }
+      ],
+      "rejected": [],
+      "dead_letters": [],
+      "summary": {
+        "messages": 1,
+        "processed": 1,
+        "rejected": 0,
+        "dead": 0,
+        "terminated_actors": 0,
+        "unhandled": 0,
+        "pending": 0
+      }
+    },
+    "note": "FR-05: a message with delay_ticks 2 enters the mailbox only at tick 0 + 2 = 2 and is processed there.",
+    "checks": [
+      {
+        "name": "lifecycle_accounting",
+        "requirements": [
+          "FR-10"
+        ]
+      },
+      {
+        "name": "snapshot_clock",
+        "requirements": [
+          "FR-10"
+        ]
+      },
+      {
+        "name": "actor_states_exact",
+        "args": {
+          "states": {
+            "a": {
+              "n": 1
+            }
+          }
+        },
+        "requirements": [
+          "FR-04"
+        ]
+      },
+      {
+        "name": "snapshot_actor_states_match",
+        "requirements": [
+          "FR-10"
+        ]
+      }
+    ],
+    "exact_paths": [
+      "/actors/*/state"
+    ]
+  },
+  {
+    "name": "mailbox_rejection",
+    "input": {
+      "actors": [
+        {
+          "id": "a",
+          "initial_state": {},
+          "capacity": 1,
+          "max_restarts": 1,
+          "handlers": [
+            {
+              "on": "x",
+              "ops": [
+                {
+                  "op": "set",
+                  "field": "k",
+                  "value": 1
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "messages": [
+        {
+          "id": "m1",
+          "tick": 0,
+          "to": "a",
+          "type": "x",
+          "payload": {}
+        },
+        {
+          "id": "m2",
+          "tick": 0,
+          "to": "a",
+          "type": "x",
+          "payload": {}
+        }
+      ],
+      "ticks": 3
+    },
+    "expected": {
+      "actors": [
+        {
+          "id": "a",
+          "state": {
+            "k": 1
+          },
+          "terminated": false,
+          "restarts": 0,
+          "processed": 1
+        }
+      ],
+      "processed": [
+        {
+          "tick": 0,
+          "actor": "a",
+          "message_id": "m1"
+        }
+      ],
+      "rejected": [
+        {
+          "tick": 0,
+          "actor": "a",
+          "message_id": "m2"
+        }
+      ],
+      "dead_letters": [],
+      "summary": {
+        "messages": 2,
+        "processed": 1,
+        "rejected": 1,
+        "dead": 0,
+        "terminated_actors": 0,
+        "unhandled": 0,
+        "pending": 0
+      }
+    },
+    "note": "FR-08: with capacity 1 the second message arriving at tick 0 finds the mailbox full and is rejected; the exact reason string is left unasserted (property test checks presence).",
+    "checks": [
+      {
+        "name": "lifecycle_accounting",
+        "requirements": [
+          "FR-10"
+        ]
+      },
+      {
+        "name": "snapshot_clock",
+        "requirements": [
+          "FR-10"
+        ]
+      },
+      {
+        "name": "actor_states_exact",
+        "args": {
+          "states": {
+            "a": {
+              "k": 1
+            }
+          }
+        },
+        "requirements": [
+          "FR-04"
+        ]
+      },
+      {
+        "name": "snapshot_actor_states_match",
+        "requirements": [
+          "FR-10"
+        ]
+      }
+    ],
+    "exact_paths": [
+      "/actors/*/state"
+    ]
+  },
+  {
+    "name": "dead_letter_unknown_actor",
+    "input": {
+      "actors": [
+        {
+          "id": "a",
+          "initial_state": {},
+          "capacity": 5,
+          "max_restarts": 1,
+          "handlers": []
+        }
+      ],
+      "messages": [
+        {
+          "id": "m1",
+          "tick": 0,
+          "to": "ghost",
+          "type": "x",
+          "payload": {}
+        }
+      ],
+      "ticks": 2
+    },
+    "expected": {
+      "actors": [
+        {
+          "id": "a",
+          "state": {},
+          "terminated": false,
+          "restarts": 0,
+          "processed": 0
+        }
+      ],
+      "processed": [],
+      "rejected": [],
+      "dead_letters": [
+        {
+          "tick": 0,
+          "message_id": "m1"
+        }
+      ],
+      "summary": {
+        "messages": 1,
+        "processed": 0,
+        "rejected": 0,
+        "dead": 1,
+        "terminated_actors": 0,
+        "unhandled": 0,
+        "pending": 0
+      }
+    },
+    "note": "FR-09: a message targeting an undeclared actor is recorded in dead letters at its delivery tick; the reason string is asserted structurally by test_properties.py.",
+    "checks": [
+      {
+        "name": "lifecycle_accounting",
+        "requirements": [
+          "FR-10"
+        ]
+      },
+      {
+        "name": "snapshot_clock",
+        "requirements": [
+          "FR-10"
+        ]
+      },
+      {
+        "name": "actor_states_exact",
+        "args": {
+          "states": {
+            "a": {}
+          }
+        },
+        "requirements": [
+          "FR-04"
+        ]
+      },
+      {
+        "name": "snapshot_actor_states_match",
+        "requirements": [
+          "FR-10"
+        ]
+      }
+    ],
+    "exact_paths": [
+      "/actors/*/state"
+    ]
+  },
+  {
+    "name": "err_duplicate_actor_id",
+    "input": {
+      "actors": [
+        {
+          "id": "a1",
+          "initial_state": {},
+          "capacity": 5,
+          "max_restarts": 1,
+          "handlers": []
+        },
+        {
+          "id": "a1",
+          "initial_state": {},
+          "capacity": 5,
+          "max_restarts": 1,
+          "handlers": []
+        }
+      ],
+      "messages": [],
+      "ticks": 1
+    },
+    "expect_error": true,
+    "note": "public_api.errors: \"duplicate actor id 'a1'\"."
+  },
+  {
+    "name": "err_duplicate_message_id",
+    "input": {
+      "actors": [
+        {
+          "id": "a",
+          "initial_state": {},
+          "capacity": 5,
+          "max_restarts": 1,
+          "handlers": []
+        }
+      ],
+      "messages": [
+        {
+          "id": "m1",
+          "tick": 0,
+          "to": "a",
+          "type": "x",
+          "payload": {}
+        },
+        {
+          "id": "m1",
+          "tick": 0,
+          "to": "a",
+          "type": "x",
+          "payload": {}
+        }
+      ],
+      "ticks": 1
+    },
+    "expect_error": true,
+    "note": "public_api.errors: \"duplicate message id 'm1'\" - message ids are unique across the whole run."
+  },
+  {
+    "name": "err_unknown_handler_op",
+    "input": {
+      "actors": [
+        {
+          "id": "a",
+          "initial_state": {},
+          "capacity": 5,
+          "max_restarts": 1,
+          "handlers": [
+            {
+              "on": "x",
+              "ops": [
+                {
+                  "op": "explode",
+                  "field": "k"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "messages": [],
+      "ticks": 1
+    },
+    "expect_error": true,
+    "note": "public_api.errors: \"unknown handler op 'foo' in actor 'a1'\" - explode is not set/increment/append/remove/reply/send/error."
+  },
+  {
+    "name": "err_negative_ticks",
+    "input": {
+      "actors": [],
+      "messages": [],
+      "ticks": -1
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'ticks must be a non-negative integer'."
+  }
+]

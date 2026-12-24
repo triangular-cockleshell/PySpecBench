@@ -1,0 +1,413 @@
+[
+  {
+    "name": "empty_roots_empty_registry",
+    "input": {
+      "roots": [],
+      "registry": {},
+      "pins": {}
+    },
+    "expected": {
+      "status": "resolved",
+      "plan": {},
+      "constraints": {},
+      "cycles": [],
+      "diagnostics": []
+    },
+    "note": "Boundary. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "resolution",
+        "requirements": [],
+        "args": {}
+      }
+    ]
+  },
+  {
+    "name": "single_version_registry",
+    "input": {
+      "roots": [
+        "app"
+      ],
+      "registry": {
+        "app": {
+          "1.0": {
+            "dependencies": [],
+            "released_at": "2024-01-01T00:00:00Z"
+          }
+        }
+      },
+      "pins": {}
+    },
+    "expected": {
+      "status": "resolved",
+      "plan": {
+        "app": "1.0"
+      },
+      "cycles": []
+    },
+    "note": "Boundary. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "resolution",
+        "requirements": [],
+        "args": {}
+      }
+    ]
+  },
+  {
+    "name": "backtracking_diamond",
+    "input": {
+      "roots": [
+        "app>=1.0"
+      ],
+      "registry": {
+        "app": {
+          "1.0": {
+            "dependencies": [
+              "lib>=1.0"
+            ],
+            "released_at": "2024-01-01T00:00:00Z"
+          },
+          "2.0": {
+            "dependencies": [
+              "lib>=2.0"
+            ],
+            "released_at": "2024-01-02T00:00:00Z"
+          }
+        },
+        "lib": {
+          "1.5": {
+            "dependencies": [],
+            "released_at": "2024-01-01T00:00:00Z"
+          }
+        }
+      },
+      "pins": {}
+    },
+    "expected": {
+      "status": "resolved",
+      "plan": {
+        "app": "1.0",
+        "lib": "1.5"
+      },
+      "cycles": []
+    },
+    "note": "FR-04. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "resolution",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        },
+        "id": "resolution[FR-04]"
+      }
+    ]
+  },
+  {
+    "name": "duplicate_root_entry",
+    "input": {
+      "roots": [
+        "app>=1.0",
+        "app<2.0"
+      ],
+      "registry": {
+        "app": {
+          "1.0": {
+            "dependencies": [],
+            "released_at": "2024-01-01T00:00:00Z"
+          },
+          "1.5": {
+            "dependencies": [],
+            "released_at": "2024-01-02T00:00:00Z"
+          },
+          "2.0": {
+            "dependencies": [],
+            "released_at": "2024-01-03T00:00:00Z"
+          }
+        }
+      },
+      "pins": {}
+    },
+    "expected": {
+      "status": "resolved",
+      "plan": {
+        "app": "1.5"
+      },
+      "cycles": []
+    },
+    "note": "Edge case. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "resolution",
+        "requirements": [],
+        "args": {}
+      }
+    ]
+  },
+  {
+    "name": "highest_version_wins",
+    "input": {
+      "roots": [
+        "app"
+      ],
+      "registry": {
+        "app": {
+          "1.0": {
+            "dependencies": [],
+            "released_at": "2024-01-01T00:00:00Z"
+          },
+          "2.0": {
+            "dependencies": [],
+            "released_at": "2024-01-02T00:00:00Z"
+          },
+          "3.0": {
+            "dependencies": [],
+            "released_at": "2024-01-03T00:00:00Z"
+          }
+        }
+      },
+      "pins": {}
+    },
+    "expected": {
+      "status": "resolved",
+      "plan": {
+        "app": "3.0"
+      },
+      "cycles": []
+    },
+    "note": "FR-08 tie-breaking. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "resolution",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        },
+        "id": "resolution[FR-08]"
+      }
+    ]
+  },
+  {
+    "name": "prerelease_only_fallback",
+    "input": {
+      "roots": [
+        "app>=1.0"
+      ],
+      "registry": {
+        "app": {
+          "2.0.dev1": {
+            "dependencies": [],
+            "released_at": "2024-02-01T00:00:00Z"
+          }
+        }
+      },
+      "pins": {}
+    },
+    "expected": {
+      "status": "resolved",
+      "plan": {
+        "app": "2.0.dev1"
+      },
+      "cycles": []
+    },
+    "note": "FR-09. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "resolution",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        },
+        "id": "resolution[FR-09]"
+      }
+    ]
+  },
+  {
+    "name": "wildcard_match",
+    "input": {
+      "roots": [
+        "app==1.4.*"
+      ],
+      "registry": {
+        "app": {
+          "1.4.0": {
+            "dependencies": [],
+            "released_at": "2024-01-01T00:00:00Z"
+          },
+          "1.4.5": {
+            "dependencies": [],
+            "released_at": "2024-01-02T00:00:00Z"
+          },
+          "1.5.0": {
+            "dependencies": [],
+            "released_at": "2024-01-03T00:00:00Z"
+          }
+        }
+      },
+      "pins": {}
+    },
+    "expected": {
+      "status": "resolved",
+      "plan": {
+        "app": "1.4.5"
+      },
+      "cycles": []
+    },
+    "note": "Wildcard '==1.4.*' matches 1.4.x only; highest match is 1.4.5 (1.5.0 does not match).. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "resolution",
+        "requirements": [],
+        "args": {}
+      }
+    ]
+  },
+  {
+    "name": "err_unknown_package_root",
+    "input": {
+      "roots": [
+        "ghost>=1.0"
+      ],
+      "registry": {
+        "app": {
+          "1.0": {
+            "dependencies": [],
+            "released_at": "2024-01-01T00:00:00Z"
+          }
+        }
+      },
+      "pins": {}
+    },
+    "expected": {
+      "status": "unsatisfiable"
+    },
+    "note": "Check infeasible roots without assuming a selected dependency closure.",
+    "checks": [
+      {
+        "name": "resolution",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        },
+        "id": "resolution[FR-04]"
+      }
+    ]
+  },
+  {
+    "name": "err_unknown_package_in_dep",
+    "input": {
+      "roots": [
+        "app>=1.0"
+      ],
+      "registry": {
+        "app": {
+          "1.0": {
+            "dependencies": [
+              "ghost>=1.0"
+            ],
+            "released_at": "2024-01-01T00:00:00Z"
+          }
+        }
+      },
+      "pins": {}
+    },
+    "expect_error": true,
+    "note": "FR-02. Exact contract values and the named independent semantic checker determine acceptance."
+  },
+  {
+    "name": "err_invalid_pin_format",
+    "input": {
+      "roots": [
+        "app==1.0"
+      ],
+      "registry": {
+        "app": {
+          "1.0": {
+            "dependencies": [],
+            "released_at": "2024-01-01T00:00:00Z"
+          }
+        }
+      },
+      "pins": {
+        "app": "not-a-version"
+      }
+    },
+    "expect_error": true,
+    "note": "A pin value that is not a valid version raises ValueError.. Exact contract values and the named independent semantic checker determine acceptance."
+  },
+  {
+    "name": "err_invalid_registry_structure",
+    "input": {
+      "roots": [
+        "app>=1.0"
+      ],
+      "registry": {
+        "app": {
+          "1.0": {
+            "dependencies": "lib>=1.0",
+            "released_at": "2024-01-01T00:00:00Z"
+          }
+        }
+      },
+      "pins": {}
+    },
+    "expect_error": true,
+    "note": "FR-02. Exact contract values and the named independent semantic checker determine acceptance."
+  },
+  {
+    "name": "err_case_only_difference",
+    "input": {
+      "roots": [
+        "App>=1.0"
+      ],
+      "registry": {
+        "app": {
+          "1.0": {
+            "dependencies": [],
+            "released_at": "2024-01-01T00:00:00Z"
+          }
+        }
+      },
+      "pins": {}
+    },
+    "expected": {
+      "status": "unsatisfiable"
+    },
+    "note": "Edge case. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "resolution",
+        "requirements": [],
+        "args": {}
+      }
+    ]
+  },
+  {
+    "name": "err_malformed_empty_constraint",
+    "input": {
+      "roots": [
+        "app=="
+      ],
+      "registry": {
+        "app": {
+          "1.0": {
+            "dependencies": [],
+            "released_at": "2024-01-01T00:00:00Z"
+          }
+        }
+      },
+      "pins": {}
+    },
+    "expect_error": true,
+    "note": "FR-01. Exact contract values and the named independent semantic checker determine acceptance."
+  }
+]

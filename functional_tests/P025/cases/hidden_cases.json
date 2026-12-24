@@ -1,0 +1,3056 @@
+[
+  {
+    "name": "alias_chain_depth_three",
+    "input": {
+      "commands": [
+        {
+          "name": "alpha",
+          "aliases": [
+            "a"
+          ],
+          "description": "",
+          "args": [],
+          "subcommands": [
+            {
+              "name": "beta",
+              "aliases": [
+                "b"
+              ],
+              "description": "",
+              "args": [],
+              "subcommands": [
+                {
+                  "name": "gamma",
+                  "aliases": [
+                    "g"
+                  ],
+                  "description": "",
+                  "args": [
+                    {
+                      "name": "value",
+                      "kind": "positional",
+                      "type": "string",
+                      "required": true
+                    }
+                  ],
+                  "subcommands": [],
+                  "handler_id": "v2_echo"
+                }
+              ],
+              "handler_id": "v2_echo"
+            }
+          ],
+          "handler_id": "v2_echo"
+        }
+      ],
+      "argv": [
+        "a",
+        "b",
+        "g",
+        "deep"
+      ],
+      "hook_defs": [],
+      "handlers": {
+        "v2_echo": {
+          "kind": "echo_args"
+        }
+      }
+    },
+    "expected": {
+      "command_path": [
+        "alpha",
+        "beta",
+        "gamma"
+      ],
+      "parsed_args": {
+        "value": "deep"
+      },
+      "result": {
+        "value": "deep"
+      },
+      "help": null,
+      "hook_log": [],
+      "errors": []
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      }
+    ]
+  },
+  {
+    "name": "boolean_flag_value_forms",
+    "input": {
+      "commands": [
+        {
+          "name": "cfg",
+          "aliases": [],
+          "description": "",
+          "args": [
+            {
+              "name": "enabled",
+              "kind": "boolean",
+              "type": "bool",
+              "required": false,
+              "default": true,
+              "flag": "--enabled"
+            },
+            {
+              "name": "off",
+              "kind": "boolean",
+              "type": "bool",
+              "required": false,
+              "default": true,
+              "flag": "--off"
+            }
+          ],
+          "subcommands": [],
+          "handler_id": "v2_echo"
+        }
+      ],
+      "argv": [
+        "cfg",
+        "--enabled=false",
+        "--off"
+      ],
+      "hook_defs": [],
+      "handlers": {
+        "v2_echo": {
+          "kind": "echo_args"
+        }
+      }
+    },
+    "expected": {
+      "command_path": [
+        "cfg"
+      ],
+      "parsed_args": {
+        "enabled": false,
+        "off": true
+      },
+      "result": {
+        "enabled": false,
+        "off": true
+      },
+      "help": null,
+      "hook_log": [],
+      "errors": []
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      }
+    ]
+  },
+  {
+    "name": "choices_validation",
+    "input": {
+      "commands": [
+        {
+          "name": "deploy",
+          "aliases": [],
+          "description": "",
+          "args": [
+            {
+              "name": "env",
+              "kind": "named",
+              "type": "string",
+              "required": true,
+              "choices": [
+                "dev",
+                "staging",
+                "prod"
+              ],
+              "flag": "--env"
+            }
+          ],
+          "subcommands": [],
+          "handler_id": "v2_echo"
+        }
+      ],
+      "argv": [
+        "deploy",
+        "--env",
+        "dev"
+      ],
+      "hook_defs": [],
+      "handlers": {
+        "v2_echo": {
+          "kind": "echo_args"
+        }
+      }
+    },
+    "expected": {
+      "command_path": [
+        "deploy"
+      ],
+      "parsed_args": {
+        "env": "dev"
+      },
+      "result": {
+        "env": "dev"
+      },
+      "help": null,
+      "hook_log": [],
+      "errors": []
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      }
+    ]
+  },
+  {
+    "name": "repeated_named_flag_error",
+    "input": {
+      "commands": [
+        {
+          "name": "run",
+          "aliases": [],
+          "description": "",
+          "args": [
+            {
+              "name": "level",
+              "kind": "named",
+              "type": "int",
+              "required": true,
+              "flag": "--level"
+            }
+          ],
+          "subcommands": [],
+          "handler_id": "v2_echo"
+        }
+      ],
+      "argv": [
+        "run",
+        "--level",
+        "1",
+        "--level",
+        "2"
+      ],
+      "hook_defs": [],
+      "handlers": {
+        "v2_echo": {
+          "kind": "echo_args"
+        }
+      }
+    },
+    "expected": {
+      "command_path": [
+        "run"
+      ],
+      "parsed_args": {
+        "level": 1
+      },
+      "result": null,
+      "help": null,
+      "hook_log": [],
+      "errors": [
+        {
+          "code": "duplicate_argument",
+          "argument": "level",
+          "position": 3
+        }
+      ]
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      }
+    ]
+  },
+  {
+    "name": "empty_argv_root_help",
+    "input": {
+      "commands": [
+        {
+          "name": "greet",
+          "aliases": [],
+          "description": "greet",
+          "args": [],
+          "subcommands": [],
+          "handler_id": "v2_echo"
+        }
+      ],
+      "argv": [],
+      "hook_defs": [],
+      "handlers": {
+        "v2_echo": {
+          "kind": "echo_args"
+        }
+      }
+    },
+    "expected": {
+      "command_path": [],
+      "parsed_args": {},
+      "result": null,
+      "help": {
+        "name": "",
+        "description": "",
+        "aliases": [],
+        "args": [],
+        "commands": [
+          {
+            "name": "greet",
+            "aliases": [],
+            "description": "greet"
+          }
+        ]
+      },
+      "hook_log": [],
+      "errors": []
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      }
+    ]
+  },
+  {
+    "name": "help_root_listing",
+    "input": {
+      "commands": [
+        {
+          "name": "zeta",
+          "aliases": [
+            "z"
+          ],
+          "description": "last",
+          "args": [],
+          "subcommands": [],
+          "handler_id": "v2_echo"
+        },
+        {
+          "name": "alpha",
+          "aliases": [
+            "a"
+          ],
+          "description": "first",
+          "args": [],
+          "subcommands": [],
+          "handler_id": "v2_echo"
+        }
+      ],
+      "argv": [
+        "help"
+      ],
+      "hook_defs": [],
+      "handlers": {
+        "v2_echo": {
+          "kind": "echo_args"
+        }
+      }
+    },
+    "expected": {
+      "command_path": [],
+      "parsed_args": {},
+      "result": null,
+      "help": {
+        "name": "",
+        "description": "",
+        "aliases": [],
+        "args": [],
+        "commands": [
+          {
+            "name": "alpha",
+            "aliases": [
+              "a"
+            ],
+            "description": "first"
+          },
+          {
+            "name": "zeta",
+            "aliases": [
+              "z"
+            ],
+            "description": "last"
+          }
+        ]
+      },
+      "hook_log": [],
+      "errors": []
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      }
+    ]
+  },
+  {
+    "name": "coercion_failure_float",
+    "input": {
+      "commands": [
+        {
+          "name": "calc",
+          "aliases": [],
+          "description": "",
+          "args": [
+            {
+              "name": "x",
+              "kind": "positional",
+              "type": "float",
+              "required": true
+            }
+          ],
+          "subcommands": [],
+          "handler_id": "v2_echo"
+        }
+      ],
+      "argv": [
+        "calc",
+        "abc"
+      ],
+      "hook_defs": [],
+      "handlers": {
+        "v2_echo": {
+          "kind": "echo_args"
+        }
+      }
+    },
+    "expected": {
+      "command_path": [
+        "calc"
+      ],
+      "parsed_args": {},
+      "result": null,
+      "help": null,
+      "hook_log": [],
+      "errors": [
+        {
+          "code": "invalid_value",
+          "argument": "x",
+          "position": 1
+        }
+      ]
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      }
+    ]
+  },
+  {
+    "name": "single_missing_required_argument",
+    "input": {
+      "commands": [
+        {
+          "name": "greet",
+          "aliases": [],
+          "description": "",
+          "args": [
+            {
+              "name": "name",
+              "kind": "positional",
+              "type": "string",
+              "required": true
+            }
+          ],
+          "subcommands": [],
+          "handler_id": "v2_echo"
+        }
+      ],
+      "argv": [
+        "greet"
+      ],
+      "hook_defs": [],
+      "handlers": {
+        "v2_echo": {
+          "kind": "echo_args"
+        }
+      }
+    },
+    "expected": {
+      "command_path": [
+        "greet"
+      ],
+      "parsed_args": {},
+      "result": null,
+      "help": null,
+      "hook_log": [],
+      "errors": [
+        {
+          "code": "missing_argument",
+          "argument": "name",
+          "position": null
+        }
+      ]
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      }
+    ]
+  },
+  {
+    "name": "choice_violation_aggregated",
+    "input": {
+      "commands": [
+        {
+          "name": "deploy",
+          "aliases": [],
+          "description": "",
+          "args": [
+            {
+              "name": "env",
+              "kind": "named",
+              "type": "string",
+              "required": true,
+              "choices": [
+                "dev",
+                "prod"
+              ],
+              "flag": "--env"
+            }
+          ],
+          "subcommands": [],
+          "handler_id": "v2_echo"
+        }
+      ],
+      "argv": [
+        "deploy",
+        "--env",
+        "staging"
+      ],
+      "hook_defs": [],
+      "handlers": {
+        "v2_echo": {
+          "kind": "echo_args"
+        }
+      }
+    },
+    "expected": {
+      "command_path": [
+        "deploy"
+      ],
+      "parsed_args": {},
+      "result": null,
+      "help": null,
+      "hook_log": [],
+      "errors": [
+        {
+          "code": "invalid_choice",
+          "argument": "env",
+          "position": 2
+        }
+      ]
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      }
+    ]
+  },
+  {
+    "name": "invalid_boolean_explicit_value",
+    "input": {
+      "commands": [
+        {
+          "name": "cfg",
+          "aliases": [],
+          "description": "",
+          "args": [
+            {
+              "name": "flag",
+              "kind": "boolean",
+              "type": "bool",
+              "required": false,
+              "default": false,
+              "flag": "--flag"
+            }
+          ],
+          "subcommands": [],
+          "handler_id": "v2_echo"
+        }
+      ],
+      "argv": [
+        "cfg",
+        "--flag=maybe"
+      ],
+      "hook_defs": [],
+      "handlers": {
+        "v2_echo": {
+          "kind": "echo_args"
+        }
+      }
+    },
+    "expected": {
+      "command_path": [
+        "cfg"
+      ],
+      "parsed_args": {},
+      "result": null,
+      "help": null,
+      "hook_log": [],
+      "errors": [
+        {
+          "code": "invalid_value",
+          "argument": "flag",
+          "position": 1
+        }
+      ]
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      }
+    ]
+  },
+  {
+    "name": "v2_json_nested_return",
+    "input": {
+      "commands": [
+        {
+          "name": "run",
+          "aliases": [
+            "r"
+          ],
+          "args": [],
+          "handler_id": "main"
+        }
+      ],
+      "argv": [
+        "r"
+      ],
+      "handlers": {
+        "main": {
+          "kind": "return",
+          "value": {
+            "x": [
+              null,
+              true,
+              1
+            ]
+          }
+        }
+      },
+      "hook_defs": []
+    },
+    "expected": {
+      "command_path": [
+        "run"
+      ],
+      "parsed_args": {},
+      "result": {
+        "x": [
+          null,
+          true,
+          1
+        ]
+      },
+      "help": null,
+      "hook_log": [],
+      "errors": []
+    },
+    "checks": [
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_canonical_echo_context",
+    "input": {
+      "commands": [
+        {
+          "name": "run",
+          "aliases": [
+            "r"
+          ],
+          "args": [],
+          "handler_id": "main"
+        }
+      ],
+      "argv": [
+        "r"
+      ],
+      "handlers": {
+        "main": {
+          "kind": "echo_context"
+        }
+      },
+      "hook_defs": []
+    },
+    "expected": {
+      "command_path": [
+        "run"
+      ],
+      "parsed_args": {},
+      "result": {
+        "command_path": [
+          "run"
+        ]
+      },
+      "help": null,
+      "hook_log": [],
+      "errors": []
+    },
+    "checks": [
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_declared_handler_raise",
+    "input": {
+      "commands": [
+        {
+          "name": "run",
+          "aliases": [
+            "r"
+          ],
+          "args": [],
+          "handler_id": "main"
+        }
+      ],
+      "argv": [
+        "run"
+      ],
+      "handlers": {
+        "main": {
+          "kind": "raise",
+          "message": "declared failure"
+        }
+      },
+      "hook_defs": []
+    },
+    "expected": {
+      "command_path": [
+        "run"
+      ],
+      "parsed_args": {},
+      "result": null,
+      "help": null,
+      "hook_log": [],
+      "errors": [
+        {
+          "code": "handler_error",
+          "argument": null,
+          "position": null,
+          "message": "declared failure"
+        }
+      ]
+    },
+    "checks": [
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_required_default_missing",
+    "input": {
+      "commands": [
+        {
+          "name": "run",
+          "aliases": [
+            "r"
+          ],
+          "args": [
+            {
+              "name": "n",
+              "kind": "named",
+              "type": "int",
+              "flag": "--number",
+              "required": true,
+              "default": 7
+            }
+          ],
+          "handler_id": "main"
+        }
+      ],
+      "argv": [
+        "run"
+      ],
+      "handlers": {
+        "main": {
+          "kind": "echo_args"
+        }
+      },
+      "hook_defs": []
+    },
+    "expected": {
+      "command_path": [
+        "run"
+      ],
+      "parsed_args": {},
+      "result": null,
+      "help": null,
+      "hook_log": [],
+      "errors": [
+        {
+          "code": "missing_argument",
+          "argument": "n",
+          "position": null
+        }
+      ]
+    },
+    "checks": [
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_dangling_named",
+    "input": {
+      "commands": [
+        {
+          "name": "run",
+          "aliases": [
+            "r"
+          ],
+          "args": [
+            {
+              "name": "n",
+              "kind": "named",
+              "type": "int",
+              "flag": "--number",
+              "required": true,
+              "default": 7
+            }
+          ],
+          "handler_id": "main"
+        }
+      ],
+      "argv": [
+        "run",
+        "--number"
+      ],
+      "handlers": {
+        "main": {
+          "kind": "echo_args"
+        }
+      },
+      "hook_defs": []
+    },
+    "expected": {
+      "command_path": [
+        "run"
+      ],
+      "parsed_args": {},
+      "result": null,
+      "help": null,
+      "hook_log": [],
+      "errors": [
+        {
+          "code": "invalid_value",
+          "argument": "n",
+          "position": 1
+        }
+      ]
+    },
+    "checks": [
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_negative_value",
+    "input": {
+      "commands": [
+        {
+          "name": "run",
+          "aliases": [
+            "r"
+          ],
+          "args": [
+            {
+              "name": "n",
+              "kind": "named",
+              "type": "int",
+              "flag": "--number",
+              "required": true,
+              "default": 7
+            }
+          ],
+          "handler_id": "main"
+        }
+      ],
+      "argv": [
+        "run",
+        "--number",
+        "-2"
+      ],
+      "handlers": {
+        "main": {
+          "kind": "echo_args"
+        }
+      },
+      "hook_defs": []
+    },
+    "expected": {
+      "command_path": [
+        "run"
+      ],
+      "parsed_args": {
+        "n": -2
+      },
+      "result": {
+        "n": -2
+      },
+      "help": null,
+      "hook_log": [],
+      "errors": []
+    },
+    "checks": [
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_first_invalid_repeated",
+    "input": {
+      "commands": [
+        {
+          "name": "run",
+          "aliases": [
+            "r"
+          ],
+          "args": [
+            {
+              "name": "n",
+              "kind": "named",
+              "type": "int",
+              "flag": "--number",
+              "required": true,
+              "default": 7
+            }
+          ],
+          "handler_id": "main"
+        }
+      ],
+      "argv": [
+        "run",
+        "--number",
+        "bad",
+        "--number",
+        "4"
+      ],
+      "handlers": {
+        "main": {
+          "kind": "echo_args"
+        }
+      },
+      "hook_defs": []
+    },
+    "expected": {
+      "command_path": [
+        "run"
+      ],
+      "parsed_args": {},
+      "result": null,
+      "help": null,
+      "hook_log": [],
+      "errors": [
+        {
+          "code": "invalid_value",
+          "argument": "n",
+          "position": 2
+        },
+        {
+          "code": "duplicate_argument",
+          "argument": "n",
+          "position": 3
+        }
+      ]
+    },
+    "checks": [
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_ascii_digit_only",
+    "input": {
+      "commands": [
+        {
+          "name": "run",
+          "aliases": [
+            "r"
+          ],
+          "args": [
+            {
+              "name": "n",
+              "kind": "named",
+              "type": "int",
+              "flag": "--number",
+              "required": true,
+              "default": 7
+            }
+          ],
+          "handler_id": "main"
+        }
+      ],
+      "argv": [
+        "run",
+        "--number",
+        "１２"
+      ],
+      "handlers": {
+        "main": {
+          "kind": "echo_args"
+        }
+      },
+      "hook_defs": []
+    },
+    "expected": {
+      "command_path": [
+        "run"
+      ],
+      "parsed_args": {},
+      "result": null,
+      "help": null,
+      "hook_log": [],
+      "errors": [
+        {
+          "code": "invalid_value",
+          "argument": "n",
+          "position": 2
+        }
+      ]
+    },
+    "checks": [
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_named_value_consumes_help",
+    "input": {
+      "commands": [
+        {
+          "name": "run",
+          "aliases": [
+            "r"
+          ],
+          "args": [
+            {
+              "name": "s",
+              "kind": "named",
+              "type": "string",
+              "flag": "--text"
+            }
+          ],
+          "handler_id": "main"
+        }
+      ],
+      "argv": [
+        "run",
+        "--text",
+        "--help"
+      ],
+      "handlers": {
+        "main": {
+          "kind": "echo_args"
+        }
+      },
+      "hook_defs": []
+    },
+    "expected": {
+      "command_path": [
+        "run"
+      ],
+      "parsed_args": {
+        "s": "--help"
+      },
+      "result": {
+        "s": "--help"
+      },
+      "help": null,
+      "hook_log": [],
+      "errors": []
+    },
+    "checks": [
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_terminator_help_is_positional",
+    "input": {
+      "commands": [
+        {
+          "name": "run",
+          "aliases": [
+            "r"
+          ],
+          "args": [
+            {
+              "name": "x",
+              "kind": "positional",
+              "type": "string"
+            }
+          ],
+          "handler_id": "main"
+        }
+      ],
+      "argv": [
+        "run",
+        "--",
+        "--help"
+      ],
+      "handlers": {
+        "main": {
+          "kind": "echo_args"
+        }
+      },
+      "hook_defs": []
+    },
+    "expected": {
+      "command_path": [
+        "run"
+      ],
+      "parsed_args": {
+        "x": "--help"
+      },
+      "result": {
+        "x": "--help"
+      },
+      "help": null,
+      "hook_log": [],
+      "errors": []
+    },
+    "checks": [
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_help_suppresses_bad_args",
+    "input": {
+      "commands": [
+        {
+          "name": "run",
+          "aliases": [
+            "r"
+          ],
+          "args": [
+            {
+              "name": "n",
+              "kind": "positional",
+              "type": "int"
+            }
+          ],
+          "handler_id": "main"
+        }
+      ],
+      "argv": [
+        "run",
+        "bad",
+        "--help"
+      ],
+      "handlers": {
+        "main": {
+          "kind": "echo_args"
+        }
+      },
+      "hook_defs": []
+    },
+    "expected": {
+      "command_path": [
+        "run"
+      ],
+      "parsed_args": {},
+      "result": null,
+      "help": {
+        "name": "run",
+        "description": "",
+        "aliases": [
+          "r"
+        ],
+        "args": [
+          {
+            "name": "n",
+            "kind": "positional",
+            "type": "int",
+            "flag": null,
+            "required": true,
+            "default": null,
+            "choices": null
+          }
+        ],
+        "commands": []
+      },
+      "hook_log": [],
+      "errors": []
+    },
+    "checks": [
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_before_hook_failure",
+    "input": {
+      "commands": [
+        {
+          "name": "run",
+          "aliases": [
+            "r"
+          ],
+          "args": [],
+          "handler_id": "main"
+        }
+      ],
+      "argv": [
+        "run"
+      ],
+      "handlers": {
+        "main": {
+          "kind": "return",
+          "value": 42
+        },
+        "a": {
+          "kind": "return"
+        },
+        "b": {
+          "kind": "raise",
+          "message": "hook failed"
+        },
+        "c": {
+          "kind": "return"
+        }
+      },
+      "hook_defs": [
+        {
+          "where": "",
+          "when": "before",
+          "handler_id": "c"
+        },
+        {
+          "where": "",
+          "when": "before",
+          "handler_id": "b"
+        },
+        {
+          "where": "",
+          "when": "before",
+          "handler_id": "a"
+        }
+      ]
+    },
+    "expected": {
+      "command_path": [
+        "run"
+      ],
+      "parsed_args": {},
+      "result": null,
+      "help": null,
+      "hook_log": [
+        {
+          "hook": "a",
+          "phase": "before"
+        },
+        {
+          "hook": "b",
+          "phase": "before"
+        }
+      ],
+      "errors": [
+        {
+          "code": "hook_error",
+          "argument": null,
+          "position": null,
+          "message": "hook failed"
+        }
+      ]
+    },
+    "checks": [
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_after_hook_failure",
+    "input": {
+      "commands": [
+        {
+          "name": "run",
+          "aliases": [
+            "r"
+          ],
+          "args": [],
+          "handler_id": "main"
+        }
+      ],
+      "argv": [
+        "run"
+      ],
+      "handlers": {
+        "main": {
+          "kind": "return",
+          "value": 42
+        },
+        "a": {
+          "kind": "return"
+        },
+        "b": {
+          "kind": "raise",
+          "message": "hook failed"
+        },
+        "c": {
+          "kind": "return"
+        }
+      },
+      "hook_defs": [
+        {
+          "where": "",
+          "when": "after",
+          "handler_id": "c"
+        },
+        {
+          "where": "",
+          "when": "after",
+          "handler_id": "b"
+        },
+        {
+          "where": "",
+          "when": "after",
+          "handler_id": "a"
+        }
+      ]
+    },
+    "expected": {
+      "command_path": [
+        "run"
+      ],
+      "parsed_args": {},
+      "result": 42,
+      "help": null,
+      "hook_log": [
+        {
+          "hook": "a",
+          "phase": "after"
+        },
+        {
+          "hook": "b",
+          "phase": "after"
+        }
+      ],
+      "errors": [
+        {
+          "code": "hook_error",
+          "argument": null,
+          "position": null,
+          "message": "hook failed"
+        }
+      ]
+    },
+    "checks": [
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_missing_handler",
+    "input": {
+      "commands": [
+        {
+          "name": "run"
+        }
+      ],
+      "argv": [
+        "run"
+      ]
+    },
+    "expected": {
+      "command_path": [
+        "run"
+      ],
+      "parsed_args": {},
+      "result": null,
+      "help": null,
+      "hook_log": [],
+      "errors": [
+        {
+          "code": "missing_handler",
+          "argument": null,
+          "position": null
+        }
+      ]
+    },
+    "checks": [
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_missing_flag_structural",
+    "input": {
+      "commands": [
+        {
+          "name": "run",
+          "args": [
+            {
+              "name": "x",
+              "kind": "named",
+              "type": "string"
+            }
+          ]
+        }
+      ],
+      "argv": [
+        "run"
+      ]
+    },
+    "expect_error": true,
+    "requirements": [
+      "FR-02"
+    ],
+    "note": "Reject invalid input with ValueError."
+  },
+  {
+    "name": "v2_handler_unknown_behavior_key",
+    "input": {
+      "commands": [
+        {
+          "name": "run",
+          "aliases": [
+            "r"
+          ],
+          "args": [],
+          "handler_id": "main"
+        }
+      ],
+      "argv": [
+        "run"
+      ],
+      "handlers": {
+        "main": {
+          "kind": "echo_args",
+          "value": 0
+        }
+      },
+      "hook_defs": []
+    },
+    "expect_error": true,
+    "requirements": [
+      "FR-08"
+    ],
+    "note": "Reject invalid input with ValueError."
+  },
+  {
+    "name": "v3_handler_raise_default_message",
+    "input": {
+      "commands": [
+        {
+          "name": "c",
+          "handler_id": "h"
+        }
+      ],
+      "argv": [
+        "c"
+      ],
+      "handlers": {
+        "h": {
+          "kind": "raise"
+        }
+      }
+    },
+    "expected": {
+      "result": null,
+      "errors": [
+        {
+          "code": "handler_error",
+          "argument": null,
+          "position": null,
+          "message": "handler raised"
+        }
+      ],
+      "hook_log": []
+    },
+    "note": "Declared empty messages are preserved; omitted raise messages default exactly to handler raised.",
+    "checks": [
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      }
+    ]
+  },
+  {
+    "name": "v3_handler_raise_empty_message",
+    "input": {
+      "commands": [
+        {
+          "name": "c",
+          "handler_id": "h"
+        }
+      ],
+      "argv": [
+        "c"
+      ],
+      "handlers": {
+        "h": {
+          "kind": "raise",
+          "message": ""
+        }
+      }
+    },
+    "expected": {
+      "result": null,
+      "errors": [
+        {
+          "code": "handler_error",
+          "argument": null,
+          "position": null,
+          "message": ""
+        }
+      ],
+      "hook_log": []
+    },
+    "note": "Declared empty messages are preserved; omitted raise messages default exactly to handler raised.",
+    "checks": [
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      }
+    ]
+  },
+  {
+    "name": "v3_before_raise_default_message",
+    "input": {
+      "commands": [
+        {
+          "name": "c",
+          "handler_id": "h"
+        }
+      ],
+      "argv": [
+        "c"
+      ],
+      "handlers": {
+        "h": {
+          "kind": "return",
+          "value": "done"
+        },
+        "hook": {
+          "kind": "raise"
+        }
+      },
+      "hook_defs": [
+        {
+          "where": "c",
+          "when": "before",
+          "handler_id": "hook"
+        }
+      ]
+    },
+    "expected": {
+      "result": null,
+      "errors": [
+        {
+          "code": "hook_error",
+          "argument": null,
+          "position": null,
+          "message": "handler raised"
+        }
+      ],
+      "hook_log": [
+        {
+          "hook": "hook",
+          "phase": "before"
+        }
+      ]
+    },
+    "note": "Declared empty messages are preserved; omitted raise messages default exactly to handler raised.",
+    "checks": [
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      }
+    ]
+  },
+  {
+    "name": "v3_before_raise_empty_message",
+    "input": {
+      "commands": [
+        {
+          "name": "c",
+          "handler_id": "h"
+        }
+      ],
+      "argv": [
+        "c"
+      ],
+      "handlers": {
+        "h": {
+          "kind": "return",
+          "value": "done"
+        },
+        "hook": {
+          "kind": "raise",
+          "message": ""
+        }
+      },
+      "hook_defs": [
+        {
+          "where": "c",
+          "when": "before",
+          "handler_id": "hook"
+        }
+      ]
+    },
+    "expected": {
+      "result": null,
+      "errors": [
+        {
+          "code": "hook_error",
+          "argument": null,
+          "position": null,
+          "message": ""
+        }
+      ],
+      "hook_log": [
+        {
+          "hook": "hook",
+          "phase": "before"
+        }
+      ]
+    },
+    "note": "Declared empty messages are preserved; omitted raise messages default exactly to handler raised.",
+    "checks": [
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      }
+    ]
+  },
+  {
+    "name": "v3_after_raise_default_message",
+    "input": {
+      "commands": [
+        {
+          "name": "c",
+          "handler_id": "h"
+        }
+      ],
+      "argv": [
+        "c"
+      ],
+      "handlers": {
+        "h": {
+          "kind": "return",
+          "value": "done"
+        },
+        "hook": {
+          "kind": "raise"
+        }
+      },
+      "hook_defs": [
+        {
+          "where": "c",
+          "when": "after",
+          "handler_id": "hook"
+        }
+      ]
+    },
+    "expected": {
+      "result": "done",
+      "errors": [
+        {
+          "code": "hook_error",
+          "argument": null,
+          "position": null,
+          "message": "handler raised"
+        }
+      ],
+      "hook_log": [
+        {
+          "hook": "hook",
+          "phase": "after"
+        }
+      ]
+    },
+    "note": "Declared empty messages are preserved; omitted raise messages default exactly to handler raised.",
+    "checks": [
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      }
+    ]
+  },
+  {
+    "name": "v3_after_raise_empty_message",
+    "input": {
+      "commands": [
+        {
+          "name": "c",
+          "handler_id": "h"
+        }
+      ],
+      "argv": [
+        "c"
+      ],
+      "handlers": {
+        "h": {
+          "kind": "return",
+          "value": "done"
+        },
+        "hook": {
+          "kind": "raise",
+          "message": ""
+        }
+      },
+      "hook_defs": [
+        {
+          "where": "c",
+          "when": "after",
+          "handler_id": "hook"
+        }
+      ]
+    },
+    "expected": {
+      "result": "done",
+      "errors": [
+        {
+          "code": "hook_error",
+          "argument": null,
+          "position": null,
+          "message": ""
+        }
+      ],
+      "hook_log": [
+        {
+          "hook": "hook",
+          "phase": "after"
+        }
+      ]
+    },
+    "note": "Declared empty messages are preserved; omitted raise messages default exactly to handler raised.",
+    "checks": [
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_dispatch",
+        "id": "check_dispatch[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      }
+    ]
+  }
+]

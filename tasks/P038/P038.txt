@@ -1,0 +1,473 @@
+# Software Engineering Task
+
+## 1. Task
+
+**Project:** Deterministic actor system with message passing
+
+**Task ID:** P038  
+**Specification version:** 2.3
+
+Implement this project from scratch as a complete, executable Python project, following all requirements below.
+
+---
+
+## 2. Scenario
+
+A team prototypes an actor-based microservice architecture locally, but needs fully reproducible runs for tests: no real threads, no wall-clock timing. Actors are declared declaratively with state and message handlers, messages carry ticks, and the runtime executes on a logical clock where each actor processes at most one message per tick. The system must support routing, scheduling, supervision with restarts, dead letters, mailbox limits, and a deterministic final snapshot for verification.
+
+---
+
+## 3. Objective
+
+Build a deterministic tick-based actor runtime where actors are declared with state and declarative handlers, messages are delivered FIFO per actor on a logical clock, failures trigger supervised restarts, and the system produces a deterministic execution report including final states, processed messages, dead letters and rejected messages.
+
+---
+
+## 4. Functional Requirements
+
+1. Declare actors with unique ids, initial state (JSON object), a mailbox capacity, and handlers mapping message types to declarative behaviors.
+2. Deliver messages: each message has a tick, target actor id, type, and payload; per actor, messages are processed in arrival order (FIFO).
+3. Logical clock: at each tick, every actor with a non-empty mailbox processes its oldest message exactly once; actors with empty mailboxes do nothing that tick.
+4. Declarative behaviors per message type: state mutations (set, increment, append, remove), emitting replies to a requester (reply_to with message id matching), sending messages to other actors, and an explicit error behavior.
+5. Scheduled messages: a message may carry a delay_ticks; it enters the target's mailbox only at tick = message.tick + delay_ticks.
+6. A reply carries reply_to equal to the triggering message id for correlation. Its target is the incoming message's sender actor, or an explicit reply operation to field; reply_to is never interpreted as an actor routing address.
+7. On a handler failure, discard that handler's partial state changes and emitted messages and reset the actor to its initial state. If restarts < max_restarts, increment restarts and keep the actor alive with its existing mailbox; otherwise terminate without incrementing restarts. Termination moves queued messages to dead letters immediately.
+8. Mailbox limits: a message delivered to an actor whose mailbox is full is rejected and recorded in the rejected list; scheduled messages that arrive to a terminated actor go to dead letters.
+9. Dead letters: any message whose target actor does not exist (never declared or terminated) is recorded in the dead-letters list with reason. A message delivered to a live actor whose type matches no declared handler is also recorded in the dead-letters list with reason 'unhandled', and it still counts as a processed message for that actor.
+10. Return cumulative actor counters and ordered processed/rejected/dead-letter logs, a complete snapshot for continuation and pending-message counts. Unhandled messages appear in both processed and dead_letters by design; their overlap is reported explicitly.
+
+---
+
+## 5. Non-Functional Requirements
+
+1. Fully deterministic: identical input produces identical reports, including execution order.
+2. No real concurrency, no wall-clock dependence; the logical clock is the only time.
+3. Type-hinted public API; no global mutable state.
+4. solve returns a complete JSON snapshot and accepts that snapshot on a later call to continue the same absolute logical clock, message identities, mailboxes, scheduled deliveries and cumulative logs.
+
+---
+
+## 6. Constraints
+
+The following constraints are mandatory:
+
+- Actor ids and message ids are unique non-empty strings; message ids are unique across the whole run.
+- Messages are processed by tick, then by arrival order, then by actor id, then by message id for a deterministic global order.
+- Mailbox capacity is a positive integer; an error-message delivery consumes mailbox space like any message.
+- Handlers are declarative (state op lists); no arbitrary code is executed.
+- Tick numbers are non-negative integers; delay_ticks are non-negative integers.
+- All outputs are JSON-compatible.
+
+---
+
+## 7. Python Version and Dependencies
+
+### Python Version
+
+>=3.11
+
+### Allowed Libraries
+
+Standard library:
+
+- json
+- typing
+- collections
+- dataclasses
+- itertools
+
+Third-party libraries:
+
+None.
+
+### Forbidden Libraries
+
+- pykka
+- thespian
+- pulsar
+- any actor framework
+- any message broker
+- pandas
+- numpy
+- any external service
+
+Use only the explicitly permitted implementation dependencies; test tooling is not an implementation dependency.
+
+---
+
+## 8. Public API Contract
+
+### Public API
+
+Package name: `actor_system`  
+Entry point: `actor_system.solve`
+
+The package exposes `solve(input_data: dict) -> dict`.
+
+The entry point accepts and returns JSON-compatible values. It must not read stdin, require a CLI, call sys.exit, or use an external service.
+
+### Input Contract
+
+The following is a contract illustration. Type markers describe fields; it is not an executable example unless explicitly labelled as one.
+
+```json
+{
+  "actors": [
+    {
+      "capacity": "int",
+      "handlers": [
+        {
+          "on": "string",
+          "ops": [
+            {
+              "amount": "number",
+              "delay_ticks": "optional non-negative int for send/reply; default 0",
+              "field": "string",
+              "item": "any",
+              "op": "set|increment|append|remove|reply|send|error",
+              "payload": "any",
+              "to": "string",
+              "type": "string",
+              "value": "any"
+            }
+          ]
+        }
+      ],
+      "id": "string",
+      "initial_state": {
+        "field": "any JSON value"
+      },
+      "max_restarts": "int"
+    }
+  ],
+  "messages": [
+    {
+      "delay_ticks": "int (optional)",
+      "id": "string",
+      "payload": "any JSON value",
+      "reply_to": "optional original message id for correlation only",
+      "sender": "optional actor id used for reply routing; null when absent",
+      "tick": "int",
+      "to": "string",
+      "type": "string"
+    }
+  ],
+  "snapshot": "optional complete snapshot from a previous result; mutually exclusive with actors",
+  "ticks": "non-negative int number of additional ticks; fresh clock starts at 0"
+}
+```
+
+### Output Contract
+
+The following describes the result structure. Only the explicitly labelled examples below are paired input/output examples.
+
+```json
+{
+  "actors": [
+    {
+      "id": "string",
+      "processed": "int",
+      "restarts": "int",
+      "state": "object",
+      "terminated": "bool"
+    }
+  ],
+  "dead_letters": [
+    {
+      "message_id": "string",
+      "reason": "string",
+      "tick": "int"
+    }
+  ],
+  "processed": [
+    {
+      "actor": "string",
+      "message_id": "string",
+      "tick": "int"
+    }
+  ],
+  "rejected": [
+    {
+      "actor": "string",
+      "message_id": "string",
+      "reason": "string",
+      "tick": "int"
+    }
+  ],
+  "snapshot": {
+    "actors": "complete declarations, current states, counters and FIFO mailboxes",
+    "format_version": "1",
+    "logs": "cumulative processed, rejected and dead_letters with unhandled identity bookkeeping",
+    "next_arrival_sequence": "non-negative int",
+    "next_generated_sequence": "non-negative int",
+    "next_tick": "next absolute tick",
+    "scheduled_messages": "complete pending messages with delivery ticks and ordering information",
+    "seen_message_ids": "all accepted and generated ids, including disposed messages"
+  },
+  "summary": {
+    "dead": "int",
+    "messages": "int",
+    "pending": "int queued or scheduled but not disposed",
+    "processed": "int",
+    "rejected": "int",
+    "terminated_actors": "int",
+    "unhandled": "int overlap between processed and dead_letters"
+  }
+}
+```
+
+### Contract Details
+
+1. Fresh calls supply actors, optional messages (default []) and ticks. Continued calls supply snapshot, optional new messages and ticks; actors plus snapshot is invalid. ticks means additional ticks: fresh runs execute [0,ticks), resumed runs execute [snapshot.next_tick,snapshot.next_tick+ticks). Zero ticks preserves pending work.
+2. Each tick first delivers due messages in delivery/arrival order, then selects the oldest queued message of each live non-empty actor exactly once. Selected messages execute in (arrival sequence,actor id,message id) order. All selection happens before any handler executes, so a same-tick send cannot make a second actor newly eligible in that tick.
+3. External delivery tick is message.tick+delay_ticks. A send/reply emitted at processing tick t arrives no earlier than t+1+its delay_ticks. Future messages beyond the final simulated tick remain in the snapshot and count as pending, not dead. Actual delivery assigns deterministic increasing arrival sequences; ties use source input order for external messages and handler execution/op order for emitted messages.
+4. Incoming sender is an optional actor id. A reply routes to explicit reply-op to when provided, otherwise incoming sender, and its reply_to always equals incoming id. A reply without either route is a handler failure. A send uses its to field and marks the sending actor as sender.
+5. Generated ids have form generated:<sequence>, starting with sequence zero on a fresh run and continuing the snapshot counter. Skip candidate ids already present in seen_message_ids. New external ids must not duplicate any historical accepted/generated id; snapshot preserves the full seen set.
+6. A snapshot preserves next_tick, full actor declarations and initial/current states, capacities, restart/processed counters, mailbox contents/order, complete scheduled messages, all seen ids, next generated/arrival sequences and cumulative logs. Restoring must not re-execute prior deliveries or mutate the supplied snapshot. Snapshot serialization is JSON-compatible and documented; tests assess semantic continuation rather than incidental dictionary insertion order.
+7. Report logs and summary counts are cumulative across restoration. Unhandled deliveries consume a mailbox slot and processing turn, increment processed, and also add a dead letter with reason unhandled. summary.messages=processed+rejected+dead-unhandled+pending. Rejected and never-processed dead messages are disjoint from processed.
+8. max_restarts is a non-negative maximum number of successful restarts. With zero, the first failure terminates with restarts=0. Successful restart preserves queued messages; permanent termination drains queued messages to dead letters in FIFO order, and later scheduled deliveries are dead letters on arrival.
+9. State fields are literal top-level keys: set assigns; increment creates missing numeric fields with zero then adds a finite numeric amount; append creates a missing list then appends; remove on a missing field is a no-op. Wrong existing field types, explicit error, or malformed runtime reply routing trigger supervision. Partial emitted messages from a failing handler do not enter the scheduler.
+10. remove deletes the entire named top-level state field, including a list-valued field; it does not remove an element from a list. Both send and reply messages carry sender equal to the actor executing the handler.
+11. Handler execution is atomic for state, scheduler and generated-id bookkeeping. A failed handler's partial sends/replies allocate no committed id and do not advance next_generated_sequence or the seen-id set; the next successful emission uses the next committed sequence.
+12. Actor state is a complete user JSON object: operations may add, replace or remove only the fields their declared semantics affect. Extensible report metadata does not permit inventing extra state keys. Each snapshot actor preserves exactly the same complete state value as the corresponding output actor.
+
+### Additional API Definitions
+
+```json
+{
+  "common_rules": [
+    "JSON-compatible values are null, booleans, finite numbers, strings, arrays, and objects with string keys. Runtime callables and non-finite numbers are not JSON values. Task-specific typed fields impose the additional restrictions described in this contract.",
+    "The contract illustrations use textual type markers. They are field descriptions, not paired runnable examples. Explicit examples and contract details define defaults, branches, and boundaries; implementation-specific choices are accepted only where this specification explicitly permits them.",
+    "Determinism compares ordered arrays and JSON values for equivalent task inputs and equivalent initial external state. If byte equality is required, compare UTF-8 JSON with sorted object keys, compact separators, unescaped Unicode, and finite numbers. Task-specific exceptions for secure random ciphertext and bundles remain in force.",
+    "Report objects require all documented fields. Additional report fields are allowed unless this task explicitly restricts an object to a fixed set of keys. This permission does not extend to objects or arrays required to retain, reconstruct, or return user data: those complete JSON values must match after only the transformations explicitly specified by the task, with array order preserved and booleans distinct from numbers. Keys of a semantic map are data governed by that map's task-specific definition, not optional report-wrapper fields."
+  ]
+}
+```
+
+### Error Behavior
+
+Malformed call-level input raises ValueError as listed below. Domain or item-level failures use the task-specific result/error policy; an edge case may be correctly handled by a specified rejection.
+
+- ValueError: duplicate actor id 'a1'
+- ValueError: duplicate message id 'm1'
+- ValueError: unknown handler op 'foo' in actor 'a1'
+- ValueError: ticks must be a non-negative integer
+- ValueError: snapshot cannot be combined with actors
+- ValueError: new message id duplicates a previously accepted or generated id
+- ValueError: invalid snapshot or a new message scheduled before snapshot.next_tick
+
+### Paired Examples
+
+Each entry below supplies a complete input and its expected result, or the expected exception type.
+
+```json
+[
+  {
+    "input": {
+      "actors": [],
+      "messages": [],
+      "ticks": -1
+    },
+    "name": "negative_tick_count",
+    "raises": "ValueError"
+  }
+]
+```
+
+---
+
+## 9. Edge Cases
+
+Correctly handle each case according to its specified success, result-error, or exception policy:
+
+- Zero messages with positive ticks
+- Zero ticks with pending messages
+- Message to an undeclared actor (dead letter)
+- Message to a terminated actor (dead letter)
+- Reply to a terminated actor
+- Self-send (actor sends to itself)
+- Mailbox overflow with identical arrival ticks
+- Error message on first processing and restart behavior
+- A successful restart reaching max_restarts keeps the actor alive; the next failure terminates it
+- max_restarts = 0
+- Scheduled message with delay landing after the last tick (never delivered, not a dead letter)
+- Handler without matching message type (message is a dead letter with reason 'unhandled')
+- Broadcast-style delivery simulated via multiple messages to multiple actors
+- Actor with empty handlers
+- State op on a missing field
+- Two actors with identical initial state and different ids
+
+---
+
+## 10. Performance Requirements
+
+- Simulate 100,000 messages across 1,000 actors in under 10 seconds.
+- A 100,000-tick run with 50 actors completes in under 5 seconds.
+- Per-tick work is proportional to the number of non-empty actors; no per-tick scan of all messages.
+- The final report for 100,000 messages serializes in under 5 seconds.
+
+### Measurement Protocol
+
+1. Reference environment: Intel Core Ultra 9 185H, 32 GB RAM as reported, Python 3.13.6. Run one benchmark process at a time; record power mode, OS, dependency versions, and background CPU load. Numeric timing limits apply to this environment, not an unspecified faster or slower machine.
+2. For an explicitly defined workload, prepare identical fresh inputs and filesystem fixtures outside timing, perform one warm-up and five measured runs, and compare the median wall-clock time of the specified operation with its limit. Module import, dependency installation, fixture generation, and JSON serialization outside solve are excluded from solve timing; processing and construction of the returned value are included. A separately stated serialization or other operation target measures that named operation instead. Mutating workloads use fresh equivalent fixtures for every run.
+3. A quantitative pass/fail workload must fix record sizes, candidate counts, graph shape, seeds, and queried operations in addition to the headline count. If these are not specified, the headline is a scale target and complexity check, not a quantitative rejection criterion. Do not substitute an undisclosed adversarial workload for a stated benign workload.
+4. Where the text says 'few seconds' without a number, the scale target is 5 seconds under this protocol. Phrases such as 'reasonable memory', 'few minutes', or an unspecified 'documented budget' are qualitative targets until a concrete workload and numeric limit are specified; they cannot alone cause a quantitative pass/fail decision.
+5. Auxiliary working memory excludes the caller's already-materialized input and final result-only storage, but includes indexes, deduplication/aggregation state, caches, and temporary buffers created by the implementation. Working state remains counted even if later returned in a checkpoint or result. Report total process peak separately. A chunk limit bounds transient record buffers; required persistent indexes and group/dedup state must be accounted for separately. An explicitly scoped task-specific numeric limit applies to its stated component.
+6. Timing variation does not affect functional correctness. A cold/warm speed comparison uses equivalent fixtures and medians under this protocol, not a demand that every individual repeated call be faster. Performance targets in this revision are specification targets and do not assert that this revision has empirically calibrated an implementation.
+
+---
+
+## 11. Architecture Requirements
+
+- Persistence is decoupled from simulation through solve's JSON snapshot input/output contract; a resumed run reproduces a single uninterrupted run's cumulative report and logical state.
+- The scheduler (tick loop) must be separated from the actor runtime (state and handlers).
+- Supervision policy must be a replaceable component.
+
+---
+
+## 12. Repository Structure
+
+```text
+project/
+├── pyproject.toml
+├── README.md
+├── src/
+│   └── actor_system/
+│       └── __init__.py
+└── tests/
+```
+
+Mandatory files:
+
+- pyproject.toml
+- README.md
+- src/actor_system/__init__.py
+- tests/test_solve.py
+
+Mandatory directories:
+
+- src/actor_system
+- tests
+
+---
+
+## 13. Acceptance Criteria
+
+1. All messages are delivered and processed according to the documented order
+2. FIFO per actor holds under all interleavings
+3. Scheduled messages enter mailboxes only at their computed tick
+4. Replies correlate correctly via reply_to
+5. Supervision restarts and terminates exactly as documented
+6. Mailbox overflows reject messages with reasons
+7. Dead letters cover unknown, terminated, and unhandled cases
+8. The final report is complete, ordered, and deterministic
+9. Snapshot/restore round-trips are exact
+10. Input is never mutated
+11. Performance budgets for 100,000 messages are met
+12. Malformed input/configuration/snapshots raise ValueError; runtime handler failures are handled through supervision rather than aborting solve
+
+---
+
+## 14. Testing Requirements
+
+### Functional
+
+- FIFO processing per actor
+- Scheduled message delivery at the correct tick
+- Reply correlation via reply_to
+- State mutations across message types
+- Supervised restart resets state and counts restarts
+- Permit exactly max_restarts successful restarts; the next handler failure terminates without increasing restarts
+- Mailbox rejection
+- Dead letters for unknown and terminated actors
+- Separated reply routing/correlation, next-tick sends and cumulative snapshot continuation with pending/historical message identities.
+
+### Boundary
+
+- Single actor, single message
+- Capacity 1
+- max_restarts 0
+- Zero ticks
+- Message scheduled at the final tick
+
+### Error Handling
+
+- Duplicate actor ids raise ValueError
+- Duplicate message ids raise ValueError
+- Unknown handler op raises ValueError
+- Negative ticks raise ValueError
+- Malformed handler declaration raises ValueError
+
+### Properties and Invariants
+
+- Every accepted message has one lifecycle disposition: handled/failed processing, processed-unhandled, rejected, undelivered dead or pending. Processed-unhandled is deliberately represented in both processed and dead_letters and is subtracted once in summary conservation.
+- Re-running the same input yields byte-identical reports
+- Snapshot/restore round-trips: restore then continue reproduces the report of a single long run
+- Processed order per actor matches arrival order
+
+### Public Test Targets
+
+- Basic message delivery and state mutation
+- FIFO ordering
+- Scheduled messages
+- Reply correlation
+- Mailbox rejection
+- Separated reply routing/correlation, next-tick sends and cumulative snapshot continuation with pending/historical message identities.
+
+---
+
+## 15. Implementation Notes
+
+- The implementation strategy is intentionally left unspecified.
+- No solution, algorithm, or design is prescribed.
+- The evaluator should test observable behavior rather than internal implementation.
+- The logical clock and message accountability are part of the observable contract.
+
+---
+
+## Implementation Instructions
+
+Implement the complete project from scratch.
+
+Do not provide a partial implementation.
+
+Do not leave TODOs, placeholders, stubs, or unimplemented functions.
+
+Follow the specified public API exactly.
+
+Follow all functional requirements.
+
+Follow all constraints.
+
+Use only the explicitly permitted dependencies.
+
+Handle the specified edge cases.
+
+Respect the specified performance requirements.
+
+Respect the specified architectural requirements.
+
+Create the required repository structure.
+
+The implementation must be executable in the target Python environment.
+
+Before considering the task complete:
+
+1. Inspect the repository structure.
+2. Implement all required components.
+3. Verify that the required public API can be imported.
+4. Verify that the implementation follows the specified input/output contract.
+5. Check important edge cases.
+6. Run appropriate local validation or tests if available.
+7. Fix any discovered implementation problems.
+8. Ensure that no required functionality remains incomplete.
+
+Do not modify the public API unless the task specification explicitly requires such a change.
+
+Do not introduce dependencies outside the allowed dependency list.
+
+Do not hard-code outputs for particular examples.
+
+Do not implement only the easiest subset of the requirements.
+
+The final implementation should be a complete, maintainable, and executable solution to the task described above.

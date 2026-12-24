@@ -1,0 +1,454 @@
+# Software Engineering Task
+
+## 1. Task
+
+**Project:** Resource allocation simulation with fairness policies
+
+**Task ID:** P020  
+**Specification version:** 2.3
+
+Implement this project from scratch as a complete, executable Python project, following all requirements below.
+
+---
+
+## 2. Scenario
+
+Capacity-planning simulator for a shared compute platform. Tenants submit jobs demanding resource units per tick for a given duration; the platform has a fixed pool replenished each tick. Deployments use different allocation policies (strict priority, equal fair share, weighted fair share); the simulator shows tick by tick how units are handed out, then reports per-job and per-tenant statistics plus fairness metrics (Jain's index, min/max ratio). Simulations are seeded-free and reproducible so operators can compare policies.
+
+---
+
+## 3. Objective
+
+Implement the simulator: run a discrete simulation over a tick horizon, applying the configured policy each tick to pending jobs; track allocations, completions, deadline failures and starvation; and produce a per-tick ledger, per-job results, per-tenant statistics and fairness metrics. The policy must be pluggable so new policies do not require touching the simulation loop.
+
+---
+
+## 4. Functional Requirements
+
+1. Accept config.ticks (the horizon), resources_per_tick, policy, starvation_threshold_ticks (default 0) and optional job_ttl_ticks; tenants provide priority/weight and jobs provide submit_tick, duration_ticks, demand_per_tick and optional deadline_tick. Weights are tenant fields, not an additional config mapping.
+2. For ticks 0..ticks-1, admit submitted jobs, expire never-started jobs whose tick-submit_tick > job_ttl_ticks when TTL is set, then allocate to remaining unfinished jobs. Each job receives at most min(demand_per_tick, remaining_work), and each tick's total allocation is at most resources_per_tick.
+3. A job requires duration_ticks*demand_per_tick work units and remains eligible until that work is finished or the horizon ends, unless never-started TTL expiry removes it. Positive allocations accumulate even after its deadline; its final status follows FR-08.
+4. strict_priority orders tenants by (priority,tenant_id), then each tenant's jobs by (submit_tick,job_id), giving each job up to its per-tick cap while the pool remains.
+5. fair_share gives each active tenant floor(pool/active_tenants) units; integer-rounding leftovers go in tenant_id ascending order. Within each tenant use (submit_tick,job_id) FIFO. If a tenant cannot use its quota, discard the unused units rather than redistribute them.
+6. weighted_fair gives each active tenant floor(pool*weight/total_active_weight) units; rounding leftovers go to descending fractional remainder, ties by tenant_id. Use (submit_tick,job_id) FIFO within each tenant. Unusable quota is discarded, not redistributed.
+7. Return every tick, with allocation entries only for positively allocated jobs in policy dispatch order and unallocated_units=pool minus total allocated; units are never banked. The full ledger's output-size memory cost is permitted.
+8. A finished job has actual completion_tick, including if it finished late. If completion <= deadline or no deadline exists, status is completed. A non-TTL job is failed_deadline when its deadline < ticks and it has not completed by that deadline; otherwise an unfinished horizon-end job is queued. TTL removal is expired_ttl, with reason ttl_exceeded; completion_tick is null only when work never completed.
+9. Started jobs have wait_ticks=start_tick-submit_tick and starvation when that wait >= threshold. Never-started jobs have wait_ticks=null and starvation based on elapsed ticks until TTL removal, or ticks-submit_tick at horizon end. Equality at the threshold is flagged.
+10. Statistics include every tenant in tenant_id order. jobs_completed counts only status completed; average wait includes started jobs and is null if none started. allocated_share divides a tenant's allocated units by the total allocated units, or is 0 when that total is 0. Fairness uses every tenant with at least one submitted job, including early finishers and zero allocations.
+
+---
+
+## 5. Non-Functional Requirements
+
+1. Fully deterministic: identical input yields identical output; no randomness.
+2. Type hints on public APIs; no global mutable state.
+3. The allocation policy must be replaceable through a documented interface.
+4. Pure JSON in/out; no network.
+
+---
+
+## 6. Constraints
+
+The following constraints are mandatory:
+
+- Python >= 3.11; attrs, sortedcontainers and jsonschema are the only allowed third-party dependencies (data models, ordered collections, optional config validation); the JSON contract does not depend on them.
+- ticks, resources_per_tick, demand_per_tick and duration_ticks are positive integers; submit_tick is in [0,ticks).
+- Weights are positive finite JSON numbers (default 1.0); priority is a non-negative integer (default 0). bool is never an integer/number. Tenant ids and job ids are non-empty unique strings.
+- Integer shares use the declared floor and largest-remainder rules; weights are interpreted as the exact decimal values of their JSON numbers, so remainder ties are not platform-dependent.
+- job_id values are unique; tenant references must exist.
+
+---
+
+## 7. Python Version and Dependencies
+
+### Python Version
+
+>=3.11
+
+### Allowed Libraries
+
+Standard library:
+
+- dataclasses
+- json
+- math
+- typing
+- decimal
+- fractions
+
+Third-party libraries:
+
+- attrs
+- sortedcontainers
+- jsonschema
+
+### Forbidden Libraries
+
+- pandas
+- numpy
+- scipy
+- networkx
+- simpy
+- mesa
+- salabim
+- flask
+- fastapi
+- requests
+
+Use only the explicitly permitted implementation dependencies; test tooling is not an implementation dependency.
+
+---
+
+## 8. Public API Contract
+
+### Public API
+
+Package name: `resallocsim`  
+Entry point: `resallocsim.solve`
+
+The package exposes `solve(input_data: dict) -> dict`.
+
+The entry point accepts and returns JSON-compatible values. It must not read stdin, require a CLI, call sys.exit, or use an external service.
+
+### Input Contract
+
+The following is a contract illustration. Type markers describe fields; it is not an executable example unless explicitly labelled as one.
+
+```json
+{
+  "config": {
+    "job_ttl_ticks": "int|null",
+    "policy": "strict_priority|fair_share|weighted_fair",
+    "resources_per_tick": "int",
+    "starvation_threshold_ticks": "int",
+    "ticks": "int"
+  },
+  "jobs": [
+    {
+      "deadline_tick": "int|null",
+      "demand_per_tick": "int",
+      "duration_ticks": "int",
+      "job_id": "string",
+      "submit_tick": "int",
+      "tenant_id": "string"
+    }
+  ],
+  "tenants": [
+    {
+      "priority": "int",
+      "tenant_id": "string",
+      "weight": "float"
+    }
+  ]
+}
+```
+
+### Output Contract
+
+The following describes the result structure. Only the explicitly labelled examples below are paired input/output examples.
+
+```json
+{
+  "fairness": {
+    "jain_index": "number",
+    "min_max_ratio": "number"
+  },
+  "jobs": [
+    {
+      "completion_tick": "int|null",
+      "job_id": "string",
+      "reason": "string|null",
+      "start_tick": "int|null",
+      "starvation": "bool",
+      "status": "completed|failed_deadline|queued|expired_ttl",
+      "total_allocated": "int",
+      "wait_ticks": "int|null"
+    }
+  ],
+  "tenant_stats": [
+    {
+      "allocated_share": "number",
+      "avg_wait_ticks": "number|null",
+      "jobs_completed": "int",
+      "jobs_submitted": "int",
+      "tenant_id": "string",
+      "total_allocated": "int"
+    }
+  ],
+  "ticks": [
+    {
+      "allocations": [
+        {
+          "allocated_units": "int",
+          "cumulative_units": "int",
+          "job_id": "string",
+          "tenant_id": "string"
+        }
+      ],
+      "tick": "int",
+      "unallocated_units": "int"
+    }
+  ]
+}
+```
+
+### Contract Details
+
+1. Required config fields are ticks,resources_per_tick,policy; starvation_threshold_ticks defaults to 0 and job_ttl_ticks to null. deadline_tick defaults to null and, when provided, is an integer >= submit_tick.
+2. Work continues after deadline failure until completion/horizon; deadline failure does not remove a job. TTL applies only before a first positive allocation, is checked before that tick's allocation, and expired_ttl takes precedence over deadline classification.
+3. Job results follow job input order. Reasons are null for completed, 'deadline_missed' for failed_deadline, 'horizon_ended' for queued, and 'ttl_exceeded' for expired_ttl.
+4. completion_tick records actual finished work even when status=failed_deadline; queued/expired_ttl and unfinished failed_deadline have null completion_tick.
+5. Jain index is (sum allocations)^2/(tenant_count*sum squared allocations); it is 0 only when the fairness set is empty or all allocations are zero. min_max_ratio is min/max, or 0 when max=0. A single zero-allocation tenant does not force Jain index to 0.
+6. Fairness and avg_wait_ticks are rounded to two decimal places; allocated_share to six; rounding is half-even. Empty jobs keeps every tick with an empty ledger and full unallocated_units, and fairness values 0.
+7. Policy quotas depend on active tenants, not original job count; unused quotas are discarded explicitly. Allocations never exceed remaining work.
+8. Allocation is instantaneous within its discrete tick: start_tick is the first positive-allocation tick and completion_tick the tick whose allocation first reaches required work, not tick+1. An active tenant has an admitted unfinished non-expired job after that tick's TTL check.
+9. config,tenants,jobs are required; both lists may be empty. job_ttl_ticks is null or a positive integer; starvation_threshold_ticks is a non-negative integer. Config defaults and tenant priority/weight defaults apply to omitted fields only, not explicit null.
+10. Every listed job has submit_tick<ticks and is admitted by horizon end. Future-at-current-tick jobs do not activate their tenant yet; submit_tick>=ticks is invalid input, not a silently unadmitted job. Final fairness includes exactly tenants referenced by at least one listed job, including late arrivals, TTL-expired jobs and zero allocations; tenants with no jobs are excluded from fairness but retained in tenant_stats.
+11. Ordinary result/report objects may contain additional JSON-compatible fields. Required fields, branch meanings, array lengths/order and scalar types remain mandatory. This permission does not extend to user-supplied data values or any structure expressly declared exact/closed.
+
+### Additional API Definitions
+
+```json
+{
+  "common_rules": [
+    "JSON-compatible values are null, booleans, finite numbers, strings, arrays, and objects with string keys. Runtime callables and non-finite numbers are not JSON values. Task-specific typed fields impose the additional restrictions described in this contract.",
+    "The contract illustrations use textual type markers. They are field descriptions, not paired runnable examples. Explicit examples and contract details define defaults, branches, and boundaries; implementation-specific choices are accepted only where this specification explicitly permits them.",
+    "Determinism compares ordered arrays and JSON values for equivalent task inputs and equivalent initial external state. If byte equality is required, compare UTF-8 JSON with sorted object keys, compact separators, unescaped Unicode, and finite numbers. Task-specific exceptions for secure random ciphertext and bundles remain in force.",
+    "Report objects require all documented fields. Additional report fields are allowed unless this task explicitly restricts an object to a fixed set of keys. This permission does not extend to objects or arrays required to retain, reconstruct, or return user data: those complete JSON values must match after only the transformations explicitly specified by the task, with array order preserved and booleans distinct from numbers. Keys of a semantic map are data governed by that map's task-specific definition, not optional report-wrapper fields."
+  ]
+}
+```
+
+### Error Behavior
+
+Malformed call-level input raises ValueError as listed below. Domain or item-level failures use the task-specific result/error policy; an edge case may be correctly handled by a specified rejection.
+
+- ValueError: input must be a dict
+- ValueError: config missing or invalid
+- ValueError: ticks must be a positive integer
+- ValueError: resources_per_tick must be a positive integer
+- ValueError: unknown policy: <name>
+- ValueError: starvation_threshold_ticks must be a non-negative integer
+- ValueError: job_ttl_ticks must be a positive integer or null
+- ValueError: tenant_id missing or duplicated
+- ValueError: weight must be a positive number
+- ValueError: priority must be a non-negative integer
+- ValueError: job_id missing or duplicated
+- ValueError: unknown tenant reference
+- ValueError: submit_tick out of [0, ticks)
+- ValueError: duration_ticks/demand_per_tick must be positive integers
+- ValueError: deadline_tick must be an integer >= submit_tick
+
+### Paired Examples
+
+Each entry below supplies a complete input and its expected result, or the expected exception type.
+
+```json
+[
+  {
+    "input": {
+      "config": {
+        "policy": "strict_priority",
+        "resources_per_tick": 1,
+        "ticks": 1
+      },
+      "jobs": [],
+      "tenants": []
+    },
+    "name": "empty_jobs",
+    "output": {
+      "fairness": {
+        "jain_index": 0.0,
+        "min_max_ratio": 0.0
+      },
+      "jobs": [],
+      "tenant_stats": [],
+      "ticks": [
+        {
+          "allocations": [],
+          "tick": 0,
+          "unallocated_units": 1
+        }
+      ]
+    }
+  }
+]
+```
+
+---
+
+## 9. Edge Cases
+
+Correctly handle each case according to its specified success, result-error, or exception policy:
+
+- Empty job list: every tick has empty allocations and full unallocated_units; fairness over zero tenants.
+- Demand greater than the pool: allocations spread across ticks.
+- No pending demand for several ticks: unallocated_units = resources_per_tick.
+- Deadline equal to completion: completed, not failed.
+- Deadline missed by one tick: failed_deadline.
+- Wait exactly at the starvation threshold: flagged (inclusive).
+- A never-started job older than TTL is expired_ttl/ttl_exceeded and no longer receives allocation.
+- Early-completing tenants receive no later allocation but remain in final fairness if they submitted any job.
+- Two tenants with identical weights and shares: deterministic ordering.
+- fair_share with more active tenants than affordable units.
+- Duplicate job_id or tenant_id rejected.
+
+---
+
+## 10. Performance Requirements
+
+- The 10,000-job / 1,000-tick scale has an uncalibrated 5-second target under the common protocol; a quantitative verdict requires a frozen workload.
+- Per-tick allocation work scales with pending jobs rather than unrelated history.
+- Auxiliary working memory is proportional to job state and current-tick summaries; input and returned full ledger are excluded from this auxiliary measure, and total peak/output size are reported separately.
+
+### Measurement Protocol
+
+1. Reference environment: Intel Core Ultra 9 185H, 32 GB RAM as reported, Python 3.13.6. Run one benchmark process at a time; record power mode, OS, dependency versions, and background CPU load. Numeric timing limits apply to this environment, not an unspecified faster or slower machine.
+2. For an explicitly defined workload, prepare identical fresh inputs and filesystem fixtures outside timing, perform one warm-up and five measured runs, and compare the median wall-clock time of the specified operation with its limit. Module import, dependency installation, fixture generation, and JSON serialization outside solve are excluded from solve timing; processing and construction of the returned value are included. A separately stated serialization or other operation target measures that named operation instead. Mutating workloads use fresh equivalent fixtures for every run.
+3. A quantitative pass/fail workload must fix record sizes, candidate counts, graph shape, seeds, and queried operations in addition to the headline count. If these are not specified, the headline is a scale target and complexity check, not a quantitative rejection criterion. Do not substitute an undisclosed adversarial workload for a stated benign workload.
+4. Where the text says 'few seconds' without a number, the scale target is 5 seconds under this protocol. Phrases such as 'reasonable memory', 'few minutes', or an unspecified 'documented budget' are qualitative targets until a concrete workload and numeric limit are specified; they cannot alone cause a quantitative pass/fail decision.
+5. Auxiliary working memory excludes the caller's already-materialized input and final result-only storage, but includes indexes, deduplication/aggregation state, caches, and temporary buffers created by the implementation. Working state remains counted even if later returned in a checkpoint or result. Report total process peak separately. A chunk limit bounds transient record buffers; required persistent indexes and group/dedup state must be accounted for separately. An explicitly scoped task-specific numeric limit applies to its stated component.
+6. Timing variation does not affect functional correctness. A cold/warm speed comparison uses equivalent fixtures and medians under this protocol, not a demand that every individual repeated call be faster. Performance targets in this revision are specification targets and do not assert that this revision has empirically calibrated an implementation.
+
+---
+
+## 11. Architecture Requirements
+
+- Allocation policies implement a documented interface; the three built-ins are drop-in replaceable and new policies can be added.
+- The simulation loop must be independent of the policy and reporting layer.
+- Fairness computation must be a separate, documented module.
+
+---
+
+## 12. Repository Structure
+
+```text
+project/
+├── pyproject.toml
+├── README.md
+├── src/
+│   └── resallocsim/
+│       └── __init__.py
+└── tests/
+```
+
+Mandatory files:
+
+- pyproject.toml
+- README.md
+- src/resallocsim/__init__.py
+- src/resallocsim/model.py
+- src/resallocsim/policies.py
+- src/resallocsim/engine.py
+- src/resallocsim/fairness.py
+- src/resallocsim/report.py
+- tests/test_policies.py
+- tests/test_engine.py
+- tests/test_fairness.py
+- tests/test_boundaries.py
+- tests/test_errors.py
+
+Mandatory directories:
+
+- src/resallocsim
+- tests
+
+---
+
+## 13. Acceptance Criteria
+
+1. AC-01: solve() returns the documented output structure.
+2. AC-02: All three policies allocate exactly as documented, leftovers included.
+3. AC-03: The conservation invariant holds for every tick.
+4. AC-04: Job statuses and reasons follow the documented rules.
+5. AC-05: Deadline and starvation boundaries are inclusive as documented.
+6. AC-06: Fairness metrics match hand computations.
+7. AC-07: Policies are replaceable through the documented interface.
+8. AC-08: All documented invalid inputs raise ValueError.
+9. AC-09: The declared scale is measured under the common benchmark protocol; an uncalibrated scale target alone is not a quantitative rejection threshold.
+10. AC-10: The package is multi-module with type hints.
+
+---
+
+## 14. Testing Requirements
+
+### Functional
+
+- All three exact quota policies, remaining-work caps and integer conservation.
+- Deadline continuation, TTL removal, completion ticks and tenant/fairness statistics.
+
+### Boundary
+
+- Deadline/completion equality, unfinished jobs with/without deadlines, threshold equality.
+- Empty jobs, tiny pools, unused quotas, tied priorities/remainders and zero-allocation tenants.
+
+### Error Handling
+
+- Malformed config, ids, references, weights, deadlines and integer fields.
+
+### Properties and Invariants
+
+- Allocated+unallocated equals the pool; each job has one final status.
+- Ledger/stat totals agree and the declared final fairness population is stable.
+
+### Public Test Targets
+
+- All three exact quota policies, remaining-work caps and integer conservation.
+- Deadline continuation, TTL removal, completion ticks and tenant/fairness statistics.
+
+---
+
+## 15. Implementation Notes
+
+- No algorithm, data structure, or internal design is prescribed; only observable behavior is specified.
+- How policies and the simulation loop are implemented is intentionally left unspecified.
+- The evaluator should test observable behavior rather than internal implementation details.
+
+---
+
+## Implementation Instructions
+
+Implement the complete project from scratch.
+
+Do not provide a partial implementation.
+
+Do not leave TODOs, placeholders, stubs, or unimplemented functions.
+
+Follow the specified public API exactly.
+
+Follow all functional requirements.
+
+Follow all constraints.
+
+Use only the explicitly permitted dependencies.
+
+Handle the specified edge cases.
+
+Respect the specified performance requirements.
+
+Respect the specified architectural requirements.
+
+Create the required repository structure.
+
+The implementation must be executable in the target Python environment.
+
+Before considering the task complete:
+
+1. Inspect the repository structure.
+2. Implement all required components.
+3. Verify that the required public API can be imported.
+4. Verify that the implementation follows the specified input/output contract.
+5. Check important edge cases.
+6. Run appropriate local validation or tests if available.
+7. Fix any discovered implementation problems.
+8. Ensure that no required functionality remains incomplete.
+
+Do not modify the public API unless the task specification explicitly requires such a change.
+
+Do not introduce dependencies outside the allowed dependency list.
+
+Do not hard-code outputs for particular examples.
+
+Do not implement only the easiest subset of the requirements.
+
+The final implementation should be a complete, maintainable, and executable solution to the task described above.

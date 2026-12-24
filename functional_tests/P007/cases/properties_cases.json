@@ -1,0 +1,300 @@
+{
+  "FR-01": [
+    {
+      "name": "logical_replay_not_duplicate",
+      "input": {
+        "records": [
+          {
+            "id": "one",
+            "timestamp": "2026-01-01T01:00:00+01:00",
+            "content": "二"
+          },
+          {
+            "id": "two",
+            "timestamp": "2026-01-01T00:00:00",
+            "content": "二"
+          },
+          {
+            "id": "three",
+            "timestamp": "2025-12-31T23:59:59Z",
+            "content": "A"
+          },
+          {
+            "id": "one",
+            "timestamp": "2026-01-01T01:00:00+01:00",
+            "content": "二"
+          }
+        ]
+      }
+    }
+  ],
+  "FR-03": [
+    {
+      "name": "oversized_unicode_standalone",
+      "input": {
+        "records": [
+          {
+            "id": "r",
+            "timestamp": "2026-01-01T00:00:00Z",
+            "content": "界界界界界界界界界界界界界界界界界界界界"
+          }
+        ],
+        "config": {
+          "target_chunk_bytes": 1
+        }
+      }
+    },
+    {
+      "name": "zstandard_negative_level",
+      "input": {
+        "records": [
+          {
+            "id": "r",
+            "timestamp": "2026-01-01T00:00:00Z",
+            "content": "abc"
+          }
+        ],
+        "config": {
+          "compression": "zstandard",
+          "compression_level": -7
+        }
+      }
+    }
+  ],
+  "FR-04": [
+    {
+      "name": "lookup_repeated_missing_content_digests",
+      "input": {
+        "records": [
+          {
+            "id": "one",
+            "timestamp": "2026-01-01T01:00:00+01:00",
+            "content": "二"
+          },
+          {
+            "id": "two",
+            "timestamp": "2026-01-01T00:00:00",
+            "content": "二"
+          },
+          {
+            "id": "three",
+            "timestamp": "2025-12-31T23:59:59Z",
+            "content": "A"
+          }
+        ],
+        "queries": {
+          "lookup": [
+            "084b42f6e95e4e6545e236975ade8e205383fefe1021c9d793f758c21f9377dc",
+            "0000000000000000000000000000000000000000000000000000000000000000",
+            "084b42f6e95e4e6545e236975ade8e205383fefe1021c9d793f758c21f9377dc"
+          ]
+        }
+      }
+    }
+  ],
+  "FR-05": [
+    {
+      "name": "inclusive_utc_tie_ordinals",
+      "input": {
+        "records": [
+          {
+            "id": "one",
+            "timestamp": "2026-01-01T01:00:00+01:00",
+            "content": "二"
+          },
+          {
+            "id": "two",
+            "timestamp": "2026-01-01T00:00:00",
+            "content": "二"
+          },
+          {
+            "id": "three",
+            "timestamp": "2025-12-31T23:59:59Z",
+            "content": "A"
+          }
+        ],
+        "queries": {
+          "range": {
+            "start": "2025-12-31T23:59:59Z",
+            "end": "2026-01-01T00:00:00Z"
+          }
+        }
+      }
+    }
+  ],
+  "FR-06": [
+    {
+      "name": "unicode_content_roundtrip",
+      "input": {
+        "records": [
+          {
+            "id": "u1",
+            "timestamp": "2026-08-01T10:00:00Z",
+            "content": "héllo wörld 你好"
+          }
+        ],
+        "archive": "",
+        "config": {
+          "target_chunk_bytes": 65536,
+          "compression_level": 3,
+          "timezone": "UTC"
+        },
+        "queries": {
+          "lookup": [
+            "09b790d7df0b8dcf74d7862c7a601b8b7bbe2ab02a7ae2c259e78f8db5b00998"
+          ],
+          "range": {
+            "start": "2026-08-01T10:00:00Z",
+            "end": "2026-08-01T10:00:00Z"
+          }
+        }
+      },
+      "note": "Check the Unicode round trip and the independently calculated SHA-256 digest."
+    }
+  ],
+  "FR-07": [
+    {
+      "name": "err_corrupt_archive_not_base64",
+      "input": {
+        "records": [],
+        "archive": "!!!not-base64!!!",
+        "config": {
+          "target_chunk_bytes": 65536,
+          "compression_level": 3,
+          "timezone": "UTC"
+        },
+        "queries": {
+          "lookup": [],
+          "range": {
+            "start": "2026-08-01T10:00:00Z",
+            "end": "2026-08-01T11:00:00Z"
+          }
+        }
+      },
+      "expect_error": true,
+      "note": "public_api.errors. Exact contract values and the named independent semantic checker determine acceptance."
+    }
+  ],
+  "FR-08": [
+    {
+      "name": "dedup_counts_and_stats",
+      "input": {
+        "records": [
+          {
+            "id": "r1",
+            "timestamp": "2026-08-01T10:00:00Z",
+            "content": "INFO service started"
+          },
+          {
+            "id": "r2",
+            "timestamp": "2026-08-01T10:01:00Z",
+            "content": "INFO service started"
+          },
+          {
+            "id": "r3",
+            "timestamp": "2026-08-01T10:02:00Z",
+            "content": "ERROR disk full"
+          }
+        ],
+        "archive": "",
+        "config": {
+          "target_chunk_bytes": 65536,
+          "compression_level": 3,
+          "timezone": "UTC"
+        },
+        "queries": {
+          "lookup": [
+            "6eac86c1d9bfa91f8c5b5f42e497f6a8186c6ac763a23aee5d86d441747f93fd"
+          ],
+          "range": {
+            "start": "2026-08-01T10:00:00Z",
+            "end": "2026-08-01T11:00:00Z"
+          }
+        }
+      },
+      "note": "FR-01/FR-08. Exact contract values and the named independent semantic checker determine acceptance."
+    },
+    {
+      "name": "empty_input",
+      "input": {
+        "records": [],
+        "archive": "",
+        "config": {
+          "target_chunk_bytes": 65536,
+          "compression_level": 3,
+          "timezone": "UTC"
+        },
+        "queries": {
+          "lookup": [],
+          "range": {
+            "start": "2026-08-01T10:00:00Z",
+            "end": "2026-08-01T11:00:00Z"
+          }
+        }
+      },
+      "note": "Boundary 'empty records list with no archive'. Exact contract values and the named independent semantic checker determine acceptance."
+    }
+  ],
+  "FR-09": [
+    {
+      "name": "ingestion_order_independent_of_timestamp",
+      "input": {
+        "records": [
+          {
+            "id": "one",
+            "timestamp": "2026-01-01T01:00:00+01:00",
+            "content": "二"
+          },
+          {
+            "id": "two",
+            "timestamp": "2026-01-01T00:00:00",
+            "content": "二"
+          },
+          {
+            "id": "three",
+            "timestamp": "2025-12-31T23:59:59Z",
+            "content": "A"
+          }
+        ],
+        "queries": {
+          "range": {
+            "start": "2025-12-31T00:00:00Z",
+            "end": "2026-01-02T00:00:00Z"
+          }
+        }
+      }
+    }
+  ],
+  "FR-10": [
+    {
+      "name": "conflicting_logical_id",
+      "input": {
+        "records": [
+          {
+            "id": "x",
+            "timestamp": "2026-01-01T00:00:00Z",
+            "content": "A"
+          },
+          {
+            "id": "x",
+            "timestamp": "2026-01-01T00:00:00Z",
+            "content": "B"
+          }
+        ]
+      },
+      "expect_error": true
+    },
+    {
+      "name": "invalid_record_id_lookup",
+      "input": {
+        "records": [],
+        "queries": {
+          "lookup": [
+            "record-id"
+          ]
+        }
+      },
+      "expect_error": true
+    }
+  ]
+}

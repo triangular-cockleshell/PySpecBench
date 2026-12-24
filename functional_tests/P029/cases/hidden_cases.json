@@ -1,0 +1,548 @@
+[
+  {
+    "name": "seven_rounding_rules_on_tie",
+    "input": {
+      "operations": [
+        {
+          "op": "div",
+          "amount": {
+            "amount": "0.01",
+            "currency": "EUR"
+          },
+          "scalar": "2",
+          "rule": "half_up"
+        },
+        {
+          "op": "div",
+          "amount": {
+            "amount": "0.01",
+            "currency": "EUR"
+          },
+          "scalar": "2",
+          "rule": "half_down"
+        },
+        {
+          "op": "div",
+          "amount": {
+            "amount": "0.01",
+            "currency": "EUR"
+          },
+          "scalar": "2",
+          "rule": "half_even"
+        },
+        {
+          "op": "div",
+          "amount": {
+            "amount": "0.01",
+            "currency": "EUR"
+          },
+          "scalar": "2",
+          "rule": "toward_zero"
+        },
+        {
+          "op": "div",
+          "amount": {
+            "amount": "0.01",
+            "currency": "EUR"
+          },
+          "scalar": "2",
+          "rule": "away_from_zero"
+        },
+        {
+          "op": "div",
+          "amount": {
+            "amount": "0.01",
+            "currency": "EUR"
+          },
+          "scalar": "2",
+          "rule": "always_up"
+        },
+        {
+          "op": "div",
+          "amount": {
+            "amount": "0.01",
+            "currency": "EUR"
+          },
+          "scalar": "2",
+          "rule": "always_down"
+        }
+      ],
+      "currencies": {
+        "JPY": 0
+      },
+      "default_rule": "half_even"
+    },
+    "expected": {
+      "results": [
+        {
+          "op": "div",
+          "value": {
+            "amount": "0.01",
+            "currency": "EUR"
+          }
+        },
+        {
+          "op": "div",
+          "value": {
+            "amount": "0.00",
+            "currency": "EUR"
+          }
+        },
+        {
+          "op": "div",
+          "value": {
+            "amount": "0.00",
+            "currency": "EUR"
+          }
+        },
+        {
+          "op": "div",
+          "value": {
+            "amount": "0.00",
+            "currency": "EUR"
+          }
+        },
+        {
+          "op": "div",
+          "value": {
+            "amount": "0.01",
+            "currency": "EUR"
+          }
+        },
+        {
+          "op": "div",
+          "value": {
+            "amount": "0.01",
+            "currency": "EUR"
+          }
+        },
+        {
+          "op": "div",
+          "value": {
+            "amount": "0.00",
+            "currency": "EUR"
+          }
+        }
+      ]
+    },
+    "note": "FR-05/AC-04 hidden target 'rounding ties under every rule': 0.01 / 2 = 0.005 exactly. half_up 0.01, half_down 0.00, half_even 0.00 (even neighbour), toward_zero 0.00, away_from_zero 0.01, always_up 0.01, always_down 0.00.",
+    "checks": [
+      {
+        "name": "money_precision",
+        "requirements": [
+          "FR-01"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "jpy_zero_decimal_arithmetic",
+    "input": {
+      "operations": [
+        {
+          "op": "add",
+          "a": {
+            "amount": "100",
+            "currency": "JPY"
+          },
+          "b": {
+            "amount": "200",
+            "currency": "JPY"
+          }
+        },
+        {
+          "op": "mul",
+          "amount": {
+            "amount": "250",
+            "currency": "JPY"
+          },
+          "scalar": "2",
+          "rule": "half_up"
+        }
+      ],
+      "currencies": {
+        "JPY": 0
+      },
+      "default_rule": "half_even"
+    },
+    "expected": {
+      "results": [
+        {
+          "op": "add",
+          "value": {
+            "amount": "300",
+            "currency": "JPY"
+          }
+        },
+        {
+          "op": "mul",
+          "value": {
+            "amount": "500",
+            "currency": "JPY"
+          }
+        }
+      ]
+    },
+    "note": "FR-02/AC-05 hidden target 'JPY-like zero-decimal currencies': JPY has zero decimal places, so results format as integers without decimals.",
+    "checks": [
+      {
+        "name": "money_precision",
+        "requirements": [
+          "FR-01"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "allocation_parts_exceed_amount",
+    "input": {
+      "operations": [
+        {
+          "op": "allocate",
+          "amount": {
+            "amount": "0.01",
+            "currency": "USD"
+          },
+          "parts": 3,
+          "rule": "half_up"
+        },
+        {
+          "op": "allocate",
+          "amount": {
+            "amount": "5.00",
+            "currency": "USD"
+          },
+          "parts": 1,
+          "rule": "half_up"
+        }
+      ],
+      "currencies": {
+        "JPY": 0
+      },
+      "default_rule": "half_even"
+    },
+    "expected": {
+      "results": [
+        {
+          "op": "allocate",
+          "parts": [
+            {
+              "amount": "0.01",
+              "currency": "USD"
+            },
+            {
+              "amount": "0.00",
+              "currency": "USD"
+            },
+            {
+              "amount": "0.00",
+              "currency": "USD"
+            }
+          ]
+        },
+        {
+          "op": "allocate",
+          "parts": [
+            {
+              "amount": "5.00",
+              "currency": "USD"
+            }
+          ]
+        }
+      ]
+    },
+    "note": "Hidden target 'allocation with parts larger than the amount' + boundary 'one-part allocation': one minor unit into three parts gives 1, 0, 0 (sums exactly); one part returns the whole amount.",
+    "checks": [
+      {
+        "name": "money_precision",
+        "requirements": [
+          "FR-01"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "negative_amounts",
+    "input": {
+      "operations": [
+        {
+          "op": "sub",
+          "a": {
+            "amount": "1.00",
+            "currency": "EUR"
+          },
+          "b": {
+            "amount": "3.00",
+            "currency": "EUR"
+          }
+        },
+        {
+          "op": "mul",
+          "amount": {
+            "amount": "1.50",
+            "currency": "EUR"
+          },
+          "scalar": "-2",
+          "rule": "half_up"
+        },
+        {
+          "op": "compare",
+          "a": {
+            "amount": "-1.00",
+            "currency": "EUR"
+          },
+          "b": {
+            "amount": "0.00",
+            "currency": "EUR"
+          }
+        }
+      ],
+      "currencies": {
+        "JPY": 0
+      },
+      "default_rule": "half_even"
+    },
+    "expected": {
+      "results": [
+        {
+          "op": "sub",
+          "value": {
+            "amount": "-2.00",
+            "currency": "EUR"
+          }
+        },
+        {
+          "op": "mul",
+          "value": {
+            "amount": "-3.00",
+            "currency": "EUR"
+          }
+        },
+        {
+          "op": "compare",
+          "ordering": -1
+        }
+      ]
+    },
+    "note": "Edge case 'negative amounts in arithmetic, allocation, and comparison': negatives behave exactly in minor units; -1.00 compares less than 0.00.",
+    "checks": [
+      {
+        "name": "money_precision",
+        "requirements": [
+          "FR-01"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "zero_amount_operations",
+    "input": {
+      "operations": [
+        {
+          "op": "add",
+          "a": {
+            "amount": "0.00",
+            "currency": "EUR"
+          },
+          "b": {
+            "amount": "0.00",
+            "currency": "EUR"
+          }
+        },
+        {
+          "op": "div",
+          "amount": {
+            "amount": "0.00",
+            "currency": "EUR"
+          },
+          "scalar": "7",
+          "rule": "half_up"
+        }
+      ],
+      "currencies": {
+        "JPY": 0
+      },
+      "default_rule": "half_even"
+    },
+    "expected": {
+      "results": [
+        {
+          "op": "add",
+          "value": {
+            "amount": "0.00",
+            "currency": "EUR"
+          }
+        },
+        {
+          "op": "div",
+          "value": {
+            "amount": "0.00",
+            "currency": "EUR"
+          }
+        }
+      ]
+    },
+    "note": "Boundary 'zero amount operations': zero arithmetic stays exactly zero.",
+    "checks": [
+      {
+        "name": "money_precision",
+        "requirements": [
+          "FR-01"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "large_amount_arithmetic",
+    "input": {
+      "operations": [
+        {
+          "op": "add",
+          "a": {
+            "amount": "123456789012345678901234567890.00",
+            "currency": "EUR"
+          },
+          "b": {
+            "amount": "987654321098765432109876543210.00",
+            "currency": "EUR"
+          }
+        }
+      ],
+      "currencies": {
+        "JPY": 0
+      },
+      "default_rule": "half_even"
+    },
+    "expected": {
+      "results": [
+        {
+          "op": "add",
+          "value": {
+            "amount": "1111111110111111111011111111100.00",
+            "currency": "EUR"
+          }
+        }
+      ]
+    },
+    "note": "Hidden target 'very large amounts': 30-digit amounts add exactly with no precision loss. 123456789012345678901234567890 + 987654321098765432109876543210 = 1111111110111111111011111111100.",
+    "checks": [
+      {
+        "name": "money_precision",
+        "requirements": [
+          "FR-01"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "err_div_by_zero_scalar",
+    "input": {
+      "operations": [
+        {
+          "op": "div",
+          "amount": {
+            "amount": "1.00",
+            "currency": "EUR"
+          },
+          "scalar": "0",
+          "rule": "half_up"
+        }
+      ],
+      "currencies": {
+        "JPY": 0
+      },
+      "default_rule": "half_even"
+    },
+    "expect_error": true,
+    "note": "Edge case 'division by zero': dividing by scalar zero raises ValueError."
+  },
+  {
+    "name": "err_parse_missing_currency",
+    "input": {
+      "operations": [
+        {
+          "op": "parse",
+          "text": "1.25"
+        }
+      ],
+      "currencies": {
+        "JPY": 0
+      },
+      "default_rule": "half_even"
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'malformed amount string' - an amount without a currency code cannot be parsed."
+  },
+  {
+    "name": "create_and_serialize_ops",
+    "input": {
+      "operations": [
+        {
+          "op": "create",
+          "amount": "123.45",
+          "currency": "EUR"
+        },
+        {
+          "op": "serialize",
+          "amount": {
+            "amount": "-67.89",
+            "currency": "EUR"
+          }
+        }
+      ],
+      "currencies": {
+        "JPY": 0
+      },
+      "default_rule": "half_even"
+    },
+    "expected": {
+      "results": [
+        {
+          "op": "create",
+          "value": {
+            "amount": "123.45",
+            "currency": "EUR"
+          }
+        },
+        {
+          "op": "serialize",
+          "json": {
+            "amount": "-67.89",
+            "currency": "EUR"
+          }
+        }
+      ]
+    },
+    "note": "FR-01/FR-10: create reports the normalized amount; serialize emits the JSON-safe dict with the exact value including negatives.",
+    "checks": [
+      {
+        "name": "money_precision",
+        "requirements": [
+          "FR-01"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "err_unknown_rounding_rule",
+    "input": {
+      "operations": [
+        {
+          "op": "div",
+          "amount": {
+            "amount": "1.00",
+            "currency": "EUR"
+          },
+          "scalar": "3",
+          "rule": "nearest"
+        }
+      ],
+      "currencies": {
+        "JPY": 0
+      },
+      "default_rule": "half_even"
+    },
+    "expect_error": true,
+    "note": "Error handling: nearest is not one of the seven documented rounding rules."
+  }
+]

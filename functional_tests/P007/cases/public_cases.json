@@ -1,0 +1,475 @@
+[
+  {
+    "name": "dedup_counts_and_stats",
+    "input": {
+      "records": [
+        {
+          "id": "r1",
+          "timestamp": "2026-08-01T10:00:00Z",
+          "content": "INFO service started"
+        },
+        {
+          "id": "r2",
+          "timestamp": "2026-08-01T10:01:00Z",
+          "content": "INFO service started"
+        },
+        {
+          "id": "r3",
+          "timestamp": "2026-08-01T10:02:00Z",
+          "content": "ERROR disk full"
+        }
+      ],
+      "archive": "",
+      "config": {
+        "target_chunk_bytes": 65536,
+        "compression_level": 3,
+        "timezone": "UTC"
+      },
+      "queries": {
+        "lookup": [
+          "6eac86c1d9bfa91f8c5b5f42e497f6a8186c6ac763a23aee5d86d441747f93fd"
+        ],
+        "range": {
+          "start": "2026-08-01T10:00:00Z",
+          "end": "2026-08-01T11:00:00Z"
+        }
+      }
+    },
+    "expected": {
+      "stats": {
+        "seen": 3,
+        "unique": 2,
+        "duplicates": 1,
+        "uncompressed_bytes": 55
+      },
+      "lookup": [
+        {
+          "content": "INFO service started"
+        }
+      ],
+      "range": [
+        "r1",
+        "r2",
+        "r3"
+      ],
+      "verified": true
+    },
+    "note": "FR-01/FR-08. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "archive",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        },
+        "id": "archive[FR-01]"
+      },
+      {
+        "name": "archive",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        },
+        "id": "archive[FR-08]"
+      }
+    ]
+  },
+  {
+    "name": "lookup_by_content_digest",
+    "input": {
+      "records": [
+        {
+          "id": "a",
+          "timestamp": "2026-08-01T10:00:00Z",
+          "content": "hello"
+        },
+        {
+          "id": "b",
+          "timestamp": "2026-08-01T10:01:00Z",
+          "content": "world"
+        }
+      ],
+      "archive": "",
+      "config": {
+        "target_chunk_bytes": 65536,
+        "compression_level": 3,
+        "timezone": "UTC"
+      },
+      "queries": {
+        "lookup": [
+          "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824",
+          "486ea46224d1bb4fb680f34f7c9ad96a8f24ec88be73ea8e5a6c65260e9cb8a7"
+        ],
+        "range": {
+          "start": "2026-08-01T10:00:00Z",
+          "end": "2026-08-01T10:01:00Z"
+        }
+      }
+    },
+    "expected": {
+      "stats": {
+        "seen": 2,
+        "unique": 2,
+        "duplicates": 0,
+        "uncompressed_bytes": 10
+      },
+      "lookup": [
+        {
+          "content": "hello"
+        },
+        {
+          "content": "world"
+        }
+      ],
+      "range": [
+        "a",
+        "b"
+      ],
+      "verified": true
+    },
+    "note": "FR-04/FR-05. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "archive",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        },
+        "id": "archive[FR-04]"
+      },
+      {
+        "name": "archive",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        },
+        "id": "archive[FR-05]"
+      }
+    ]
+  },
+  {
+    "name": "range_query_subset",
+    "input": {
+      "records": [
+        {
+          "id": "r1",
+          "timestamp": "2026-08-01T10:00:00Z",
+          "content": "one"
+        },
+        {
+          "id": "r2",
+          "timestamp": "2026-08-01T10:30:00Z",
+          "content": "two"
+        },
+        {
+          "id": "r3",
+          "timestamp": "2026-08-01T11:00:00Z",
+          "content": "three"
+        }
+      ],
+      "archive": "",
+      "config": {
+        "target_chunk_bytes": 65536,
+        "compression_level": 3,
+        "timezone": "UTC"
+      },
+      "queries": {
+        "lookup": [],
+        "range": {
+          "start": "2026-08-01T10:15:00Z",
+          "end": "2026-08-01T10:45:00Z"
+        }
+      }
+    },
+    "expected": {
+      "stats": {
+        "seen": 3,
+        "unique": 3,
+        "duplicates": 0
+      },
+      "lookup": [],
+      "range": [
+        "r2"
+      ],
+      "verified": true
+    },
+    "note": "FR-05 range query. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "archive",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        },
+        "id": "archive[FR-05]"
+      }
+    ]
+  },
+  {
+    "name": "empty_input",
+    "input": {
+      "records": [],
+      "archive": "",
+      "config": {
+        "target_chunk_bytes": 65536,
+        "compression_level": 3,
+        "timezone": "UTC"
+      },
+      "queries": {
+        "lookup": [],
+        "range": {
+          "start": "2026-08-01T10:00:00Z",
+          "end": "2026-08-01T11:00:00Z"
+        }
+      }
+    },
+    "expected": {
+      "stats": {
+        "seen": 0,
+        "unique": 0,
+        "duplicates": 0,
+        "uncompressed_bytes": 0
+      },
+      "lookup": [],
+      "range": []
+    },
+    "note": "Boundary 'empty records list with no archive'. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "archive",
+        "requirements": [],
+        "args": {}
+      }
+    ]
+  },
+  {
+    "name": "single_record",
+    "input": {
+      "records": [
+        {
+          "id": "only",
+          "timestamp": "2026-08-01T10:00:00Z",
+          "content": "solo"
+        }
+      ],
+      "archive": "",
+      "config": {
+        "target_chunk_bytes": 65536,
+        "compression_level": 3,
+        "timezone": "UTC"
+      },
+      "queries": {
+        "lookup": [
+          "5364f2f2fc4f54e9d47ad29cfb08ef430c8153394bf2a0dff5cbe77a0ffef861"
+        ],
+        "range": {
+          "start": "2026-08-01T10:00:00Z",
+          "end": "2026-08-01T10:00:00Z"
+        }
+      }
+    },
+    "expected": {
+      "stats": {
+        "seen": 1,
+        "unique": 1,
+        "duplicates": 0,
+        "uncompressed_bytes": 4
+      },
+      "lookup": [
+        {
+          "content": "solo"
+        }
+      ],
+      "range": [
+        "only"
+      ],
+      "verified": true
+    },
+    "note": "Boundary 'single record'. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "archive",
+        "requirements": [],
+        "args": {}
+      }
+    ]
+  },
+  {
+    "name": "all_identical_records",
+    "input": {
+      "records": [
+        {
+          "id": "x1",
+          "timestamp": "2026-08-01T10:00:00Z",
+          "content": "same"
+        },
+        {
+          "id": "x2",
+          "timestamp": "2026-08-01T10:01:00Z",
+          "content": "same"
+        },
+        {
+          "id": "x3",
+          "timestamp": "2026-08-01T10:02:00Z",
+          "content": "same"
+        }
+      ],
+      "archive": "",
+      "config": {
+        "target_chunk_bytes": 65536,
+        "compression_level": 3,
+        "timezone": "UTC"
+      },
+      "queries": {
+        "lookup": [
+          "0967115f2813a3541eaef77de9d9d5773f1c0c04314b0bbfe4ff3b3b1c55b5d5",
+          "0967115f2813a3541eaef77de9d9d5773f1c0c04314b0bbfe4ff3b3b1c55b5d5"
+        ],
+        "range": {
+          "start": "2026-08-01T10:00:00Z",
+          "end": "2026-08-01T10:02:00Z"
+        }
+      }
+    },
+    "expected": {
+      "stats": {
+        "seen": 3,
+        "unique": 1,
+        "duplicates": 2,
+        "uncompressed_bytes": 12
+      },
+      "lookup": [
+        {
+          "content": "same"
+        },
+        {
+          "content": "same"
+        }
+      ],
+      "range": [
+        "x1",
+        "x2",
+        "x3"
+      ],
+      "verified": true
+    },
+    "note": "FR-01 first-occurrence semantics. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "archive",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        },
+        "id": "archive[FR-01]"
+      }
+    ]
+  },
+  {
+    "name": "err_missing_content_field",
+    "input": {
+      "records": [
+        {
+          "id": "r1",
+          "timestamp": "2026-08-01T10:00:00Z"
+        }
+      ],
+      "archive": "",
+      "config": {
+        "target_chunk_bytes": 65536,
+        "compression_level": 3,
+        "timezone": "UTC"
+      },
+      "queries": {
+        "lookup": [],
+        "range": {
+          "start": "2026-08-01T10:00:00Z",
+          "end": "2026-08-01T11:00:00Z"
+        }
+      }
+    },
+    "expect_error": true,
+    "note": "public_api.errors. Exact contract values and the named independent semantic checker determine acceptance."
+  },
+  {
+    "name": "err_invalid_timestamp",
+    "input": {
+      "records": [
+        {
+          "id": "r1",
+          "timestamp": "not-a-date",
+          "content": "x"
+        }
+      ],
+      "archive": "",
+      "config": {
+        "target_chunk_bytes": 65536,
+        "compression_level": 3,
+        "timezone": "UTC"
+      },
+      "queries": {
+        "lookup": [],
+        "range": {
+          "start": "2026-08-01T10:00:00Z",
+          "end": "2026-08-01T11:00:00Z"
+        }
+      }
+    },
+    "expect_error": true,
+    "note": "public_api.errors. Exact contract values and the named independent semantic checker determine acceptance."
+  },
+  {
+    "name": "err_invalid_config",
+    "input": {
+      "records": [],
+      "archive": "",
+      "config": {
+        "target_chunk_bytes": 0,
+        "compression_level": 3,
+        "timezone": "UTC"
+      },
+      "queries": {
+        "lookup": [],
+        "range": {
+          "start": "2026-08-01T10:00:00Z",
+          "end": "2026-08-01T11:00:00Z"
+        }
+      }
+    },
+    "expect_error": true,
+    "note": "public_api.errors. Exact contract values and the named independent semantic checker determine acceptance."
+  },
+  {
+    "name": "err_corrupt_archive_not_base64",
+    "input": {
+      "records": [],
+      "archive": "!!!not-base64!!!",
+      "config": {
+        "target_chunk_bytes": 65536,
+        "compression_level": 3,
+        "timezone": "UTC"
+      },
+      "queries": {
+        "lookup": [],
+        "range": {
+          "start": "2026-08-01T10:00:00Z",
+          "end": "2026-08-01T11:00:00Z"
+        }
+      }
+    },
+    "expect_error": true,
+    "note": "public_api.errors. Exact contract values and the named independent semantic checker determine acceptance."
+  }
+]

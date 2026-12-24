@@ -1,0 +1,510 @@
+{
+  "FR-01": [
+    {
+      "name": "bom_crlf_embedded_newline",
+      "input": {
+        "csv": "﻿id,name,note\r\n1,Alice,\"team Alpha, with \"\"quotes\"\"\nline two\"\r\n",
+        "schema": [
+          {
+            "name": "id",
+            "type": "int",
+            "required": true
+          },
+          {
+            "name": "name",
+            "type": "string",
+            "required": true,
+            "max_length": 50
+          },
+          {
+            "name": "note",
+            "type": "string",
+            "max_length": 100
+          }
+        ],
+        "transforms": [],
+        "allow_extra_columns": false
+      },
+      "note": "Check the required id header after a UTF-8 BOM and a row containing an embedded newline."
+    },
+    {
+      "name": "blank_vs_quoted_empty",
+      "input": {
+        "csv": "  \n\tid,name\n\n1,\"\"\n2,\"a\nb\"\n",
+        "schema": [
+          {
+            "name": "id",
+            "type": "int"
+          },
+          {
+            "name": "name",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "unicode_separator_is_field_content_lf",
+      "input": {
+        "csv": "x\n\"a b\"\n\nc\n",
+        "schema": [
+          {
+            "name": "x",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "unicode_nel_is_field_content_crlf",
+      "input": {
+        "csv": "x\r\n\"ab\"\r\n\r\nc\r\n",
+        "schema": [
+          {
+            "name": "x",
+            "type": "string"
+          }
+        ]
+      }
+    }
+  ],
+  "FR-02": [
+    {
+      "name": "extra_column_rejected",
+      "input": {
+        "csv": "id,name\n1,Alice\n2,Bob\n",
+        "schema": [
+          {
+            "name": "id",
+            "type": "int",
+            "required": true
+          }
+        ],
+        "transforms": [],
+        "allow_extra_columns": false
+      },
+      "note": "FR-02 extra-column policy. Exact contract values and the named independent semantic checker determine acceptance."
+    },
+    {
+      "name": "extra_column_allowed_ignored",
+      "input": {
+        "csv": "id,name\n1,Alice\n2,Bob\n",
+        "schema": [
+          {
+            "name": "id",
+            "type": "int",
+            "required": true
+          }
+        ],
+        "transforms": [],
+        "allow_extra_columns": true
+      },
+      "note": "FR-02 extra-column policy. Exact contract values and the named independent semantic checker determine acceptance."
+    },
+    {
+      "name": "err_duplicate_header",
+      "input": {
+        "csv": "name,name\nAlice,Bob\n",
+        "schema": [
+          {
+            "name": "name",
+            "type": "string",
+            "required": true
+          }
+        ],
+        "transforms": [],
+        "allow_extra_columns": false
+      },
+      "expect_error": true,
+      "note": "public_api.errors. Exact contract values and the named independent semantic checker determine acceptance."
+    },
+    {
+      "name": "err_missing_required_header_column",
+      "input": {
+        "csv": "id\n1\n",
+        "schema": [
+          {
+            "name": "id",
+            "type": "int",
+            "required": true
+          },
+          {
+            "name": "name",
+            "type": "string",
+            "required": true
+          }
+        ],
+        "transforms": [],
+        "allow_extra_columns": false
+      },
+      "expect_error": true,
+      "note": "public_api.errors. Exact contract values and the named independent semantic checker determine acceptance."
+    }
+  ],
+  "FR-03": [
+    {
+      "name": "all_types_signed_exponents_dates",
+      "input": {
+        "csv": "i,f,b,d,s\n+001,-1.5e2,YeS,31/12/2026, hi \n-02,nan,no,bad,x\n",
+        "schema": [
+          {
+            "name": "i",
+            "type": "int"
+          },
+          {
+            "name": "f",
+            "type": "float"
+          },
+          {
+            "name": "b",
+            "type": "bool"
+          },
+          {
+            "name": "d",
+            "type": "date",
+            "format": "%d/%m/%Y"
+          },
+          {
+            "name": "s",
+            "type": "string"
+          }
+        ]
+      }
+    },
+    {
+      "name": "arbitrary_precision_integer_cell",
+      "input": {
+        "csv": "n\n10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000\n",
+        "schema": [
+          {
+            "name": "n",
+            "type": "int"
+          }
+        ]
+      }
+    }
+  ],
+  "FR-04": [
+    {
+      "name": "cast_failure_keeps_raw_rules",
+      "input": {
+        "csv": "x\nBAD\n4\n",
+        "schema": [
+          {
+            "name": "x",
+            "type": "int",
+            "min": 2,
+            "max": 3,
+            "min_length": 4,
+            "pattern": "[0-9]",
+            "allowed_values": [
+              2
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "FR-05": [
+    {
+      "name": "source_default_through_rename",
+      "input": {
+        "csv": "n,b\n,true\n",
+        "schema": [
+          {
+            "name": "n",
+            "type": "int",
+            "min": 5
+          },
+          {
+            "name": "b",
+            "type": "bool"
+          }
+        ],
+        "transforms": [
+          {
+            "type": "rename",
+            "column": "n",
+            "to": "amount"
+          },
+          {
+            "type": "default",
+            "column": "amount",
+            "value": 6
+          },
+          {
+            "type": "derive",
+            "column": "label",
+            "from": [
+              "amount",
+              "b"
+            ],
+            "separator": ":"
+          }
+        ]
+      }
+    },
+    {
+      "name": "required_not_rescued",
+      "input": {
+        "csv": "n\n\"\"\n",
+        "schema": [
+          {
+            "name": "n",
+            "type": "int",
+            "required": true
+          }
+        ],
+        "transforms": [
+          {
+            "type": "default",
+            "column": "n",
+            "value": 7
+          }
+        ]
+      }
+    },
+    {
+      "name": "default_after_cast_stage",
+      "input": {
+        "csv": "n\n\"\"\n",
+        "schema": [
+          {
+            "name": "n",
+            "type": "string"
+          }
+        ],
+        "transforms": [
+          {
+            "type": "cast",
+            "column": "n",
+            "to": "int"
+          },
+          {
+            "type": "default",
+            "column": "n",
+            "value": 8
+          }
+        ]
+      }
+    }
+  ],
+  "FR-06": [
+    {
+      "name": "row_too_few_cells",
+      "input": {
+        "csv": "id,name\n1,Alice\n2\n3,Carol\n",
+        "schema": [
+          {
+            "name": "id",
+            "type": "int",
+            "required": true
+          },
+          {
+            "name": "name",
+            "type": "string",
+            "required": true,
+            "max_length": 50
+          }
+        ],
+        "transforms": [],
+        "allow_extra_columns": false
+      },
+      "note": "FR-06. Exact contract values and the named independent semantic checker determine acceptance."
+    },
+    {
+      "name": "row_length_then_continue",
+      "input": {
+        "csv": "id,name\n1\n2,ok\n3,too,many\n4,last\n",
+        "schema": [
+          {
+            "name": "id",
+            "type": "int"
+          },
+          {
+            "name": "name",
+            "type": "string"
+          }
+        ]
+      }
+    }
+  ],
+  "FR-07": [
+    {
+      "name": "logical_rows_and_derived_provenance",
+      "input": {
+        "csv": "a,b,extra\n\nbad,x,y\n3,4,z\n",
+        "schema": [
+          {
+            "name": "a",
+            "type": "int",
+            "pattern": "[0-9]"
+          },
+          {
+            "name": "b",
+            "type": "string"
+          }
+        ],
+        "transforms": [
+          {
+            "type": "derive",
+            "column": "sum",
+            "from": [
+              "b",
+              "a"
+            ],
+            "separator": ":"
+          },
+          {
+            "type": "cast",
+            "column": "sum",
+            "to": "int"
+          }
+        ]
+      }
+    },
+    {
+      "name": "missing_optional_source_provenance_zero",
+      "input": {
+        "csv": "a\n1\n",
+        "schema": [
+          {
+            "name": "a",
+            "type": "int"
+          },
+          {
+            "name": "b",
+            "type": "string"
+          }
+        ],
+        "transforms": [
+          {
+            "type": "cast",
+            "column": "b",
+            "to": "string"
+          },
+          {
+            "type": "default",
+            "column": "b",
+            "value": "x"
+          },
+          {
+            "type": "cast",
+            "column": "b",
+            "to": "int"
+          }
+        ]
+      }
+    }
+  ],
+  "FR-08": [
+    {
+      "name": "optional_absent_null_and_derive",
+      "input": {
+        "csv": "a\n2\n",
+        "schema": [
+          {
+            "name": "a",
+            "type": "int"
+          },
+          {
+            "name": "b",
+            "type": "string"
+          }
+        ],
+        "transforms": [
+          {
+            "type": "derive",
+            "column": "out",
+            "from": [
+              "a",
+              "b"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "FR-09": [
+    {
+      "name": "empty_content_is_not_error",
+      "input": {
+        "csv": "",
+        "schema": [
+          {
+            "name": "id",
+            "type": "int",
+            "required": true
+          },
+          {
+            "name": "name",
+            "type": "string",
+            "required": true
+          }
+        ],
+        "transforms": [],
+        "allow_extra_columns": false
+      },
+      "note": "FR-09. Exact contract values and the named independent semantic checker determine acceptance."
+    },
+    {
+      "name": "header_only_file",
+      "input": {
+        "csv": "id,name,amount,joined\n",
+        "schema": [
+          {
+            "name": "id",
+            "type": "int",
+            "required": true,
+            "min": 1
+          },
+          {
+            "name": "name",
+            "type": "string",
+            "required": true,
+            "max_length": 50
+          },
+          {
+            "name": "amount",
+            "type": "float",
+            "min": 0.0
+          },
+          {
+            "name": "joined",
+            "type": "date",
+            "format": "%Y-%m-%d"
+          }
+        ],
+        "transforms": [
+          {
+            "type": "rename",
+            "column": "name",
+            "to": "full_name"
+          }
+        ],
+        "allow_extra_columns": false
+      },
+      "note": "FR-09. Exact contract values and the named independent semantic checker determine acceptance."
+    },
+    {
+      "name": "empty_still_validates_transform",
+      "input": {
+        "csv": "",
+        "schema": [
+          {
+            "name": "x",
+            "type": "string"
+          }
+        ],
+        "transforms": [
+          {
+            "type": "rename",
+            "column": "missing",
+            "to": "y"
+          }
+        ]
+      },
+      "expect_error": true
+    }
+  ]
+}

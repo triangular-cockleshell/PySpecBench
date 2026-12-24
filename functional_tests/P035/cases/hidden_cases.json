@@ -1,0 +1,785 @@
+[
+  {
+    "name": "invalidation_storm",
+    "input": {
+      "num_caches": 6,
+      "events": [
+        {
+          "t": 0,
+          "cache": 0,
+          "op": "read",
+          "address": "X"
+        },
+        {
+          "t": 1,
+          "cache": 1,
+          "op": "read",
+          "address": "X"
+        },
+        {
+          "t": 2,
+          "cache": 2,
+          "op": "read",
+          "address": "X"
+        },
+        {
+          "t": 3,
+          "cache": 3,
+          "op": "read",
+          "address": "X"
+        },
+        {
+          "t": 4,
+          "cache": 4,
+          "op": "read",
+          "address": "X"
+        },
+        {
+          "t": 5,
+          "cache": 5,
+          "op": "read",
+          "address": "X"
+        },
+        {
+          "t": 6,
+          "cache": 0,
+          "op": "write",
+          "address": "X"
+        }
+      ]
+    },
+    "expected": {
+      "trace": [
+        {
+          "t": 0,
+          "cache": 0,
+          "op": "read",
+          "address": "X",
+          "old_state": "invalid",
+          "new_state": "exclusive",
+          "bus_message": "read"
+        },
+        {
+          "t": 1,
+          "cache": 1,
+          "op": "read",
+          "address": "X",
+          "old_state": "invalid",
+          "new_state": "shared",
+          "bus_message": "read"
+        },
+        {
+          "t": 2,
+          "cache": 2,
+          "op": "read",
+          "address": "X",
+          "old_state": "invalid",
+          "new_state": "shared",
+          "bus_message": "read"
+        },
+        {
+          "t": 3,
+          "cache": 3,
+          "op": "read",
+          "address": "X",
+          "old_state": "invalid",
+          "new_state": "shared",
+          "bus_message": "read"
+        },
+        {
+          "t": 4,
+          "cache": 4,
+          "op": "read",
+          "address": "X",
+          "old_state": "invalid",
+          "new_state": "shared",
+          "bus_message": "read"
+        },
+        {
+          "t": 5,
+          "cache": 5,
+          "op": "read",
+          "address": "X",
+          "old_state": "invalid",
+          "new_state": "shared",
+          "bus_message": "read"
+        },
+        {
+          "t": 6,
+          "cache": 0,
+          "op": "write",
+          "address": "X",
+          "old_state": "shared",
+          "new_state": "modified",
+          "bus_message": "write"
+        }
+      ],
+      "final_states": {
+        "X": {
+          "0": "modified",
+          "1": "invalid",
+          "2": "invalid",
+          "3": "invalid",
+          "4": "invalid",
+          "5": "invalid"
+        }
+      },
+      "stats": {
+        "hits": 1,
+        "misses": 6,
+        "invalidations": 5,
+        "writebacks": 0,
+        "bus_messages": 7
+      },
+      "violations": []
+    },
+    "note": "Hidden target 'invalidation storm with many readers': six readers reach shared state (the first gets E then downgrades); the write at t=6 upgrades the writer to M, invalidates the other five copies (invalidations 5) and emits the write bus message.",
+    "checks": [
+      {
+        "name": "initial_states",
+        "requirements": [
+          "FR-01"
+        ]
+      },
+      {
+        "name": "read_transitions",
+        "requirements": [
+          "FR-02"
+        ]
+      },
+      {
+        "name": "write_transitions",
+        "requirements": [
+          "FR-03"
+        ]
+      },
+      {
+        "name": "eviction_transitions",
+        "requirements": [
+          "FR-04"
+        ]
+      },
+      {
+        "name": "trace_metadata",
+        "requirements": [
+          "FR-05"
+        ]
+      },
+      {
+        "name": "hit_miss_counters",
+        "requirements": [
+          "FR-06"
+        ]
+      },
+      {
+        "name": "bus_counters",
+        "requirements": [
+          "FR-07"
+        ]
+      },
+      {
+        "name": "final_states",
+        "requirements": [
+          "FR-09"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "equal_timestamp_ordering",
+    "input": {
+      "num_caches": 3,
+      "events": [
+        {
+          "t": 0,
+          "cache": 2,
+          "op": "read",
+          "address": "X"
+        },
+        {
+          "t": 0,
+          "cache": 1,
+          "op": "read",
+          "address": "X"
+        },
+        {
+          "t": 0,
+          "cache": 0,
+          "op": "read",
+          "address": "X"
+        }
+      ]
+    },
+    "expected": {
+      "trace": [
+        {
+          "t": 0,
+          "cache": 2,
+          "op": "read",
+          "address": "X",
+          "old_state": "invalid",
+          "new_state": "exclusive",
+          "bus_message": "read"
+        },
+        {
+          "t": 0,
+          "cache": 1,
+          "op": "read",
+          "address": "X",
+          "old_state": "invalid",
+          "new_state": "shared",
+          "bus_message": "read"
+        },
+        {
+          "t": 0,
+          "cache": 0,
+          "op": "read",
+          "address": "X",
+          "old_state": "invalid",
+          "new_state": "shared",
+          "bus_message": "read"
+        }
+      ],
+      "final_states": {
+        "X": {
+          "0": "shared",
+          "1": "shared",
+          "2": "shared"
+        }
+      },
+      "stats": {
+        "hits": 0,
+        "misses": 3,
+        "invalidations": 0,
+        "writebacks": 0,
+        "bus_messages": 3
+      },
+      "violations": []
+    },
+    "note": "Hidden target 'equal-timestamp ordering': events with equal timestamps are processed in the supplied order (cache 2 first gets E, the others get S).",
+    "checks": [
+      {
+        "name": "initial_states",
+        "requirements": [
+          "FR-01"
+        ]
+      },
+      {
+        "name": "read_transitions",
+        "requirements": [
+          "FR-02"
+        ]
+      },
+      {
+        "name": "write_transitions",
+        "requirements": [
+          "FR-03"
+        ]
+      },
+      {
+        "name": "eviction_transitions",
+        "requirements": [
+          "FR-04"
+        ]
+      },
+      {
+        "name": "trace_metadata",
+        "requirements": [
+          "FR-05"
+        ]
+      },
+      {
+        "name": "hit_miss_counters",
+        "requirements": [
+          "FR-06"
+        ]
+      },
+      {
+        "name": "bus_counters",
+        "requirements": [
+          "FR-07"
+        ]
+      },
+      {
+        "name": "final_states",
+        "requirements": [
+          "FR-09"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "violation_evict_invalid_line",
+    "input": {
+      "num_caches": 1,
+      "events": [
+        {
+          "t": 0,
+          "cache": 0,
+          "op": "evict",
+          "address": "X"
+        },
+        {
+          "t": 1,
+          "cache": 0,
+          "op": "read",
+          "address": "X"
+        }
+      ]
+    },
+    "expected": {
+      "trace": [
+        {
+          "t": 0,
+          "cache": 0,
+          "op": "evict",
+          "address": "X",
+          "old_state": "invalid",
+          "new_state": "invalid",
+          "bus_message": null
+        },
+        {
+          "t": 1,
+          "cache": 0,
+          "op": "read",
+          "address": "X",
+          "old_state": "invalid",
+          "new_state": "exclusive",
+          "bus_message": "read"
+        }
+      ],
+      "final_states": {
+        "X": {
+          "0": "exclusive"
+        }
+      },
+      "stats": {
+        "hits": 0,
+        "misses": 1,
+        "invalidations": 0,
+        "writebacks": 0,
+        "bus_messages": 1
+      },
+      "violations": []
+    },
+    "note": "FR-08 hidden target 'violation traces with exactly one violation at a precise event index': evicting a line the cache does not hold (state I) is an operation on a state that forbids it, reported at event index 0 with the simulation continuing.",
+    "checks": [
+      {
+        "name": "initial_states",
+        "requirements": [
+          "FR-01"
+        ]
+      },
+      {
+        "name": "read_transitions",
+        "requirements": [
+          "FR-02"
+        ]
+      },
+      {
+        "name": "write_transitions",
+        "requirements": [
+          "FR-03"
+        ]
+      },
+      {
+        "name": "eviction_transitions",
+        "requirements": [
+          "FR-04"
+        ]
+      },
+      {
+        "name": "trace_metadata",
+        "requirements": [
+          "FR-05"
+        ]
+      },
+      {
+        "name": "hit_miss_counters",
+        "requirements": [
+          "FR-06"
+        ]
+      },
+      {
+        "name": "bus_counters",
+        "requirements": [
+          "FR-07"
+        ]
+      },
+      {
+        "name": "final_states",
+        "requirements": [
+          "FR-09"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "write_then_immediate_evict",
+    "input": {
+      "num_caches": 1,
+      "events": [
+        {
+          "t": 0,
+          "cache": 0,
+          "op": "write",
+          "address": "Y"
+        },
+        {
+          "t": 0,
+          "cache": 0,
+          "op": "evict",
+          "address": "Y"
+        }
+      ]
+    },
+    "expected": {
+      "trace": [
+        {
+          "t": 0,
+          "cache": 0,
+          "op": "write",
+          "address": "Y",
+          "old_state": "invalid",
+          "new_state": "modified",
+          "bus_message": "write"
+        },
+        {
+          "t": 0,
+          "cache": 0,
+          "op": "evict",
+          "address": "Y",
+          "old_state": "modified",
+          "new_state": "invalid",
+          "bus_message": "write"
+        }
+      ],
+      "final_states": {
+        "Y": {
+          "0": "invalid"
+        }
+      },
+      "stats": {
+        "hits": 0,
+        "misses": 1,
+        "invalidations": 0,
+        "writebacks": 1,
+        "bus_messages": 2
+      },
+      "violations": []
+    },
+    "note": "Edge case 'write followed immediately by evict': a write miss creates M, and the immediate evict writes it back.",
+    "checks": [
+      {
+        "name": "initial_states",
+        "requirements": [
+          "FR-01"
+        ]
+      },
+      {
+        "name": "read_transitions",
+        "requirements": [
+          "FR-02"
+        ]
+      },
+      {
+        "name": "write_transitions",
+        "requirements": [
+          "FR-03"
+        ]
+      },
+      {
+        "name": "eviction_transitions",
+        "requirements": [
+          "FR-04"
+        ]
+      },
+      {
+        "name": "trace_metadata",
+        "requirements": [
+          "FR-05"
+        ]
+      },
+      {
+        "name": "hit_miss_counters",
+        "requirements": [
+          "FR-06"
+        ]
+      },
+      {
+        "name": "bus_counters",
+        "requirements": [
+          "FR-07"
+        ]
+      },
+      {
+        "name": "final_states",
+        "requirements": [
+          "FR-09"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "single_event_t0",
+    "input": {
+      "num_caches": 1,
+      "events": [
+        {
+          "t": 0,
+          "cache": 0,
+          "op": "read",
+          "address": "line-1"
+        }
+      ]
+    },
+    "expected": {
+      "trace": [
+        {
+          "t": 0,
+          "cache": 0,
+          "op": "read",
+          "address": "line-1",
+          "old_state": "invalid",
+          "new_state": "exclusive",
+          "bus_message": "read"
+        }
+      ],
+      "final_states": {
+        "line-1": {
+          "0": "exclusive"
+        }
+      },
+      "stats": {
+        "hits": 0,
+        "misses": 1,
+        "invalidations": 0,
+        "writebacks": 0,
+        "bus_messages": 1
+      },
+      "violations": []
+    },
+    "note": "Boundary 'single event with t=0': one event works and produces one miss.",
+    "checks": [
+      {
+        "name": "initial_states",
+        "requirements": [
+          "FR-01"
+        ]
+      },
+      {
+        "name": "read_transitions",
+        "requirements": [
+          "FR-02"
+        ]
+      },
+      {
+        "name": "write_transitions",
+        "requirements": [
+          "FR-03"
+        ]
+      },
+      {
+        "name": "eviction_transitions",
+        "requirements": [
+          "FR-04"
+        ]
+      },
+      {
+        "name": "trace_metadata",
+        "requirements": [
+          "FR-05"
+        ]
+      },
+      {
+        "name": "hit_miss_counters",
+        "requirements": [
+          "FR-06"
+        ]
+      },
+      {
+        "name": "bus_counters",
+        "requirements": [
+          "FR-07"
+        ]
+      },
+      {
+        "name": "final_states",
+        "requirements": [
+          "FR-09"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "unicode_and_numeric_addresses",
+    "input": {
+      "num_caches": 1,
+      "events": [
+        {
+          "t": 0,
+          "cache": 0,
+          "op": "read",
+          "address": "0"
+        },
+        {
+          "t": 1,
+          "cache": 0,
+          "op": "read",
+          "address": "héllo"
+        }
+      ]
+    },
+    "expected": {
+      "trace": [
+        {
+          "t": 0,
+          "cache": 0,
+          "op": "read",
+          "address": "0",
+          "old_state": "invalid",
+          "new_state": "exclusive",
+          "bus_message": "read"
+        },
+        {
+          "t": 1,
+          "cache": 0,
+          "op": "read",
+          "address": "héllo",
+          "old_state": "invalid",
+          "new_state": "exclusive",
+          "bus_message": "read"
+        }
+      ],
+      "final_states": {
+        "0": {
+          "0": "exclusive"
+        },
+        "héllo": {
+          "0": "exclusive"
+        }
+      },
+      "stats": {
+        "hits": 0,
+        "misses": 2,
+        "invalidations": 0,
+        "writebacks": 0,
+        "bus_messages": 2
+      },
+      "violations": []
+    },
+    "note": "Edge case 'address strings that look like numbers or are empty': addresses are opaque strings; numeric-looking and unicode addresses work as distinct lines.",
+    "checks": [
+      {
+        "name": "initial_states",
+        "requirements": [
+          "FR-01"
+        ]
+      },
+      {
+        "name": "read_transitions",
+        "requirements": [
+          "FR-02"
+        ]
+      },
+      {
+        "name": "write_transitions",
+        "requirements": [
+          "FR-03"
+        ]
+      },
+      {
+        "name": "eviction_transitions",
+        "requirements": [
+          "FR-04"
+        ]
+      },
+      {
+        "name": "trace_metadata",
+        "requirements": [
+          "FR-05"
+        ]
+      },
+      {
+        "name": "hit_miss_counters",
+        "requirements": [
+          "FR-06"
+        ]
+      },
+      {
+        "name": "bus_counters",
+        "requirements": [
+          "FR-07"
+        ]
+      },
+      {
+        "name": "final_states",
+        "requirements": [
+          "FR-09"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "err_decreasing_timestamps",
+    "input": {
+      "num_caches": 2,
+      "events": [
+        {
+          "t": 1,
+          "cache": 0,
+          "op": "read",
+          "address": "X"
+        },
+        {
+          "t": 0,
+          "cache": 1,
+          "op": "read",
+          "address": "X"
+        }
+      ]
+    },
+    "expect_error": true,
+    "note": "Error handling monotonicity: a decreasing timestamp raises ValueError."
+  },
+  {
+    "name": "err_missing_t",
+    "input": {
+      "num_caches": 2,
+      "events": [
+        {
+          "cache": 0,
+          "op": "read",
+          "address": "X"
+        }
+      ]
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'event missing address or t' - the timestamp is required."
+  },
+  {
+    "name": "err_empty_events",
+    "input": {
+      "num_caches": 2,
+      "events": []
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'events must be a non-empty list'."
+  },
+  {
+    "name": "err_negative_cache_index",
+    "input": {
+      "num_caches": 2,
+      "events": [
+        {
+          "t": 0,
+          "cache": -1,
+          "op": "read",
+          "address": "X"
+        }
+      ]
+    },
+    "expect_error": true,
+    "note": "Error handling unknown cache index: a negative index is invalid."
+  }
+]

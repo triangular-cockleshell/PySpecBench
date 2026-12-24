@@ -1,0 +1,1573 @@
+[
+  {
+    "name": "validate_extra_segment",
+    "input": {
+      "operation": "validate",
+      "keys": {
+        "k1": "secret-one"
+      },
+      "clock": "2026-01-01T12:00:00",
+      "token": "a.b.c.d"
+    },
+    "expected": {
+      "token": null,
+      "valid": false,
+      "claims": null,
+      "error": {
+        "code": "malformed_token"
+      },
+      "unverified": null
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_token",
+        "id": "check_token[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_token",
+        "id": "check_token[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_token",
+        "id": "check_token[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_token",
+        "id": "check_token[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_token",
+        "id": "check_token[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      }
+    ]
+  },
+  {
+    "name": "validate_padded_base64",
+    "input": {
+      "operation": "validate",
+      "keys": {
+        "k1": "secret-one"
+      },
+      "clock": "2026-01-01T12:00:00",
+      "token": "eyJhbGciOiAiSFMyNTYiLCAia2lkIjogImsxIn0=.e30.AAAA"
+    },
+    "expected": {
+      "token": null,
+      "valid": false,
+      "claims": null,
+      "error": {
+        "code": "malformed_token"
+      },
+      "unverified": null
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_token",
+        "id": "check_token[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_token",
+        "id": "check_token[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_token",
+        "id": "check_token[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_token",
+        "id": "check_token[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_token",
+        "id": "check_token[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      }
+    ]
+  },
+  {
+    "name": "validate_empty_payload_bad_sig",
+    "input": {
+      "operation": "validate",
+      "keys": {
+        "k1": "secret-one"
+      },
+      "clock": "2026-01-01T12:00:00",
+      "token": "eyJhbGciOiAiSFMyNTYiLCAia2lkIjogImsxIn0.e30.BADB"
+    },
+    "expected": {
+      "token": null,
+      "valid": false,
+      "claims": null,
+      "error": {
+        "code": "bad_signature"
+      },
+      "unverified": null
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_token",
+        "id": "check_token[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_token",
+        "id": "check_token[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_token",
+        "id": "check_token[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_token",
+        "id": "check_token[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_token",
+        "id": "check_token[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      }
+    ]
+  },
+  {
+    "name": "parse_unknown_alg_no_verification",
+    "input": {
+      "operation": "parse",
+      "token": "eyJhbGciOiAiSFM1MTIiLCAia2lkIjogImsxIn0.eyJzdWIiOiAidSJ9.AAAA"
+    },
+    "expected": {
+      "token": null,
+      "valid": null,
+      "claims": null,
+      "error": null,
+      "unverified": {
+        "header": {
+          "alg": "HS512",
+          "kid": "k1"
+        },
+        "payload": {
+          "sub": "u"
+        }
+      }
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_token",
+        "id": "check_token[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ]
+  },
+  {
+    "name": "err_issue_unknown_kid",
+    "input": {
+      "operation": "issue",
+      "keys": {
+        "k1": "secret-one"
+      },
+      "issue_kid": "ghost",
+      "payload": {
+        "a": 1
+      },
+      "claims": {
+        "sub": "alice",
+        "iss": "issuer",
+        "issued_at": "2026-01-01T00:00:00",
+        "expires_at": "2026-01-02T00:00:00",
+        "not_before": "2026-01-01T00:00:00",
+        "jti": "j1"
+      }
+    },
+    "expect_error": true,
+    "note": "Reject invalid input with ValueError.",
+    "requirements": [
+      "FR-04"
+    ]
+  },
+  {
+    "name": "err_unknown_operation",
+    "input": {
+      "operation": "renew",
+      "token": "eyJhbGciOiAiSFMyNTYiLCAia2lkIjogImsxIn0.e30.AAAA"
+    },
+    "expect_error": true,
+    "note": "Reject invalid input with ValueError.",
+    "requirements": [
+      "FR-04"
+    ]
+  },
+  {
+    "name": "validate_empty_header_segment",
+    "input": {
+      "operation": "validate",
+      "keys": {
+        "k1": "secret-one"
+      },
+      "clock": "2026-01-01T12:00:00",
+      "token": ".e30.e30"
+    },
+    "expected": {
+      "token": null,
+      "valid": false,
+      "claims": null,
+      "error": {
+        "code": "malformed_token"
+      },
+      "unverified": null
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_token",
+        "id": "check_token[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_token",
+        "id": "check_token[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_token",
+        "id": "check_token[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_token",
+        "id": "check_token[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_token",
+        "id": "check_token[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      }
+    ]
+  },
+  {
+    "name": "validate_non_base64_payload",
+    "input": {
+      "operation": "validate",
+      "keys": {
+        "k1": "secret-one"
+      },
+      "clock": "2026-01-01T12:00:00",
+      "token": "eyJhbGciOiAiSFMyNTYiLCAia2lkIjogImsxIn0.%%%%.AAAA"
+    },
+    "expected": {
+      "token": null,
+      "valid": false,
+      "claims": null,
+      "error": {
+        "code": "malformed_token"
+      },
+      "unverified": null
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_token",
+        "id": "check_token[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_token",
+        "id": "check_token[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_token",
+        "id": "check_token[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_token",
+        "id": "check_token[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_token",
+        "id": "check_token[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      }
+    ]
+  },
+  {
+    "name": "issue_empty_payload",
+    "input": {
+      "operation": "issue",
+      "keys": {
+        "k1": "secret-one"
+      },
+      "issue_kid": "k1",
+      "payload": {},
+      "claims": {
+        "sub": "s",
+        "iss": "i",
+        "issued_at": "2026-01-01T00:00:00",
+        "expires_at": "2026-01-02T00:00:00",
+        "not_before": "2026-01-01T00:00:00",
+        "jti": "j1"
+      }
+    },
+    "expected": {
+      "token": "eyJhbGciOiJIUzI1NiIsImtpZCI6ImsxIn0.eyJjbGFpbXMiOnsiZXhwaXJlc19hdCI6IjIwMjYtMDEtMDJUMDA6MDA6MDAiLCJpc3MiOiJpIiwiaXNzdWVkX2F0IjoiMjAyNi0wMS0wMVQwMDowMDowMCIsImp0aSI6ImoxIiwibm90X2JlZm9yZSI6IjIwMjYtMDEtMDFUMDA6MDA6MDAiLCJzdWIiOiJzIn0sImRhdGEiOnt9fQ.obzX-Ns0CkIfw6SrObMGLKVx_ZCJ_AqDiPxcVUyoDvE",
+      "valid": null,
+      "claims": {
+        "sub": "s",
+        "iss": "i",
+        "issued_at": "2026-01-01T00:00:00",
+        "expires_at": "2026-01-02T00:00:00",
+        "not_before": "2026-01-01T00:00:00",
+        "jti": "j1"
+      },
+      "error": null,
+      "unverified": null
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_token",
+        "id": "check_token[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_token",
+        "id": "check_token[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_token",
+        "id": "check_token[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      }
+    ]
+  },
+  {
+    "name": "err_issue_missing_keys",
+    "input": {
+      "operation": "issue",
+      "issue_kid": "k1",
+      "payload": {},
+      "claims": {
+        "sub": "s",
+        "iss": "i",
+        "issued_at": "2026-01-01T00:00:00",
+        "expires_at": "2026-01-02T00:00:00",
+        "not_before": "2026-01-01T00:00:00",
+        "jti": "j1"
+      }
+    },
+    "expect_error": true,
+    "note": "Reject invalid input with ValueError.",
+    "requirements": [
+      "FR-04"
+    ]
+  },
+  {
+    "name": "err_validate_missing_clock",
+    "input": {
+      "operation": "validate",
+      "keys": {
+        "k1": "secret-one"
+      },
+      "token": "eyJhbGciOiJIUzI1NiIsImtpZCI6ImsxIn0.eyJjbGFpbXMiOnsiZXhwaXJlc19hdCI6IjIwMjYtMDEtMDJUMDA6MDA6MDAiLCJpc3MiOiJpc3N1ZXIiLCJpc3N1ZWRfYXQiOiIyMDI2LTAxLTAxVDAwOjAwOjAwIiwianRpIjoiajEiLCJub3RfYmVmb3JlIjoiMjAyNi0wMS0wMVQwMDowMDowMCIsInN1YiI6ImFsaWNlIn0sImRhdGEiOnsicm9sZSI6InJlYWRlciIsInRlbmFudCI6ImFjbWUifX0.uD9B4mQIlnIxULR0uEOx7GlU9zuvJupLeKhkrT2pvI8"
+    },
+    "expect_error": true,
+    "note": "Reject invalid input with ValueError.",
+    "requirements": [
+      "FR-04"
+    ]
+  },
+  {
+    "name": "v2_future_issued_metadata",
+    "input": {
+      "operation": "validate",
+      "keys": {
+        "k": "secret"
+      },
+      "token": "eyJhbGciOiJIUzI1NiIsImtpZCI6ImsifQ.eyJjbGFpbXMiOnsiZXhwaXJlc19hdCI6IjIwMjYtMDEtMDJUMDA6MDA6MDBaIiwiaXNzIjoiaSIsImlzc3VlZF9hdCI6IjIwMzAtMDEtMDFUMDA6MDA6MDBaIiwianRpIjoiaiIsIm5vdF9iZWZvcmUiOiIyMDI2LTAxLTAxVDAwOjAwOjAwWiIsInN1YiI6InUifSwiZGF0YSI6e319.HtuyWSvfj8qXKdzL65ho_-1eoBxdwXshizeuMm6X3UY",
+      "clock": "2026-01-01T12:00:00Z"
+    },
+    "expected": {
+      "token": null,
+      "valid": true,
+      "claims": {
+        "expires_at": "2026-01-02T00:00:00Z",
+        "iss": "i",
+        "issued_at": "2030-01-01T00:00:00Z",
+        "jti": "j",
+        "not_before": "2026-01-01T00:00:00Z",
+        "sub": "u"
+      },
+      "error": null,
+      "unverified": null
+    },
+    "checks": [
+      {
+        "name": "check_token",
+        "id": "check_token[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_token",
+        "id": "check_token[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_token",
+        "id": "check_token[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_token",
+        "id": "check_token[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_token",
+        "id": "check_token[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_expiry_equality",
+    "input": {
+      "operation": "validate",
+      "keys": {
+        "k": "secret"
+      },
+      "token": "eyJhbGciOiJIUzI1NiIsImtpZCI6ImsifQ.eyJjbGFpbXMiOnsiZXhwaXJlc19hdCI6IjIwMjYtMDEtMDJUMDA6MDA6MDBaIiwiaXNzIjoiaSIsImlzc3VlZF9hdCI6IjIwMzAtMDEtMDFUMDA6MDA6MDBaIiwianRpIjoiaiIsIm5vdF9iZWZvcmUiOiIyMDI2LTAxLTAxVDAwOjAwOjAwWiIsInN1YiI6InUifSwiZGF0YSI6e319.HtuyWSvfj8qXKdzL65ho_-1eoBxdwXshizeuMm6X3UY",
+      "clock": "2026-01-02T00:00:00Z"
+    },
+    "expected": {
+      "token": null,
+      "valid": false,
+      "claims": null,
+      "error": {
+        "code": "expired"
+      },
+      "unverified": null
+    },
+    "checks": [
+      {
+        "name": "check_token",
+        "id": "check_token[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_token",
+        "id": "check_token[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_token",
+        "id": "check_token[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_token",
+        "id": "check_token[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_token",
+        "id": "check_token[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_expiry_skew_equality",
+    "input": {
+      "operation": "validate",
+      "keys": {
+        "k": "secret"
+      },
+      "token": "eyJhbGciOiJIUzI1NiIsImtpZCI6ImsifQ.eyJjbGFpbXMiOnsiZXhwaXJlc19hdCI6IjIwMjYtMDEtMDJUMDA6MDA6MDBaIiwiaXNzIjoiaSIsImlzc3VlZF9hdCI6IjIwMzAtMDEtMDFUMDA6MDA6MDBaIiwianRpIjoiaiIsIm5vdF9iZWZvcmUiOiIyMDI2LTAxLTAxVDAwOjAwOjAwWiIsInN1YiI6InUifSwiZGF0YSI6e319.HtuyWSvfj8qXKdzL65ho_-1eoBxdwXshizeuMm6X3UY",
+      "clock": "2026-01-02T00:00:00.500000Z",
+      "clock_skew_seconds": 0.5
+    },
+    "expected": {
+      "token": null,
+      "valid": false,
+      "claims": null,
+      "error": {
+        "code": "expired"
+      },
+      "unverified": null
+    },
+    "checks": [
+      {
+        "name": "check_token",
+        "id": "check_token[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_token",
+        "id": "check_token[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_token",
+        "id": "check_token[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_token",
+        "id": "check_token[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_token",
+        "id": "check_token[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_not_before_adjusted_equality",
+    "input": {
+      "operation": "validate",
+      "keys": {
+        "k": "secret"
+      },
+      "token": "eyJhbGciOiJIUzI1NiIsImtpZCI6ImsifQ.eyJjbGFpbXMiOnsiZXhwaXJlc19hdCI6IjIwMjYtMDEtMDJUMDA6MDA6MDBaIiwiaXNzIjoiaSIsImlzc3VlZF9hdCI6IjIwMzAtMDEtMDFUMDA6MDA6MDBaIiwianRpIjoiaiIsIm5vdF9iZWZvcmUiOiIyMDI2LTAxLTAxVDAwOjAwOjAwWiIsInN1YiI6InUifSwiZGF0YSI6e319.HtuyWSvfj8qXKdzL65ho_-1eoBxdwXshizeuMm6X3UY",
+      "clock": "2025-12-31T23:59:59.500000Z",
+      "clock_skew_seconds": 0.5
+    },
+    "expected": {
+      "token": null,
+      "valid": true,
+      "claims": {
+        "expires_at": "2026-01-02T00:00:00Z",
+        "iss": "i",
+        "issued_at": "2030-01-01T00:00:00Z",
+        "jti": "j",
+        "not_before": "2026-01-01T00:00:00Z",
+        "sub": "u"
+      },
+      "error": null,
+      "unverified": null
+    },
+    "checks": [
+      {
+        "name": "check_token",
+        "id": "check_token[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_token",
+        "id": "check_token[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_token",
+        "id": "check_token[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_token",
+        "id": "check_token[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_token",
+        "id": "check_token[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_not_before_just_outside",
+    "input": {
+      "operation": "validate",
+      "keys": {
+        "k": "secret"
+      },
+      "token": "eyJhbGciOiJIUzI1NiIsImtpZCI6ImsifQ.eyJjbGFpbXMiOnsiZXhwaXJlc19hdCI6IjIwMjYtMDEtMDJUMDA6MDA6MDBaIiwiaXNzIjoiaSIsImlzc3VlZF9hdCI6IjIwMzAtMDEtMDFUMDA6MDA6MDBaIiwianRpIjoiaiIsIm5vdF9iZWZvcmUiOiIyMDI2LTAxLTAxVDAwOjAwOjAwWiIsInN1YiI6InUifSwiZGF0YSI6e319.HtuyWSvfj8qXKdzL65ho_-1eoBxdwXshizeuMm6X3UY",
+      "clock": "2025-12-31T23:59:59.499999Z",
+      "clock_skew_seconds": 0.5
+    },
+    "expected": {
+      "token": null,
+      "valid": false,
+      "claims": null,
+      "error": {
+        "code": "not_yet_valid"
+      },
+      "unverified": null
+    },
+    "checks": [
+      {
+        "name": "check_token",
+        "id": "check_token[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_token",
+        "id": "check_token[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_token",
+        "id": "check_token[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_token",
+        "id": "check_token[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_token",
+        "id": "check_token[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_replay_seed_duplicates",
+    "input": {
+      "operation": "validate",
+      "keys": {
+        "k": "secret"
+      },
+      "token": "eyJhbGciOiJIUzI1NiIsImtpZCI6ImsifQ.eyJjbGFpbXMiOnsiZXhwaXJlc19hdCI6IjIwMjYtMDEtMDJUMDA6MDA6MDBaIiwiaXNzIjoiaSIsImlzc3VlZF9hdCI6IjIwMzAtMDEtMDFUMDA6MDA6MDBaIiwianRpIjoiaiIsIm5vdF9iZWZvcmUiOiIyMDI2LTAxLTAxVDAwOjAwOjAwWiIsInN1YiI6InUifSwiZGF0YSI6e319.HtuyWSvfj8qXKdzL65ho_-1eoBxdwXshizeuMm6X3UY",
+      "clock": "2026-01-01T12:00:00Z",
+      "used_jtis": [
+        "j",
+        "j"
+      ]
+    },
+    "expected": {
+      "token": null,
+      "valid": false,
+      "claims": null,
+      "error": {
+        "code": "jti_reused"
+      },
+      "unverified": null
+    },
+    "checks": [
+      {
+        "name": "check_token",
+        "id": "check_token[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_token",
+        "id": "check_token[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_token",
+        "id": "check_token[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_token",
+        "id": "check_token[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_token",
+        "id": "check_token[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_signed_invalid_payload",
+    "input": {
+      "operation": "validate",
+      "keys": {
+        "k": "secret"
+      },
+      "token": "eyJhbGciOiJIUzI1NiIsImtpZCI6ImsifQ.eyJjbGFpbXMiOnsiZXhwaXJlc19hdCI6IjIwMjYtMDEtMDJUMDA6MDA6MDBaIiwiaXNzIjoiaSIsImlzc3VlZF9hdCI6IjIwMzAtMDEtMDFUMDA6MDA6MDBaIiwianRpIjoiaiIsIm5vdF9iZWZvcmUiOiIyMDI2LTAxLTAxVDAwOjAwOjAwWiIsInN1YiI6InUifSwiZGF0YSI6W119.m_W5p-69ibOFduqWcuO8E8GMUqsmfaQJ-Cfrimn7DH4",
+      "clock": "2026-01-01T12:00:00Z"
+    },
+    "expected": {
+      "token": null,
+      "valid": false,
+      "claims": null,
+      "error": {
+        "code": "invalid_payload"
+      },
+      "unverified": null
+    },
+    "checks": [
+      {
+        "name": "check_token",
+        "id": "check_token[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_token",
+        "id": "check_token[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_token",
+        "id": "check_token[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_token",
+        "id": "check_token[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_token",
+        "id": "check_token[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_signed_bad_claim_timestamp",
+    "input": {
+      "operation": "validate",
+      "keys": {
+        "k": "secret"
+      },
+      "token": "eyJhbGciOiJIUzI1NiIsImtpZCI6ImsifQ.eyJjbGFpbXMiOnsiZXhwaXJlc19hdCI6IjIwMjYtMDItMzBUMDA6MDA6MDBaIiwiaXNzIjoiaSIsImlzc3VlZF9hdCI6IjIwMzAtMDEtMDFUMDA6MDA6MDBaIiwianRpIjoiaiIsIm5vdF9iZWZvcmUiOiIyMDI2LTAxLTAxVDAwOjAwOjAwWiIsInN1YiI6InUifSwiZGF0YSI6e319.37U9qL7x_8z3sSixzAIVu9Sfc92XHdyN60Ss-P7VNpM",
+      "clock": "2026-01-01T12:00:00Z"
+    },
+    "expected": {
+      "token": null,
+      "valid": false,
+      "claims": null,
+      "error": {
+        "code": "invalid_payload"
+      },
+      "unverified": null
+    },
+    "checks": [
+      {
+        "name": "check_token",
+        "id": "check_token[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_token",
+        "id": "check_token[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_token",
+        "id": "check_token[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_token",
+        "id": "check_token[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_token",
+        "id": "check_token[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_alg_precedes_key_signature",
+    "input": {
+      "operation": "validate",
+      "keys": {
+        "k": "secret"
+      },
+      "token": "eyJhbGciOiJIUzUxMiIsImtpZCI6Im1pc3NpbmcifQ.e30.qyud3SmDefu1C7vNYv9wIwUOICEz5MpYLGnnqpaUF9Q",
+      "clock": "2026-01-01T12:00:00Z"
+    },
+    "expected": {
+      "token": null,
+      "valid": false,
+      "claims": null,
+      "error": {
+        "code": "unsupported_alg"
+      },
+      "unverified": null
+    },
+    "checks": [
+      {
+        "name": "check_token",
+        "id": "check_token[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_token",
+        "id": "check_token[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_token",
+        "id": "check_token[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_token",
+        "id": "check_token[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_token",
+        "id": "check_token[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_parse_scalar_without_keys",
+    "input": {
+      "operation": "parse",
+      "token": "eyJhbnl0aGluZyI6MX0.W251bGwsdHJ1ZSwiw6kiXQ._bQZHmCtCft0vSQuFNYQAjou4SgebkVC9jIUBSZ2dz0"
+    },
+    "expected": {
+      "token": null,
+      "valid": null,
+      "claims": null,
+      "error": null,
+      "unverified": {
+        "header": {
+          "anything": 1
+        },
+        "payload": [
+          null,
+          true,
+          "é"
+        ]
+      }
+    },
+    "checks": [
+      {
+        "name": "check_token",
+        "id": "check_token[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_unicode_numeric_issue",
+    "input": {
+      "operation": "issue",
+      "keys": {
+        "k": "secret"
+      },
+      "issue_kid": "k",
+      "payload": {
+        "é": [
+          1,
+          1.0
+        ]
+      },
+      "claims": {
+        "sub": "u",
+        "iss": "i",
+        "issued_at": "2030-01-01T00:00:00Z",
+        "expires_at": "2026-01-02T00:00:00Z",
+        "not_before": "2026-01-01T00:00:00Z",
+        "jti": "j"
+      }
+    },
+    "expected": {
+      "token": "eyJhbGciOiJIUzI1NiIsImtpZCI6ImsifQ.eyJjbGFpbXMiOnsiZXhwaXJlc19hdCI6IjIwMjYtMDEtMDJUMDA6MDA6MDBaIiwiaXNzIjoiaSIsImlzc3VlZF9hdCI6IjIwMzAtMDEtMDFUMDA6MDA6MDBaIiwianRpIjoiaiIsIm5vdF9iZWZvcmUiOiIyMDI2LTAxLTAxVDAwOjAwOjAwWiIsInN1YiI6InUifSwiZGF0YSI6eyLDqSI6WzEsMS4wXX19.TIsG50cosvYsBNa_D9bblBS_MMQtg5SsUFnUYEr4bBE",
+      "valid": null,
+      "claims": {
+        "sub": "u",
+        "iss": "i",
+        "issued_at": "2030-01-01T00:00:00Z",
+        "expires_at": "2026-01-02T00:00:00Z",
+        "not_before": "2026-01-01T00:00:00Z",
+        "jti": "j"
+      },
+      "error": null,
+      "unverified": null
+    },
+    "checks": [
+      {
+        "name": "check_token",
+        "id": "check_token[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_token",
+        "id": "check_token[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_token",
+        "id": "check_token[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_extra_claim_preserved",
+    "input": {
+      "operation": "issue",
+      "keys": {
+        "k": "secret"
+      },
+      "issue_kid": "k",
+      "payload": {
+        "é": [
+          1,
+          1.0
+        ]
+      },
+      "claims": {
+        "sub": "u",
+        "iss": "i",
+        "issued_at": "2030-01-01T00:00:00Z",
+        "expires_at": "2026-01-02T00:00:00Z",
+        "not_before": "2026-01-01T00:00:00Z",
+        "jti": "j",
+        "extra": {
+          "b": 2,
+          "a": 1
+        }
+      }
+    },
+    "expected": {
+      "token": "eyJhbGciOiJIUzI1NiIsImtpZCI6ImsifQ.eyJjbGFpbXMiOnsiZXhwaXJlc19hdCI6IjIwMjYtMDEtMDJUMDA6MDA6MDBaIiwiZXh0cmEiOnsiYSI6MSwiYiI6Mn0sImlzcyI6ImkiLCJpc3N1ZWRfYXQiOiIyMDMwLTAxLTAxVDAwOjAwOjAwWiIsImp0aSI6ImoiLCJub3RfYmVmb3JlIjoiMjAyNi0wMS0wMVQwMDowMDowMFoiLCJzdWIiOiJ1In0sImRhdGEiOnsiw6kiOlsxLDEuMF19fQ.LktsIiQy6CikcQZ4wThr5cZirHCDujMdI3ehEoZTv58",
+      "valid": null,
+      "claims": {
+        "sub": "u",
+        "iss": "i",
+        "issued_at": "2030-01-01T00:00:00Z",
+        "expires_at": "2026-01-02T00:00:00Z",
+        "not_before": "2026-01-01T00:00:00Z",
+        "jti": "j",
+        "extra": {
+          "b": 2,
+          "a": 1
+        }
+      },
+      "error": null,
+      "unverified": null
+    },
+    "checks": [
+      {
+        "name": "check_token",
+        "id": "check_token[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_token",
+        "id": "check_token[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_token",
+        "id": "check_token[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_noncanonical_unused_bits",
+    "input": {
+      "operation": "parse",
+      "token": "e31.e30.AAAA"
+    },
+    "expected": {
+      "token": null,
+      "valid": false,
+      "claims": null,
+      "error": {
+        "code": "malformed_token"
+      },
+      "unverified": null
+    },
+    "checks": [
+      {
+        "name": "check_token",
+        "id": "check_token[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_null_secret",
+    "input": {
+      "operation": "issue",
+      "keys": {
+        "k": null
+      },
+      "issue_kid": "k",
+      "payload": {
+        "é": [
+          1,
+          1.0
+        ]
+      },
+      "claims": {
+        "sub": "u",
+        "iss": "i",
+        "issued_at": "2030-01-01T00:00:00Z",
+        "expires_at": "2026-01-02T00:00:00Z",
+        "not_before": "2026-01-01T00:00:00Z",
+        "jti": "j"
+      }
+    },
+    "expect_error": true,
+    "requirements": [
+      "FR-04"
+    ],
+    "note": "Reject invalid input with ValueError."
+  },
+  {
+    "name": "v2_bool_skew",
+    "input": {
+      "operation": "validate",
+      "keys": {
+        "k": "secret"
+      },
+      "token": "eyJhbGciOiJIUzI1NiIsImtpZCI6ImsifQ.eyJjbGFpbXMiOnsiZXhwaXJlc19hdCI6IjIwMjYtMDEtMDJUMDA6MDA6MDBaIiwiaXNzIjoiaSIsImlzc3VlZF9hdCI6IjIwMzAtMDEtMDFUMDA6MDA6MDBaIiwianRpIjoiaiIsIm5vdF9iZWZvcmUiOiIyMDI2LTAxLTAxVDAwOjAwOjAwWiIsInN1YiI6InUifSwiZGF0YSI6e319.HtuyWSvfj8qXKdzL65ho_-1eoBxdwXshizeuMm6X3UY",
+      "clock": "2026-01-01T12:00:00Z",
+      "clock_skew_seconds": true
+    },
+    "expect_error": true,
+    "requirements": [
+      "FR-01",
+      "FR-06"
+    ],
+    "note": "Reject invalid input with ValueError."
+  },
+  {
+    "name": "v2_bad_issue_timestamp",
+    "input": {
+      "operation": "issue",
+      "keys": {
+        "k": "secret"
+      },
+      "issue_kid": "k",
+      "payload": {
+        "é": [
+          1,
+          1.0
+        ]
+      },
+      "claims": {
+        "sub": "u",
+        "iss": "i",
+        "issued_at": "2030-01-01T00:00:00Z",
+        "expires_at": "2026-01-02T00:00:00Z",
+        "not_before": "2026-01-01",
+        "jti": "j"
+      }
+    },
+    "expect_error": true,
+    "requirements": [
+      "FR-01",
+      "FR-06"
+    ],
+    "note": "Reject invalid input with ValueError."
+  },
+  {
+    "name": "v2_missing_validate_clock",
+    "input": {
+      "operation": "validate",
+      "keys": {
+        "k": "secret"
+      },
+      "token": "eyJhbGciOiJIUzI1NiIsImtpZCI6ImsifQ.eyJjbGFpbXMiOnsiZXhwaXJlc19hdCI6IjIwMjYtMDEtMDJUMDA6MDA6MDBaIiwiaXNzIjoiaSIsImlzc3VlZF9hdCI6IjIwMzAtMDEtMDFUMDA6MDA6MDBaIiwianRpIjoiaiIsIm5vdF9iZWZvcmUiOiIyMDI2LTAxLTAxVDAwOjAwOjAwWiIsInN1YiI6InUifSwiZGF0YSI6e319.HtuyWSvfj8qXKdzL65ho_-1eoBxdwXshizeuMm6X3UY"
+    },
+    "expect_error": true,
+    "requirements": [
+      "FR-01",
+      "FR-06"
+    ],
+    "note": "Reject invalid input with ValueError."
+  },
+  {
+    "name": "v3_exact_submicrosecond_positive_skew",
+    "input": {
+      "operation": "validate",
+      "keys": {
+        "k": "secret"
+      },
+      "token": "eyJhbGciOiJIUzI1NiIsImtpZCI6ImsifQ.eyJjbGFpbXMiOnsiZXhwaXJlc19hdCI6IjIwMjQtMDEtMDFUMDA6MDA6MDBaIiwiaXNzIjoiaSIsImlzc3VlZF9hdCI6IjIwMjQtMDEtMDFUMDA6MDA6MDBaIiwianRpIjoiaiIsIm5vdF9iZWZvcmUiOiIyMDI0LTAxLTAxVDAwOjAwOjAwWiIsInN1YiI6InMifSwiZGF0YSI6e319.jPqg7_8bPipRuOMbroM8ABYZlfdjYXjG5531605Pe0o",
+      "clock": "2024-01-01T00:00:00Z",
+      "clock_skew_seconds": 1e-100
+    },
+    "expected": {
+      "token": null,
+      "valid": true,
+      "claims": {
+        "sub": "s",
+        "iss": "i",
+        "jti": "j",
+        "issued_at": "2024-01-01T00:00:00Z",
+        "not_before": "2024-01-01T00:00:00Z",
+        "expires_at": "2024-01-01T00:00:00Z"
+      },
+      "error": null,
+      "unverified": null
+    },
+    "note": "At exact expiry a strictly positive exact skew permits validation, even at 1e-100 seconds.",
+    "checks": [
+      {
+        "name": "check_token",
+        "id": "check_token[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_token",
+        "id": "check_token[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      }
+    ]
+  }
+]

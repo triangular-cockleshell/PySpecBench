@@ -1,0 +1,777 @@
+{
+  "FR-01": [
+    {
+      "name": "err_missing_manifest_field",
+      "input": {
+        "plugins": [
+          {
+            "name": "broken",
+            "entry_point": "broken:Plugin",
+            "hooks": [
+              "activate"
+            ],
+            "provides": [],
+            "requires": []
+          }
+        ],
+        "failures": {},
+        "events": []
+      },
+      "expect_error": true,
+      "note": "public_api.errors. Exact contract values and the named independent semantic checker determine acceptance."
+    },
+    {
+      "name": "err_unknown_hook_name",
+      "input": {
+        "plugins": [
+          {
+            "name": "p",
+            "version": "1.0.0",
+            "entry_point": "p:Plugin",
+            "hooks": [
+              "activate",
+              "on_shutdown"
+            ],
+            "provides": [],
+            "requires": []
+          }
+        ],
+        "failures": {},
+        "events": []
+      },
+      "expect_error": true,
+      "note": "public_api.errors. Exact contract values and the named independent semantic checker determine acceptance."
+    },
+    {
+      "name": "err_malformed_version_range",
+      "input": {
+        "plugins": [
+          {
+            "name": "a",
+            "version": "1.0.0",
+            "entry_point": "a:Plugin",
+            "hooks": [
+              "activate"
+            ],
+            "provides": [
+              {
+                "name": "api",
+                "version": "1.0"
+              }
+            ],
+            "requires": []
+          },
+          {
+            "name": "b",
+            "version": "1.0.0",
+            "entry_point": "b:Plugin",
+            "hooks": [
+              "activate"
+            ],
+            "provides": [],
+            "requires": [
+              {
+                "name": "api",
+                "version": "not-a-range"
+              }
+            ]
+          }
+        ],
+        "failures": {},
+        "events": []
+      },
+      "expect_error": true,
+      "note": "public_api.errors. Exact contract values and the named independent semantic checker determine acceptance."
+    },
+    {
+      "name": "aggregate_manifest_fields",
+      "input": {
+        "plugins": [
+          {
+            "name": "p1",
+            "entry_point": "inert:x",
+            "hooks": []
+          },
+          {
+            "name": "p2",
+            "version": "1",
+            "hooks": []
+          }
+        ]
+      },
+      "expect_error": true,
+      "error_contains": [
+        "p1",
+        "p2",
+        "version",
+        "entry_point"
+      ]
+    }
+  ],
+  "FR-02": [
+    {
+      "name": "err_duplicate_plugin_name",
+      "input": {
+        "plugins": [
+          {
+            "name": "dup",
+            "version": "1.0.0",
+            "entry_point": "a:Plugin",
+            "hooks": [
+              "activate"
+            ],
+            "provides": [],
+            "requires": []
+          },
+          {
+            "name": "dup",
+            "version": "2.0.0",
+            "entry_point": "b:Plugin",
+            "hooks": [
+              "activate"
+            ],
+            "provides": [],
+            "requires": []
+          }
+        ],
+        "failures": {},
+        "events": []
+      },
+      "expect_error": true,
+      "note": "FR-02. Exact contract values and the named independent semantic checker determine acceptance."
+    },
+    {
+      "name": "entrypoint_is_inert",
+      "input": {
+        "plugins": [
+          {
+            "name": "inert",
+            "version": "1",
+            "entry_point": "this.module.does.not.exist:danger",
+            "hooks": []
+          }
+        ]
+      }
+    }
+  ],
+  "FR-03": [
+    {
+      "name": "range_intersection_not_provider_union",
+      "input": {
+        "plugins": [
+          {
+            "name": "p1",
+            "version": "1",
+            "entry_point": "never.import:run",
+            "hooks": [],
+            "provides": [
+              {
+                "name": "api",
+                "version": "1"
+              }
+            ]
+          },
+          {
+            "name": "p2",
+            "version": "1",
+            "entry_point": "never.import:run",
+            "hooks": [],
+            "provides": [
+              {
+                "name": "api",
+                "version": "2"
+              }
+            ]
+          },
+          {
+            "name": "consumer",
+            "version": "1",
+            "entry_point": "never.import:run",
+            "hooks": [],
+            "requires": [
+              {
+                "name": "api",
+                "version": "<=1"
+              },
+              {
+                "name": "api",
+                "version": ">=2"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "FR-04": [
+    {
+      "name": "smallest_eligible_provider_fixed",
+      "input": {
+        "plugins": [
+          {
+            "name": "a",
+            "version": "1",
+            "entry_point": "never.import:run",
+            "hooks": [],
+            "provides": [
+              {
+                "name": "api",
+                "version": "1"
+              }
+            ]
+          },
+          {
+            "name": "z",
+            "version": "1",
+            "entry_point": "never.import:run",
+            "hooks": [],
+            "provides": [
+              {
+                "name": "api",
+                "version": "1"
+              }
+            ]
+          },
+          {
+            "name": "b",
+            "version": "1",
+            "entry_point": "never.import:run",
+            "hooks": [],
+            "requires": [
+              {
+                "name": "api",
+                "version": ">=1"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "FR-05": [
+    {
+      "name": "self_cycle",
+      "input": {
+        "plugins": [
+          {
+            "name": "self",
+            "version": "1.0.0",
+            "entry_point": "self:Plugin",
+            "hooks": [
+              "activate"
+            ],
+            "provides": [
+              {
+                "name": "own_api",
+                "version": "1.0"
+              }
+            ],
+            "requires": [
+              {
+                "name": "own_api",
+                "version": ">=1.0"
+              }
+            ]
+          }
+        ],
+        "failures": {},
+        "events": []
+      },
+      "note": "Edge case 'self-dependency cycle' / 'plugin requiring its own provided interface'. Exact contract values and the named independent semantic checker determine acceptance."
+    },
+    {
+      "name": "longer_cycle_three_plugins",
+      "input": {
+        "plugins": [
+          {
+            "name": "p1",
+            "version": "1.0.0",
+            "entry_point": "p1:Plugin",
+            "hooks": [
+              "activate"
+            ],
+            "provides": [
+              {
+                "name": "i1",
+                "version": "1.0"
+              }
+            ],
+            "requires": [
+              {
+                "name": "i2",
+                "version": ">=1.0"
+              }
+            ]
+          },
+          {
+            "name": "p2",
+            "version": "1.0.0",
+            "entry_point": "p2:Plugin",
+            "hooks": [
+              "activate"
+            ],
+            "provides": [
+              {
+                "name": "i2",
+                "version": "1.0"
+              }
+            ],
+            "requires": [
+              {
+                "name": "i3",
+                "version": ">=1.0"
+              }
+            ]
+          },
+          {
+            "name": "p3",
+            "version": "1.0.0",
+            "entry_point": "p3:Plugin",
+            "hooks": [
+              "activate"
+            ],
+            "provides": [
+              {
+                "name": "i3",
+                "version": "1.0"
+              }
+            ],
+            "requires": [
+              {
+                "name": "i1",
+                "version": ">=1.0"
+              }
+            ]
+          }
+        ],
+        "failures": {},
+        "events": []
+      },
+      "note": "Edge case 'two-plugin and longer interface cycles'. Exact contract values and the named independent semantic checker determine acceptance."
+    }
+  ],
+  "FR-06": [
+    {
+      "name": "phase_order_and_declared_event_args",
+      "input": {
+        "plugins": [
+          {
+            "name": "b",
+            "version": "1",
+            "entry_point": "never.import:run",
+            "hooks": [
+              "post_activate",
+              "activate",
+              "pre_activate",
+              "on_event"
+            ],
+            "hook_args": {
+              "activate": {
+                "x": 1
+              },
+              "on_event": {
+                "n": true
+              }
+            }
+          },
+          {
+            "name": "a",
+            "version": "1",
+            "entry_point": "never.import:run",
+            "hooks": [
+              "on_event"
+            ]
+          }
+        ],
+        "events": [
+          {
+            "seq": 1
+          },
+          {
+            "seq": 2
+          }
+        ]
+      }
+    },
+    {
+      "name": "hook_arguments_nested_json_exact",
+      "input": {
+        "plugins": [
+          {
+            "name": "p",
+            "version": "1",
+            "entry_point": "inert:x",
+            "hooks": [
+              "activate",
+              "on_event"
+            ],
+            "hook_args": {
+              "activate": {
+                "empty": {},
+                "nested": {
+                  "list": [
+                    {
+                      "value": 1
+                    },
+                    false,
+                    null
+                  ]
+                }
+              },
+              "on_event": {
+                "nested": {
+                  "flag": true
+                }
+              }
+            }
+          }
+        ],
+        "events": [
+          {
+            "nested": {
+              "id": 1
+            },
+            "values": [
+              false,
+              1,
+              1.0
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "arbitrary_precision_hook_arguments",
+      "input": {
+        "plugins": [
+          {
+            "name": "p",
+            "version": "1",
+            "entry_point": "inert:x",
+            "hooks": [
+              "activate"
+            ],
+            "hook_args": {
+              "activate": {
+                "n": 10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000,
+                "values": [
+                  10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001,
+                  false,
+                  null
+                ]
+              }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "FR-07": [
+    {
+      "name": "failed_selected_provider_no_fallback_transitive",
+      "input": {
+        "plugins": [
+          {
+            "name": "a",
+            "version": "1",
+            "entry_point": "never.import:run",
+            "hooks": [
+              "activate",
+              "post_activate"
+            ],
+            "provides": [
+              {
+                "name": "api",
+                "version": "1"
+              }
+            ]
+          },
+          {
+            "name": "z",
+            "version": "1",
+            "entry_point": "never.import:run",
+            "hooks": [],
+            "provides": [
+              {
+                "name": "api",
+                "version": "1"
+              }
+            ]
+          },
+          {
+            "name": "b",
+            "version": "1",
+            "entry_point": "never.import:run",
+            "hooks": [],
+            "provides": [
+              {
+                "name": "bapi",
+                "version": "1"
+              }
+            ],
+            "requires": [
+              {
+                "name": "api",
+                "version": ">=1"
+              }
+            ]
+          },
+          {
+            "name": "c",
+            "version": "1",
+            "entry_point": "never.import:run",
+            "hooks": [],
+            "requires": [
+              {
+                "name": "bapi",
+                "version": ">=1"
+              }
+            ]
+          }
+        ],
+        "failures": {
+          "a": {
+            "activate": "injected"
+          }
+        }
+      }
+    }
+  ],
+  "FR-08": [
+    {
+      "name": "event_failure_preserves_activation_dependents",
+      "input": {
+        "plugins": [
+          {
+            "name": "a",
+            "version": "1",
+            "entry_point": "never.import:run",
+            "hooks": [
+              "activate",
+              "on_event"
+            ],
+            "provides": [
+              {
+                "name": "api",
+                "version": "1"
+              }
+            ]
+          },
+          {
+            "name": "b",
+            "version": "1",
+            "entry_point": "never.import:run",
+            "hooks": [
+              "on_event"
+            ],
+            "requires": [
+              {
+                "name": "api",
+                "version": ">=1"
+              }
+            ]
+          }
+        ],
+        "events": [
+          {
+            "seq": 1
+          },
+          {
+            "seq": 2
+          }
+        ],
+        "failures": {
+          "a": {
+            "on_event": "stop"
+          }
+        }
+      }
+    }
+  ],
+  "FR-09": [
+    {
+      "name": "missing_interface_diagnostic_semantics",
+      "input": {
+        "plugins": [
+          {
+            "name": "c",
+            "version": "1",
+            "entry_point": "never.import:run",
+            "hooks": [],
+            "requires": [
+              {
+                "name": "missing",
+                "version": ">=2"
+              }
+            ]
+          },
+          {
+            "name": "p",
+            "version": "1",
+            "entry_point": "never.import:run",
+            "hooks": [],
+            "provides": [
+              {
+                "name": "api",
+                "version": "1"
+              }
+            ]
+          }
+        ]
+      },
+      "args": {
+        "diagnostics": [
+          {
+            "plugin": "c",
+            "contains": [
+              "missing",
+              ">=2"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "common_provider_conflict_identifies_ranges_candidates",
+      "input": {
+        "plugins": [
+          {
+            "name": "p1",
+            "version": "1",
+            "entry_point": "x:y",
+            "hooks": [],
+            "provides": [
+              {
+                "name": "api",
+                "version": "1"
+              }
+            ]
+          },
+          {
+            "name": "p2",
+            "version": "1",
+            "entry_point": "x:y",
+            "hooks": [],
+            "provides": [
+              {
+                "name": "api",
+                "version": "2"
+              }
+            ]
+          },
+          {
+            "name": "consumer",
+            "version": "1",
+            "entry_point": "x:y",
+            "hooks": [],
+            "requires": [
+              {
+                "name": "api",
+                "version": "<=1"
+              },
+              {
+                "name": "api",
+                "version": ">=2"
+              }
+            ]
+          }
+        ]
+      },
+      "args": {
+        "diagnostics": [
+          {
+            "plugin": "consumer",
+            "contains": [
+              "api",
+              "<=1",
+              ">=2",
+              "p1",
+              "p2"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "FR-10": [
+    {
+      "name": "empty_plugin_list",
+      "input": {
+        "plugins": [],
+        "failures": {},
+        "events": []
+      },
+      "note": "Boundary 'empty plugin list'. Exact contract values and the named independent semantic checker determine acceptance."
+    },
+    {
+      "name": "failure_cascade_and_isolation",
+      "input": {
+        "plugins": [
+          {
+            "name": "a",
+            "version": "1.0.0",
+            "entry_point": "a:Plugin",
+            "hooks": [
+              "pre_activate",
+              "activate"
+            ],
+            "provides": [
+              {
+                "name": "svc",
+                "version": "1.0"
+              }
+            ],
+            "requires": []
+          },
+          {
+            "name": "b",
+            "version": "1.0.0",
+            "entry_point": "b:Plugin",
+            "hooks": [
+              "activate"
+            ],
+            "provides": [],
+            "requires": [
+              {
+                "name": "svc",
+                "version": ">=1.0"
+              }
+            ]
+          },
+          {
+            "name": "c",
+            "version": "1.0.0",
+            "entry_point": "c:Plugin",
+            "hooks": [
+              "activate"
+            ],
+            "provides": [],
+            "requires": [
+              {
+                "name": "svc",
+                "version": ">=1.0"
+              }
+            ]
+          },
+          {
+            "name": "d",
+            "version": "1.0.0",
+            "entry_point": "d:Plugin",
+            "hooks": [
+              "activate"
+            ],
+            "provides": [],
+            "requires": []
+          }
+        ],
+        "failures": {
+          "a": {
+            "activate": "boom"
+          }
+        },
+        "events": []
+      },
+      "note": "FR-07/FR-08 hidden target 'cascade and isolation behavior'. Exact contract values and the named independent semantic checker determine acceptance."
+    }
+  ]
+}

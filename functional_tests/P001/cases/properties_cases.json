@@ -1,0 +1,769 @@
+{
+  "FR-01": [
+    {
+      "name": "pep440_==1.*",
+      "input": {
+        "registry": {
+          "A": {
+            "1.0": {
+              "dependencies": []
+            },
+            "1.1": {
+              "dependencies": []
+            },
+            "1.2": {
+              "dependencies": []
+            },
+            "1.3": {
+              "dependencies": []
+            },
+            "2.0": {
+              "dependencies": []
+            },
+            "2.0rc1": {
+              "dependencies": []
+            }
+          }
+        },
+        "roots": [
+          "A==1.*"
+        ]
+      }
+    },
+    {
+      "name": "pep440_!=1.2,>=1,<=1.3",
+      "input": {
+        "registry": {
+          "A": {
+            "1.0": {
+              "dependencies": []
+            },
+            "1.1": {
+              "dependencies": []
+            },
+            "1.2": {
+              "dependencies": []
+            },
+            "1.3": {
+              "dependencies": []
+            },
+            "2.0": {
+              "dependencies": []
+            },
+            "2.0rc1": {
+              "dependencies": []
+            }
+          }
+        },
+        "roots": [
+          "A!=1.2,>=1,<=1.3"
+        ]
+      }
+    },
+    {
+      "name": "pep440_~=1.1",
+      "input": {
+        "registry": {
+          "A": {
+            "1.0": {
+              "dependencies": []
+            },
+            "1.1": {
+              "dependencies": []
+            },
+            "1.2": {
+              "dependencies": []
+            },
+            "1.3": {
+              "dependencies": []
+            },
+            "2.0": {
+              "dependencies": []
+            },
+            "2.0rc1": {
+              "dependencies": []
+            }
+          }
+        },
+        "roots": [
+          "A~=1.1"
+        ]
+      }
+    },
+    {
+      "name": "pep440_>1.0,<2",
+      "input": {
+        "registry": {
+          "A": {
+            "1.0": {
+              "dependencies": []
+            },
+            "1.1": {
+              "dependencies": []
+            },
+            "1.2": {
+              "dependencies": []
+            },
+            "1.3": {
+              "dependencies": []
+            },
+            "2.0": {
+              "dependencies": []
+            },
+            "2.0rc1": {
+              "dependencies": []
+            }
+          }
+        },
+        "roots": [
+          "A>1.0,<2"
+        ]
+      }
+    },
+    {
+      "name": "pep440_==2.0rc1",
+      "input": {
+        "registry": {
+          "A": {
+            "1.0": {
+              "dependencies": []
+            },
+            "1.1": {
+              "dependencies": []
+            },
+            "1.2": {
+              "dependencies": []
+            },
+            "1.3": {
+              "dependencies": []
+            },
+            "2.0": {
+              "dependencies": []
+            },
+            "2.0rc1": {
+              "dependencies": []
+            }
+          }
+        },
+        "roots": [
+          "A==2.0rc1"
+        ]
+      }
+    }
+  ],
+  "FR-02": [
+    {
+      "name": "inactive_unknown_dep",
+      "input": {
+        "roots": [],
+        "registry": {
+          "A": {
+            "1": {
+              "dependencies": []
+            },
+            "2": {
+              "dependencies": [
+                "Missing"
+              ]
+            }
+          }
+        }
+      },
+      "expect_error": true
+    },
+    {
+      "name": "inactive_bad_version",
+      "input": {
+        "roots": [],
+        "registry": {
+          "A": {
+            "nonsense": {
+              "dependencies": []
+            }
+          }
+        }
+      },
+      "expect_error": true
+    },
+    {
+      "name": "bad_timestamp",
+      "input": {
+        "roots": [],
+        "registry": {
+          "A": {
+            "1": {
+              "dependencies": [],
+              "released_at": "bad"
+            }
+          }
+        }
+      },
+      "expect_error": true
+    }
+  ],
+  "FR-03": [
+    {
+      "name": "unreachable_pin_not_root",
+      "input": {
+        "roots": [
+          "A"
+        ],
+        "registry": {
+          "A": {
+            "1": {
+              "dependencies": [
+                "B"
+              ]
+            }
+          },
+          "B": {
+            "1": {
+              "dependencies": []
+            }
+          },
+          "Z": {
+            "1": {
+              "dependencies": []
+            }
+          }
+        },
+        "pins": {
+          "Z": "1"
+        }
+      }
+    },
+    {
+      "name": "version_specific_closure",
+      "input": {
+        "roots": [
+          "A"
+        ],
+        "registry": {
+          "A": {
+            "1": {
+              "dependencies": [
+                "B"
+              ]
+            },
+            "2": {
+              "dependencies": [
+                "C"
+              ]
+            }
+          },
+          "B": {
+            "1": {
+              "dependencies": []
+            }
+          },
+          "C": {
+            "1": {
+              "dependencies": []
+            }
+          }
+        }
+      }
+    }
+  ],
+  "FR-04": [
+    {
+      "name": "backtracking_diamond",
+      "input": {
+        "roots": [
+          "app>=1.0"
+        ],
+        "registry": {
+          "app": {
+            "1.0": {
+              "dependencies": [
+                "lib>=1.0"
+              ],
+              "released_at": "2024-01-01T00:00:00Z"
+            },
+            "2.0": {
+              "dependencies": [
+                "lib>=2.0"
+              ],
+              "released_at": "2024-01-02T00:00:00Z"
+            }
+          },
+          "lib": {
+            "1.5": {
+              "dependencies": [],
+              "released_at": "2024-01-01T00:00:00Z"
+            }
+          }
+        },
+        "pins": {}
+      },
+      "note": "FR-04. Exact contract values and the named independent semantic checker determine acceptance."
+    },
+    {
+      "name": "absent_root_failure",
+      "input": {
+        "roots": [
+          "Unknown"
+        ],
+        "registry": {}
+      }
+    }
+  ],
+  "FR-05": [
+    {
+      "name": "two_independent_conflicts",
+      "input": {
+        "roots": [
+          "A==1",
+          "A==2",
+          "B==1",
+          "B==2"
+        ],
+        "registry": {
+          "A": {
+            "1": {
+              "dependencies": []
+            },
+            "2": {
+              "dependencies": []
+            }
+          },
+          "B": {
+            "1": {
+              "dependencies": []
+            },
+            "2": {
+              "dependencies": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "conditional_reachable_pin_conflict",
+      "input": {
+        "roots": [
+          "A"
+        ],
+        "registry": {
+          "A": {
+            "1": {
+              "dependencies": [
+                "B==1"
+              ]
+            }
+          },
+          "B": {
+            "1": {
+              "dependencies": []
+            },
+            "2": {
+              "dependencies": []
+            }
+          }
+        },
+        "pins": {
+          "B": "2"
+        }
+      }
+    }
+  ],
+  "FR-06": [
+    {
+      "name": "overlapping_cycles_are_one_scc",
+      "input": {
+        "roots": [
+          "A",
+          "D"
+        ],
+        "registry": {
+          "A": {
+            "1": {
+              "dependencies": [
+                "B"
+              ]
+            }
+          },
+          "B": {
+            "1": {
+              "dependencies": [
+                "A",
+                "C"
+              ]
+            }
+          },
+          "C": {
+            "1": {
+              "dependencies": [
+                "B"
+              ]
+            }
+          },
+          "D": {
+            "1": {
+              "dependencies": [
+                "D"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "selected_graph_alternate_versions",
+      "input": {
+        "roots": [
+          "A"
+        ],
+        "registry": {
+          "A": {
+            "1": {
+              "dependencies": []
+            },
+            "2": {
+              "dependencies": [
+                "B"
+              ]
+            }
+          },
+          "B": {
+            "1": {
+              "dependencies": [
+                "A"
+              ]
+            }
+          }
+        }
+      }
+    }
+  ],
+  "FR-07": [
+    {
+      "name": "unavailable_reachable_pin",
+      "input": {
+        "roots": [
+          "A"
+        ],
+        "registry": {
+          "A": {
+            "1": {
+              "dependencies": [
+                "B"
+              ]
+            }
+          },
+          "B": {
+            "1": {
+              "dependencies": []
+            }
+          }
+        },
+        "pins": {
+          "B": "9"
+        }
+      }
+    },
+    {
+      "name": "pin_honored",
+      "input": {
+        "roots": [
+          "app==2.0"
+        ],
+        "registry": {
+          "app": {
+            "2.0": {
+              "dependencies": [
+                "lib>=1.0"
+              ],
+              "released_at": "2024-01-01T00:00:00Z"
+            }
+          },
+          "lib": {
+            "1.5": {
+              "dependencies": [],
+              "released_at": "2024-01-01T00:00:00Z"
+            },
+            "2.0": {
+              "dependencies": [],
+              "released_at": "2024-01-02T00:00:00Z"
+            }
+          }
+        },
+        "pins": {
+          "lib": "1.5"
+        }
+      },
+      "note": "FR-07. Exact contract values and the named independent semantic checker determine acceptance."
+    }
+  ],
+  "FR-08": [
+    {
+      "name": "global_vector_not_root_greedy",
+      "input": {
+        "roots": [
+          "Z"
+        ],
+        "registry": {
+          "A": {
+            "1": {
+              "dependencies": []
+            },
+            "2": {
+              "dependencies": []
+            }
+          },
+          "Z": {
+            "1": {
+              "dependencies": [
+                "A==2"
+              ]
+            },
+            "2": {
+              "dependencies": [
+                "A==1"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "normalized_version_timestamp_ties",
+      "input": {
+        "roots": [
+          "A"
+        ],
+        "registry": {
+          "A": {
+            "1.0": {
+              "dependencies": [],
+              "released_at": "2026-01-02"
+            },
+            "1.0.0": {
+              "dependencies": [],
+              "released_at": "2026-01-01T00:00:00Z"
+            },
+            "1": {
+              "dependencies": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "global_preference_selected_graph_alternate",
+      "input": {
+        "roots": [
+          "A"
+        ],
+        "registry": {
+          "A": {
+            "1": {
+              "dependencies": []
+            },
+            "2": {
+              "dependencies": [
+                "B"
+              ]
+            }
+          },
+          "B": {
+            "1": {
+              "dependencies": [
+                "A"
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "far_date_microsecond_metadata_tie",
+      "input": {
+        "roots": [
+          "A"
+        ],
+        "registry": {
+          "A": {
+            "1.0": {
+              "dependencies": [],
+              "released_at": "9999-01-01T00:00:00.000002Z"
+            },
+            "1.0.0": {
+              "dependencies": [],
+              "released_at": "9999-01-01T00:00:00.000001Z"
+            }
+          }
+        }
+      },
+      "note": "Release times one microsecond apart must remain distinguishable even for distant dates."
+    },
+    {
+      "name": "marked_prerelease_global_preference",
+      "input": {
+        "roots": [
+          "A"
+        ],
+        "registry": {
+          "A": {
+            "1": {
+              "dependencies": []
+            },
+            "2rc1": {
+              "dependencies": []
+            }
+          }
+        },
+        "prerelease_allowed": {
+          "A": true
+        }
+      },
+      "note": "Maximum-version selection after marked prerelease penalty exemption belongs to FR-08."
+    }
+  ],
+  "FR-09": [
+    {
+      "name": "stable_complete_preferred",
+      "input": {
+        "roots": [
+          "A"
+        ],
+        "registry": {
+          "A": {
+            "1": {
+              "dependencies": []
+            },
+            "2rc1": {
+              "dependencies": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "marked_preference",
+      "input": {
+        "roots": [
+          "A"
+        ],
+        "registry": {
+          "A": {
+            "1": {
+              "dependencies": []
+            },
+            "2rc1": {
+              "dependencies": []
+            }
+          }
+        },
+        "prerelease_allowed": {
+          "A": true
+        }
+      }
+    },
+    {
+      "name": "prerelease_only_fallback",
+      "input": {
+        "roots": [
+          "app>=1.0"
+        ],
+        "registry": {
+          "app": {
+            "2.0.dev1": {
+              "dependencies": [],
+              "released_at": "2024-02-01T00:00:00Z"
+            }
+          }
+        },
+        "pins": {}
+      },
+      "note": "FR-09. Exact contract values and the named independent semantic checker determine acceptance."
+    },
+    {
+      "name": "marked_prerelease_penalty_only",
+      "input": {
+        "roots": [
+          "A"
+        ],
+        "registry": {
+          "A": {
+            "1": {
+              "dependencies": [
+                "B==2rc1"
+              ]
+            },
+            "2rc1": {
+              "dependencies": [
+                "B==1"
+              ]
+            }
+          },
+          "B": {
+            "1": {
+              "dependencies": []
+            },
+            "2rc1": {
+              "dependencies": []
+            }
+          }
+        },
+        "prerelease_allowed": {
+          "A": true
+        }
+      },
+      "note": "The two complete plans have different unmarked-prerelease penalties; this observes permission without requiring the highest version vector."
+    }
+  ],
+  "FR-10": [
+    {
+      "name": "empty_roots_empty_registry",
+      "input": {
+        "roots": [],
+        "registry": {},
+        "pins": {}
+      },
+      "note": "Boundary. Exact contract values and the named independent semantic checker determine acceptance."
+    },
+    {
+      "name": "active_clause_dedup",
+      "input": {
+        "roots": [
+          "A >=1",
+          "A>=1, <3"
+        ],
+        "registry": {
+          "A": {
+            "2": {
+              "dependencies": [
+                "B>=1",
+                "B >=1"
+              ]
+            }
+          },
+          "B": {
+            "1": {
+              "dependencies": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "err_unknown_package_root",
+      "input": {
+        "roots": [
+          "ghost>=1.0"
+        ],
+        "registry": {
+          "app": {
+            "1.0": {
+              "dependencies": [],
+              "released_at": "2024-01-01T00:00:00Z"
+            }
+          }
+        },
+        "pins": {}
+      },
+      "note": "FR-03/edge case 'root requirement naming a package absent from the registry'. Exact contract values and the named independent semantic checker determine acceptance."
+    }
+  ]
+}

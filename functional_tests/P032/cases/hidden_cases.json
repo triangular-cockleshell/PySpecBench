@@ -1,0 +1,1872 @@
+[
+  {
+    "name": "namespace_package_no_init",
+    "input": {
+      "root": "proj",
+      "options": {
+        "include_tests": true
+      }
+    },
+    "files": {
+      "proj/ns/a.py": "import ns.b\n",
+      "proj/ns/b.py": "pass\n"
+    },
+    "expected": {
+      "modules": [
+        {
+          "name": "ns.a",
+          "path": "proj/ns/a.py",
+          "is_package": false,
+          "imports_local": 1,
+          "imports_stdlib": 0,
+          "imports_external": 0,
+          "has_errors": false
+        },
+        {
+          "name": "ns.b",
+          "path": "proj/ns/b.py",
+          "is_package": false,
+          "imports_local": 0,
+          "imports_stdlib": 0,
+          "imports_external": 0,
+          "has_errors": false
+        }
+      ],
+      "edges": [
+        {
+          "importer": "ns.a",
+          "imported": "ns.b",
+          "line": 1,
+          "alias": "ns.b",
+          "classification": "local"
+        }
+      ],
+      "cycles": [],
+      "errors": [],
+      "summary": {
+        "files": 2,
+        "modules": 2,
+        "edges": 1,
+        "cyclic_modules": 0,
+        "counts": {
+          "local": 1,
+          "stdlib": 0,
+          "external": 0
+        }
+      }
+    },
+    "note": "Hidden target 'namespace packages without __init__.py': directories below the root without __init__.py still yield module names ns.a and ns.b, and the local reference resolves.",
+    "checks": [
+      {
+        "name": "module_discovery",
+        "requirements": [
+          "FR-01"
+        ],
+        "id": "module_discovery[FR-01]",
+        "args": {
+          "modules": [
+            {
+              "name": "ns.a",
+              "is_package": false
+            },
+            {
+              "name": "ns.b",
+              "is_package": false
+            }
+          ]
+        }
+      },
+      {
+        "name": "edge_metadata",
+        "requirements": [
+          "FR-05"
+        ],
+        "id": "edge_metadata[FR-05]",
+        "args": {
+          "edges": [
+            {
+              "importer": "ns.a",
+              "imported": "ns.b",
+              "line": 1,
+              "alias": "ns.b"
+            }
+          ]
+        }
+      },
+      {
+        "name": "graph_classifications",
+        "requirements": [
+          "FR-06"
+        ],
+        "id": "graph_classifications[FR-06]",
+        "args": {
+          "module_names": [
+            "ns.a",
+            "ns.b"
+          ],
+          "expected_edges": [
+            {
+              "importer": "ns.a",
+              "imported": "ns.b",
+              "line": 1,
+              "alias": "ns.b",
+              "classification": "local"
+            }
+          ]
+        }
+      },
+      {
+        "name": "per_file_report",
+        "requirements": [
+          "FR-08"
+        ],
+        "id": "per_file_report[FR-08]",
+        "args": {
+          "modules": [
+            {
+              "name": "ns.a",
+              "path": "proj/ns/a.py",
+              "imports_local": 1,
+              "imports_stdlib": 0,
+              "imports_external": 0,
+              "has_errors": false
+            },
+            {
+              "name": "ns.b",
+              "path": "proj/ns/b.py",
+              "imports_local": 0,
+              "imports_stdlib": 0,
+              "imports_external": 0,
+              "has_errors": false
+            }
+          ]
+        }
+      },
+      {
+        "name": "global_summary",
+        "requirements": [
+          "FR-09"
+        ],
+        "id": "global_summary[FR-09]",
+        "args": {
+          "summary": {
+            "files": 2,
+            "modules": 2,
+            "edges": 1,
+            "cyclic_modules": 0,
+            "counts": {
+              "local": 1,
+              "stdlib": 0,
+              "external": 0
+            }
+          }
+        }
+      },
+      {
+        "name": "import_extraction",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "edges": [
+            {
+              "importer": "ns.a",
+              "imported": "ns.b",
+              "line": 1,
+              "alias": "ns.b",
+              "classification": "local"
+            }
+          ]
+        },
+        "id": "import_extraction[FR-03]"
+      },
+      {
+        "name": "cycle_components",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "cycles": []
+        },
+        "id": "cycle_components[FR-07]"
+      },
+      {
+        "name": "output_order",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {},
+        "id": "output_order[FR-10]"
+      }
+    ]
+  },
+  {
+    "name": "module_shadowing_stdlib",
+    "input": {
+      "root": "pkg",
+      "options": {
+        "include_tests": true
+      }
+    },
+    "files": {
+      "pkg/json.py": "pass\n",
+      "pkg/user.py": "import json\n",
+      "pkg/__init__.py": ""
+    },
+    "expected": {
+      "modules": [
+        {
+          "name": "pkg",
+          "path": "pkg/__init__.py",
+          "is_package": true,
+          "imports_local": 0,
+          "imports_stdlib": 0,
+          "imports_external": 0,
+          "has_errors": false
+        },
+        {
+          "name": "pkg.json",
+          "path": "pkg/json.py",
+          "is_package": false,
+          "has_errors": false
+        },
+        {
+          "name": "pkg.user",
+          "path": "pkg/user.py",
+          "is_package": false,
+          "imports_local": 0,
+          "imports_stdlib": 1,
+          "imports_external": 0,
+          "has_errors": false
+        }
+      ],
+      "edges": [
+        {
+          "importer": "pkg.user",
+          "imported": "json",
+          "line": 1,
+          "alias": "json",
+          "classification": "stdlib"
+        }
+      ],
+      "cycles": [],
+      "errors": [],
+      "summary": {
+        "files": 3,
+        "modules": 3,
+        "edges": 1,
+        "cyclic_modules": 0,
+        "counts": {
+          "local": 0,
+          "stdlib": 1,
+          "external": 0
+        }
+      }
+    },
+    "note": "Hidden target 'module shadowing stdlib names': the scanned set contains pkg.json (not json), so 'import json' from pkg.user resolves to the stdlib name json, which is a member of sys.stdlib_module_names and is therefore classified stdlib. A file literally named json.py would make it local instead. The root carries an __init__.py, making it a package named after the directory.",
+    "checks": [
+      {
+        "name": "module_discovery",
+        "requirements": [
+          "FR-01"
+        ],
+        "id": "module_discovery[FR-01]",
+        "args": {
+          "modules": [
+            {
+              "name": "pkg",
+              "is_package": true
+            },
+            {
+              "name": "pkg.json",
+              "is_package": false
+            },
+            {
+              "name": "pkg.user",
+              "is_package": false
+            }
+          ]
+        }
+      },
+      {
+        "name": "edge_metadata",
+        "requirements": [
+          "FR-05"
+        ],
+        "id": "edge_metadata[FR-05]",
+        "args": {
+          "edges": [
+            {
+              "importer": "pkg.user",
+              "imported": "json",
+              "line": 1,
+              "alias": "json"
+            }
+          ]
+        }
+      },
+      {
+        "name": "graph_classifications",
+        "requirements": [
+          "FR-06"
+        ],
+        "id": "graph_classifications[FR-06]",
+        "args": {
+          "module_names": [
+            "pkg",
+            "pkg.json",
+            "pkg.user"
+          ],
+          "expected_edges": [
+            {
+              "importer": "pkg.user",
+              "imported": "json",
+              "line": 1,
+              "alias": "json",
+              "classification": "stdlib"
+            }
+          ]
+        }
+      },
+      {
+        "name": "per_file_report",
+        "requirements": [
+          "FR-08"
+        ],
+        "id": "per_file_report[FR-08]",
+        "args": {
+          "modules": [
+            {
+              "name": "pkg",
+              "path": "pkg/__init__.py",
+              "imports_local": 0,
+              "imports_stdlib": 0,
+              "imports_external": 0,
+              "has_errors": false
+            },
+            {
+              "name": "pkg.json",
+              "path": "pkg/json.py",
+              "has_errors": false,
+              "imports_local": 0,
+              "imports_stdlib": 0,
+              "imports_external": 0
+            },
+            {
+              "name": "pkg.user",
+              "path": "pkg/user.py",
+              "imports_local": 0,
+              "imports_stdlib": 1,
+              "imports_external": 0,
+              "has_errors": false
+            }
+          ]
+        }
+      },
+      {
+        "name": "global_summary",
+        "requirements": [
+          "FR-09"
+        ],
+        "id": "global_summary[FR-09]",
+        "args": {
+          "summary": {
+            "files": 3,
+            "modules": 3,
+            "edges": 1,
+            "cyclic_modules": 0,
+            "counts": {
+              "local": 0,
+              "stdlib": 1,
+              "external": 0
+            }
+          }
+        }
+      },
+      {
+        "name": "import_extraction",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "edges": [
+            {
+              "importer": "pkg.user",
+              "imported": "json",
+              "line": 1,
+              "alias": "json",
+              "classification": "stdlib"
+            }
+          ]
+        },
+        "id": "import_extraction[FR-03]"
+      },
+      {
+        "name": "cycle_components",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "cycles": []
+        },
+        "id": "cycle_components[FR-07]"
+      },
+      {
+        "name": "output_order",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {},
+        "id": "output_order[FR-10]"
+      }
+    ]
+  },
+  {
+    "name": "duplicate_imports_separate_edges",
+    "input": {
+      "root": "pkg",
+      "options": {
+        "include_tests": true
+      }
+    },
+    "files": {
+      "pkg/m.py": "import os\nimport os\n",
+      "pkg/__init__.py": ""
+    },
+    "expected": {
+      "modules": [
+        {
+          "name": "pkg",
+          "path": "pkg/__init__.py",
+          "is_package": true,
+          "imports_local": 0,
+          "imports_stdlib": 0,
+          "imports_external": 0,
+          "has_errors": false
+        },
+        {
+          "name": "pkg.m",
+          "path": "pkg/m.py",
+          "is_package": false,
+          "imports_local": 0,
+          "imports_stdlib": 2,
+          "imports_external": 0,
+          "has_errors": false
+        }
+      ],
+      "edges": [
+        {
+          "importer": "pkg.m",
+          "imported": "os",
+          "line": 1,
+          "alias": "os",
+          "classification": "stdlib"
+        },
+        {
+          "importer": "pkg.m",
+          "imported": "os",
+          "line": 2,
+          "alias": "os",
+          "classification": "stdlib"
+        }
+      ],
+      "cycles": [],
+      "errors": [],
+      "summary": {
+        "files": 2,
+        "modules": 2,
+        "edges": 2,
+        "cyclic_modules": 0,
+        "counts": {
+          "local": 0,
+          "stdlib": 2,
+          "external": 0
+        }
+      }
+    },
+    "note": "Edge case 'duplicate imports of the same module in one file': both import statements produce distinct edges with their own line numbers, ordered by (importer, imported, line).",
+    "checks": [
+      {
+        "name": "module_discovery",
+        "requirements": [
+          "FR-01"
+        ],
+        "id": "module_discovery[FR-01]",
+        "args": {
+          "modules": [
+            {
+              "name": "pkg",
+              "is_package": true
+            },
+            {
+              "name": "pkg.m",
+              "is_package": false
+            }
+          ]
+        }
+      },
+      {
+        "name": "edge_metadata",
+        "requirements": [
+          "FR-05"
+        ],
+        "id": "edge_metadata[FR-05]",
+        "args": {
+          "edges": [
+            {
+              "importer": "pkg.m",
+              "imported": "os",
+              "line": 1,
+              "alias": "os"
+            },
+            {
+              "importer": "pkg.m",
+              "imported": "os",
+              "line": 2,
+              "alias": "os"
+            }
+          ]
+        }
+      },
+      {
+        "name": "graph_classifications",
+        "requirements": [
+          "FR-06"
+        ],
+        "id": "graph_classifications[FR-06]",
+        "args": {
+          "module_names": [
+            "pkg",
+            "pkg.m"
+          ],
+          "expected_edges": [
+            {
+              "importer": "pkg.m",
+              "imported": "os",
+              "line": 1,
+              "alias": "os",
+              "classification": "stdlib"
+            },
+            {
+              "importer": "pkg.m",
+              "imported": "os",
+              "line": 2,
+              "alias": "os",
+              "classification": "stdlib"
+            }
+          ]
+        }
+      },
+      {
+        "name": "per_file_report",
+        "requirements": [
+          "FR-08"
+        ],
+        "id": "per_file_report[FR-08]",
+        "args": {
+          "modules": [
+            {
+              "name": "pkg",
+              "path": "pkg/__init__.py",
+              "imports_local": 0,
+              "imports_stdlib": 0,
+              "imports_external": 0,
+              "has_errors": false
+            },
+            {
+              "name": "pkg.m",
+              "path": "pkg/m.py",
+              "imports_local": 0,
+              "imports_stdlib": 2,
+              "imports_external": 0,
+              "has_errors": false
+            }
+          ]
+        }
+      },
+      {
+        "name": "global_summary",
+        "requirements": [
+          "FR-09"
+        ],
+        "id": "global_summary[FR-09]",
+        "args": {
+          "summary": {
+            "files": 2,
+            "modules": 2,
+            "edges": 2,
+            "cyclic_modules": 0,
+            "counts": {
+              "local": 0,
+              "stdlib": 2,
+              "external": 0
+            }
+          }
+        }
+      },
+      {
+        "name": "import_extraction",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "edges": [
+            {
+              "importer": "pkg.m",
+              "imported": "os",
+              "line": 1,
+              "alias": "os",
+              "classification": "stdlib"
+            },
+            {
+              "importer": "pkg.m",
+              "imported": "os",
+              "line": 2,
+              "alias": "os",
+              "classification": "stdlib"
+            }
+          ]
+        },
+        "id": "import_extraction[FR-03]"
+      },
+      {
+        "name": "cycle_components",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "cycles": []
+        },
+        "id": "cycle_components[FR-07]"
+      },
+      {
+        "name": "output_order",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {},
+        "id": "output_order[FR-10]"
+      }
+    ]
+  },
+  {
+    "name": "deeply_nested_relative_imports",
+    "input": {
+      "root": "pkg",
+      "options": {
+        "include_tests": true
+      }
+    },
+    "files": {
+      "pkg/__init__.py": "",
+      "pkg/sub/__init__.py": "",
+      "pkg/sub/deep/__init__.py": "",
+      "pkg/sub/deep/m.py": "from .. import util\nfrom ... import top\n"
+    },
+    "expected": {
+      "modules": [
+        {
+          "name": "pkg",
+          "path": "pkg/__init__.py",
+          "is_package": true,
+          "has_errors": false
+        },
+        {
+          "name": "pkg.sub",
+          "path": "pkg/sub/__init__.py",
+          "is_package": true,
+          "has_errors": false
+        },
+        {
+          "name": "pkg.sub.deep",
+          "path": "pkg/sub/deep/__init__.py",
+          "is_package": true,
+          "has_errors": false
+        },
+        {
+          "name": "pkg.sub.deep.m",
+          "path": "pkg/sub/deep/m.py",
+          "is_package": false,
+          "imports_local": 2,
+          "imports_stdlib": 0,
+          "imports_external": 0,
+          "has_errors": false
+        }
+      ],
+      "edges": [
+        {
+          "importer": "pkg.sub.deep.m",
+          "imported": "pkg",
+          "line": 2,
+          "alias": "top",
+          "classification": "local"
+        },
+        {
+          "importer": "pkg.sub.deep.m",
+          "imported": "pkg.sub",
+          "line": 1,
+          "alias": "util",
+          "classification": "local"
+        }
+      ],
+      "cycles": [],
+      "errors": [],
+      "summary": {
+        "files": 4,
+        "modules": 4,
+        "edges": 2,
+        "cyclic_modules": 0,
+        "counts": {
+          "local": 2,
+          "stdlib": 0,
+          "external": 0
+        }
+      }
+    },
+    "note": "Relative resolution uses package context: from .. import util falls back to scanned pkg.sub and from ... import top falls back to scanned pkg. Both targets are local. Edge metadata and classification are checked independently.",
+    "checks": [
+      {
+        "name": "module_discovery",
+        "requirements": [
+          "FR-01"
+        ],
+        "id": "module_discovery[FR-01]",
+        "args": {
+          "modules": [
+            {
+              "name": "pkg",
+              "is_package": true
+            },
+            {
+              "name": "pkg.sub",
+              "is_package": true
+            },
+            {
+              "name": "pkg.sub.deep",
+              "is_package": true
+            },
+            {
+              "name": "pkg.sub.deep.m",
+              "is_package": false
+            }
+          ]
+        }
+      },
+      {
+        "name": "edge_metadata",
+        "requirements": [
+          "FR-05"
+        ],
+        "id": "edge_metadata[FR-05]",
+        "args": {
+          "edges": [
+            {
+              "importer": "pkg.sub.deep.m",
+              "imported": "pkg",
+              "line": 2,
+              "alias": "top"
+            },
+            {
+              "importer": "pkg.sub.deep.m",
+              "imported": "pkg.sub",
+              "line": 1,
+              "alias": "util"
+            }
+          ]
+        }
+      },
+      {
+        "name": "graph_classifications",
+        "requirements": [
+          "FR-06"
+        ],
+        "id": "graph_classifications[FR-06]",
+        "args": {
+          "module_names": [
+            "pkg",
+            "pkg.sub",
+            "pkg.sub.deep",
+            "pkg.sub.deep.m"
+          ],
+          "expected_edges": [
+            {
+              "importer": "pkg.sub.deep.m",
+              "imported": "pkg",
+              "line": 2,
+              "alias": "top",
+              "classification": "local"
+            },
+            {
+              "importer": "pkg.sub.deep.m",
+              "imported": "pkg.sub",
+              "line": 1,
+              "alias": "util",
+              "classification": "local"
+            }
+          ]
+        }
+      },
+      {
+        "name": "per_file_report",
+        "requirements": [
+          "FR-08"
+        ],
+        "id": "per_file_report[FR-08]",
+        "args": {
+          "modules": [
+            {
+              "name": "pkg",
+              "path": "pkg/__init__.py",
+              "has_errors": false,
+              "imports_local": 0,
+              "imports_stdlib": 0,
+              "imports_external": 0
+            },
+            {
+              "name": "pkg.sub",
+              "path": "pkg/sub/__init__.py",
+              "has_errors": false,
+              "imports_local": 0,
+              "imports_stdlib": 0,
+              "imports_external": 0
+            },
+            {
+              "name": "pkg.sub.deep",
+              "path": "pkg/sub/deep/__init__.py",
+              "has_errors": false,
+              "imports_local": 0,
+              "imports_stdlib": 0,
+              "imports_external": 0
+            },
+            {
+              "name": "pkg.sub.deep.m",
+              "path": "pkg/sub/deep/m.py",
+              "imports_local": 2,
+              "imports_stdlib": 0,
+              "imports_external": 0,
+              "has_errors": false
+            }
+          ]
+        }
+      },
+      {
+        "name": "global_summary",
+        "requirements": [
+          "FR-09"
+        ],
+        "id": "global_summary[FR-09]",
+        "args": {
+          "summary": {
+            "files": 4,
+            "modules": 4,
+            "edges": 2,
+            "cyclic_modules": 0,
+            "counts": {
+              "local": 2,
+              "stdlib": 0,
+              "external": 0
+            }
+          }
+        }
+      },
+      {
+        "name": "relative_resolution_errors",
+        "requirements": [
+          "FR-04"
+        ],
+        "id": "relative_resolution_errors[FR-04]",
+        "args": {
+          "relative_files": [
+            "pkg/sub/deep/m.py"
+          ],
+          "error_files": []
+        }
+      },
+      {
+        "name": "import_extraction",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "edges": [
+            {
+              "importer": "pkg.sub.deep.m",
+              "imported": "pkg",
+              "line": 2,
+              "alias": "top",
+              "classification": "local"
+            },
+            {
+              "importer": "pkg.sub.deep.m",
+              "imported": "pkg.sub",
+              "line": 1,
+              "alias": "util",
+              "classification": "local"
+            }
+          ]
+        },
+        "id": "import_extraction[FR-03]"
+      },
+      {
+        "name": "cycle_components",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "cycles": []
+        },
+        "id": "cycle_components[FR-07]"
+      },
+      {
+        "name": "output_order",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {},
+        "id": "output_order[FR-10]"
+      },
+      {
+        "name": "relative_targets",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "statements": [
+            {
+              "importer": "pkg.sub.deep.m",
+              "line": 1,
+              "targets": [
+                "pkg.sub"
+              ]
+            },
+            {
+              "importer": "pkg.sub.deep.m",
+              "line": 2,
+              "targets": [
+                "pkg"
+              ]
+            }
+          ]
+        },
+        "id": "relative_targets[FR-04]"
+      }
+    ]
+  },
+  {
+    "name": "unicode_content",
+    "input": {
+      "root": "pkg",
+      "options": {
+        "include_tests": true
+      }
+    },
+    "files": {
+      "pkg/über.py": "# -*- coding: utf-8 -*-\nimport json\nname = \"café\"\n",
+      "pkg/__init__.py": ""
+    },
+    "expected": {
+      "modules": [
+        {
+          "name": "pkg",
+          "path": "pkg/__init__.py",
+          "is_package": true,
+          "imports_local": 0,
+          "imports_stdlib": 0,
+          "imports_external": 0,
+          "has_errors": false
+        },
+        {
+          "name": "pkg.über",
+          "path": "pkg/über.py",
+          "is_package": false,
+          "imports_local": 0,
+          "imports_stdlib": 1,
+          "imports_external": 0,
+          "has_errors": false
+        }
+      ],
+      "edges": [
+        {
+          "importer": "pkg.über",
+          "imported": "json",
+          "line": 2,
+          "alias": "json",
+          "classification": "stdlib"
+        }
+      ],
+      "cycles": [],
+      "errors": [],
+      "summary": {
+        "files": 2,
+        "modules": 2,
+        "edges": 1,
+        "cyclic_modules": 0,
+        "counts": {
+          "local": 0,
+          "stdlib": 1,
+          "external": 0
+        }
+      }
+    },
+    "note": "Edge case 'unicode content in files': unicode module names and file contents parse without errors.",
+    "checks": [
+      {
+        "name": "module_discovery",
+        "requirements": [
+          "FR-01"
+        ],
+        "id": "module_discovery[FR-01]",
+        "args": {
+          "modules": [
+            {
+              "name": "pkg",
+              "is_package": true
+            },
+            {
+              "name": "pkg.über",
+              "is_package": false
+            }
+          ]
+        }
+      },
+      {
+        "name": "edge_metadata",
+        "requirements": [
+          "FR-05"
+        ],
+        "id": "edge_metadata[FR-05]",
+        "args": {
+          "edges": [
+            {
+              "importer": "pkg.über",
+              "imported": "json",
+              "line": 2,
+              "alias": "json"
+            }
+          ]
+        }
+      },
+      {
+        "name": "graph_classifications",
+        "requirements": [
+          "FR-06"
+        ],
+        "id": "graph_classifications[FR-06]",
+        "args": {
+          "module_names": [
+            "pkg",
+            "pkg.über"
+          ],
+          "expected_edges": [
+            {
+              "importer": "pkg.über",
+              "imported": "json",
+              "line": 2,
+              "alias": "json",
+              "classification": "stdlib"
+            }
+          ]
+        }
+      },
+      {
+        "name": "per_file_report",
+        "requirements": [
+          "FR-08"
+        ],
+        "id": "per_file_report[FR-08]",
+        "args": {
+          "modules": [
+            {
+              "name": "pkg",
+              "path": "pkg/__init__.py",
+              "imports_local": 0,
+              "imports_stdlib": 0,
+              "imports_external": 0,
+              "has_errors": false
+            },
+            {
+              "name": "pkg.über",
+              "path": "pkg/über.py",
+              "imports_local": 0,
+              "imports_stdlib": 1,
+              "imports_external": 0,
+              "has_errors": false
+            }
+          ]
+        }
+      },
+      {
+        "name": "global_summary",
+        "requirements": [
+          "FR-09"
+        ],
+        "id": "global_summary[FR-09]",
+        "args": {
+          "summary": {
+            "files": 2,
+            "modules": 2,
+            "edges": 1,
+            "cyclic_modules": 0,
+            "counts": {
+              "local": 0,
+              "stdlib": 1,
+              "external": 0
+            }
+          }
+        }
+      },
+      {
+        "name": "import_extraction",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "edges": [
+            {
+              "importer": "pkg.über",
+              "imported": "json",
+              "line": 2,
+              "alias": "json",
+              "classification": "stdlib"
+            }
+          ]
+        },
+        "id": "import_extraction[FR-03]"
+      },
+      {
+        "name": "cycle_components",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "cycles": []
+        },
+        "id": "cycle_components[FR-07]"
+      },
+      {
+        "name": "output_order",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {},
+        "id": "output_order[FR-10]"
+      }
+    ]
+  },
+  {
+    "name": "directory_with_no_py_files",
+    "input": {
+      "root": "empty",
+      "options": {
+        "include_tests": true
+      }
+    },
+    "files": {
+      "empty/README.md": "no python here\n"
+    },
+    "expected": {
+      "modules": [],
+      "edges": [],
+      "cycles": [],
+      "errors": [],
+      "summary": {
+        "files": 0,
+        "modules": 0,
+        "edges": 0,
+        "cyclic_modules": 0,
+        "counts": {
+          "local": 0,
+          "stdlib": 0,
+          "external": 0
+        }
+      }
+    },
+    "note": "Boundary 'directory with no .py files': the scan finds no modules and returns zeroed summaries.",
+    "checks": [
+      {
+        "name": "module_discovery",
+        "requirements": [
+          "FR-01"
+        ],
+        "id": "module_discovery[FR-01]",
+        "args": {
+          "modules": []
+        }
+      },
+      {
+        "name": "edge_metadata",
+        "requirements": [
+          "FR-05"
+        ],
+        "id": "edge_metadata[FR-05]",
+        "args": {
+          "edges": []
+        }
+      },
+      {
+        "name": "graph_classifications",
+        "requirements": [
+          "FR-06"
+        ],
+        "id": "graph_classifications[FR-06]",
+        "args": {
+          "module_names": [],
+          "expected_edges": []
+        }
+      },
+      {
+        "name": "per_file_report",
+        "requirements": [
+          "FR-08"
+        ],
+        "id": "per_file_report[FR-08]",
+        "args": {
+          "modules": []
+        }
+      },
+      {
+        "name": "global_summary",
+        "requirements": [
+          "FR-09"
+        ],
+        "id": "global_summary[FR-09]",
+        "args": {
+          "summary": {
+            "files": 0,
+            "modules": 0,
+            "edges": 0,
+            "cyclic_modules": 0,
+            "counts": {
+              "local": 0,
+              "stdlib": 0,
+              "external": 0
+            }
+          }
+        }
+      },
+      {
+        "name": "import_extraction",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "edges": []
+        },
+        "id": "import_extraction[FR-03]"
+      },
+      {
+        "name": "cycle_components",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "cycles": []
+        },
+        "id": "cycle_components[FR-07]"
+      },
+      {
+        "name": "output_order",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {},
+        "id": "output_order[FR-10]"
+      }
+    ]
+  },
+  {
+    "name": "err_invalid_options",
+    "input": {
+      "root": "pkg",
+      "options": {
+        "include_tests": "yes"
+      }
+    },
+    "files": {
+      "pkg/a.py": ""
+    },
+    "expect_error": true,
+    "note": "Error handling 'invalid options raise ValueError': include_tests must be a boolean."
+  },
+  {
+    "name": "err_relative_import_variant",
+    "input": {
+      "root": "pkg",
+      "options": {
+        "include_tests": true
+      }
+    },
+    "files": {
+      "pkg/one.py": "from .. import x\n"
+    },
+    "note": "FR-04: a relative reference beyond the importing module package context is a per-file resolution error, produces no edge for that statement, and does not raise a global ValueError.",
+    "expected": {
+      "modules": [
+        {
+          "name": "one",
+          "path": "pkg/one.py",
+          "is_package": false,
+          "imports_local": 0,
+          "imports_stdlib": 0,
+          "imports_external": 0,
+          "has_errors": true
+        }
+      ],
+      "edges": [],
+      "cycles": [],
+      "summary": {
+        "files": 1,
+        "modules": 1,
+        "edges": 0,
+        "cyclic_modules": 0,
+        "counts": {
+          "local": 0,
+          "stdlib": 0,
+          "external": 0
+        }
+      }
+    },
+    "checks": [
+      {
+        "name": "file_errors",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "files": [
+            "pkg/one.py"
+          ]
+        }
+      },
+      {
+        "name": "module_discovery",
+        "requirements": [
+          "FR-01"
+        ],
+        "id": "module_discovery[FR-01]",
+        "args": {
+          "modules": [
+            {
+              "name": "one",
+              "is_package": false
+            }
+          ]
+        }
+      },
+      {
+        "name": "edge_metadata",
+        "requirements": [
+          "FR-05"
+        ],
+        "id": "edge_metadata[FR-05]",
+        "args": {
+          "edges": []
+        }
+      },
+      {
+        "name": "graph_classifications",
+        "requirements": [
+          "FR-06"
+        ],
+        "id": "graph_classifications[FR-06]",
+        "args": {
+          "module_names": [
+            "one"
+          ],
+          "expected_edges": []
+        }
+      },
+      {
+        "name": "per_file_report",
+        "requirements": [
+          "FR-08"
+        ],
+        "id": "per_file_report[FR-08]",
+        "args": {
+          "modules": [
+            {
+              "name": "one",
+              "path": "pkg/one.py",
+              "imports_local": 0,
+              "imports_stdlib": 0,
+              "imports_external": 0,
+              "has_errors": true
+            }
+          ]
+        }
+      },
+      {
+        "name": "global_summary",
+        "requirements": [
+          "FR-09"
+        ],
+        "id": "global_summary[FR-09]",
+        "args": {
+          "summary": {
+            "files": 1,
+            "modules": 1,
+            "edges": 0,
+            "cyclic_modules": 0,
+            "counts": {
+              "local": 0,
+              "stdlib": 0,
+              "external": 0
+            }
+          }
+        }
+      },
+      {
+        "name": "relative_resolution_errors",
+        "requirements": [
+          "FR-04"
+        ],
+        "id": "relative_resolution_errors[FR-04]",
+        "args": {
+          "relative_files": [
+            "pkg/one.py"
+          ],
+          "error_files": [
+            "pkg/one.py"
+          ],
+          "invalid_statements": [
+            {
+              "importer": "one",
+              "line": 1
+            }
+          ]
+        }
+      },
+      {
+        "name": "import_extraction",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "edges": []
+        },
+        "id": "import_extraction[FR-03]"
+      },
+      {
+        "name": "cycle_components",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "cycles": []
+        },
+        "id": "cycle_components[FR-07]"
+      },
+      {
+        "name": "output_order",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {},
+        "id": "output_order[FR-10]"
+      }
+    ]
+  },
+  {
+    "name": "include_tests_false_excludes",
+    "input": {
+      "root": "pkg",
+      "options": {
+        "include_tests": false
+      }
+    },
+    "files": {
+      "pkg/app.py": "import json\n",
+      "pkg/tests/test_app.py": "import os\n",
+      "pkg/__init__.py": ""
+    },
+    "expected": {
+      "modules": [
+        {
+          "name": "pkg",
+          "path": "pkg/__init__.py",
+          "is_package": true,
+          "imports_local": 0,
+          "imports_stdlib": 0,
+          "imports_external": 0,
+          "has_errors": false
+        },
+        {
+          "name": "pkg.app",
+          "path": "pkg/app.py",
+          "is_package": false,
+          "imports_local": 0,
+          "imports_stdlib": 1,
+          "imports_external": 0,
+          "has_errors": false
+        }
+      ],
+      "edges": [
+        {
+          "importer": "pkg.app",
+          "imported": "json",
+          "line": 1,
+          "alias": "json",
+          "classification": "stdlib"
+        }
+      ],
+      "cycles": [],
+      "errors": [],
+      "summary": {
+        "files": 2,
+        "modules": 2,
+        "edges": 1,
+        "cyclic_modules": 0,
+        "counts": {
+          "local": 0,
+          "stdlib": 1,
+          "external": 0
+        }
+      }
+    },
+    "note": "options.include_tests false: files under a tests directory are excluded from the scan, so only pkg.app is reported.",
+    "checks": [
+      {
+        "name": "module_discovery",
+        "requirements": [
+          "FR-01"
+        ],
+        "id": "module_discovery[FR-01]",
+        "args": {
+          "modules": [
+            {
+              "name": "pkg",
+              "is_package": true
+            },
+            {
+              "name": "pkg.app",
+              "is_package": false
+            }
+          ]
+        }
+      },
+      {
+        "name": "edge_metadata",
+        "requirements": [
+          "FR-05"
+        ],
+        "id": "edge_metadata[FR-05]",
+        "args": {
+          "edges": [
+            {
+              "importer": "pkg.app",
+              "imported": "json",
+              "line": 1,
+              "alias": "json"
+            }
+          ]
+        }
+      },
+      {
+        "name": "graph_classifications",
+        "requirements": [
+          "FR-06"
+        ],
+        "id": "graph_classifications[FR-06]",
+        "args": {
+          "module_names": [
+            "pkg",
+            "pkg.app"
+          ],
+          "expected_edges": [
+            {
+              "importer": "pkg.app",
+              "imported": "json",
+              "line": 1,
+              "alias": "json",
+              "classification": "stdlib"
+            }
+          ]
+        }
+      },
+      {
+        "name": "per_file_report",
+        "requirements": [
+          "FR-08"
+        ],
+        "id": "per_file_report[FR-08]",
+        "args": {
+          "modules": [
+            {
+              "name": "pkg",
+              "path": "pkg/__init__.py",
+              "imports_local": 0,
+              "imports_stdlib": 0,
+              "imports_external": 0,
+              "has_errors": false
+            },
+            {
+              "name": "pkg.app",
+              "path": "pkg/app.py",
+              "imports_local": 0,
+              "imports_stdlib": 1,
+              "imports_external": 0,
+              "has_errors": false
+            }
+          ]
+        }
+      },
+      {
+        "name": "global_summary",
+        "requirements": [
+          "FR-09"
+        ],
+        "id": "global_summary[FR-09]",
+        "args": {
+          "summary": {
+            "files": 2,
+            "modules": 2,
+            "edges": 1,
+            "cyclic_modules": 0,
+            "counts": {
+              "local": 0,
+              "stdlib": 1,
+              "external": 0
+            }
+          }
+        }
+      },
+      {
+        "name": "import_extraction",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "edges": [
+            {
+              "importer": "pkg.app",
+              "imported": "json",
+              "line": 1,
+              "alias": "json",
+              "classification": "stdlib"
+            }
+          ]
+        },
+        "id": "import_extraction[FR-03]"
+      },
+      {
+        "name": "cycle_components",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "cycles": []
+        },
+        "id": "cycle_components[FR-07]"
+      },
+      {
+        "name": "output_order",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {},
+        "id": "output_order[FR-10]"
+      }
+    ]
+  },
+  {
+    "name": "package_init_imports_submodule",
+    "input": {
+      "root": "pkg",
+      "options": {
+        "include_tests": true
+      }
+    },
+    "files": {
+      "pkg/__init__.py": "from pkg import sub\n",
+      "pkg/sub.py": "pass\n"
+    },
+    "expected": {
+      "modules": [
+        {
+          "name": "pkg",
+          "path": "pkg/__init__.py",
+          "is_package": true,
+          "imports_local": 1,
+          "imports_stdlib": 0,
+          "imports_external": 0,
+          "has_errors": false
+        },
+        {
+          "name": "pkg.sub",
+          "path": "pkg/sub.py",
+          "is_package": false,
+          "imports_local": 0,
+          "imports_stdlib": 0,
+          "imports_external": 0,
+          "has_errors": false
+        }
+      ],
+      "edges": [
+        {
+          "importer": "pkg",
+          "imported": "pkg.sub",
+          "line": 1,
+          "alias": "sub",
+          "classification": "local"
+        }
+      ],
+      "cycles": [],
+      "errors": [],
+      "summary": {
+        "files": 2,
+        "modules": 2,
+        "edges": 1,
+        "cyclic_modules": 0,
+        "counts": {
+          "local": 1,
+          "stdlib": 0,
+          "external": 0
+        }
+      }
+    },
+    "note": "Edge case 'import from a package __init__ exposing submodules': the package's __init__ importing its own submodule records a local edge from pkg to pkg.sub.",
+    "checks": [
+      {
+        "name": "module_discovery",
+        "requirements": [
+          "FR-01"
+        ],
+        "id": "module_discovery[FR-01]",
+        "args": {
+          "modules": [
+            {
+              "name": "pkg",
+              "is_package": true
+            },
+            {
+              "name": "pkg.sub",
+              "is_package": false
+            }
+          ]
+        }
+      },
+      {
+        "name": "edge_metadata",
+        "requirements": [
+          "FR-05"
+        ],
+        "id": "edge_metadata[FR-05]",
+        "args": {
+          "edges": [
+            {
+              "importer": "pkg",
+              "imported": "pkg.sub",
+              "line": 1,
+              "alias": "sub"
+            }
+          ]
+        }
+      },
+      {
+        "name": "graph_classifications",
+        "requirements": [
+          "FR-06"
+        ],
+        "id": "graph_classifications[FR-06]",
+        "args": {
+          "module_names": [
+            "pkg",
+            "pkg.sub"
+          ],
+          "expected_edges": [
+            {
+              "importer": "pkg",
+              "imported": "pkg.sub",
+              "line": 1,
+              "alias": "sub",
+              "classification": "local"
+            }
+          ]
+        }
+      },
+      {
+        "name": "per_file_report",
+        "requirements": [
+          "FR-08"
+        ],
+        "id": "per_file_report[FR-08]",
+        "args": {
+          "modules": [
+            {
+              "name": "pkg",
+              "path": "pkg/__init__.py",
+              "imports_local": 1,
+              "imports_stdlib": 0,
+              "imports_external": 0,
+              "has_errors": false
+            },
+            {
+              "name": "pkg.sub",
+              "path": "pkg/sub.py",
+              "imports_local": 0,
+              "imports_stdlib": 0,
+              "imports_external": 0,
+              "has_errors": false
+            }
+          ]
+        }
+      },
+      {
+        "name": "global_summary",
+        "requirements": [
+          "FR-09"
+        ],
+        "id": "global_summary[FR-09]",
+        "args": {
+          "summary": {
+            "files": 2,
+            "modules": 2,
+            "edges": 1,
+            "cyclic_modules": 0,
+            "counts": {
+              "local": 1,
+              "stdlib": 0,
+              "external": 0
+            }
+          }
+        }
+      },
+      {
+        "name": "import_extraction",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "edges": [
+            {
+              "importer": "pkg",
+              "imported": "pkg.sub",
+              "line": 1,
+              "alias": "sub",
+              "classification": "local"
+            }
+          ]
+        },
+        "id": "import_extraction[FR-03]"
+      },
+      {
+        "name": "cycle_components",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "cycles": []
+        },
+        "id": "cycle_components[FR-07]"
+      },
+      {
+        "name": "output_order",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {},
+        "id": "output_order[FR-10]"
+      }
+    ]
+  }
+]

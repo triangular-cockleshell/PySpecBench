@@ -1,0 +1,299 @@
+{
+  "FR-01": [
+    {
+      "name": "tag_position_multiline",
+      "input": {
+        "template": "hi\n  {% unknown %}",
+        "data": {}
+      },
+      "expect_error": true,
+      "error_position": {
+        "line": 2,
+        "column": 3
+      }
+    },
+    {
+      "name": "parse_unused_bad_expression",
+      "input": {
+        "template": "{% if false %}{{ 1 + 2 }}{% endif %}",
+        "data": {}
+      },
+      "expect_error": true
+    }
+  ],
+  "FR-02": [
+    {
+      "name": "reserved_data_alias_and_bracket_keys",
+      "input": {
+        "template": "{{ data['data'] }}|{{ data['a.b'].0 }}|{{ x[1] }}",
+        "data": {
+          "data": "inner",
+          "a.b": [
+            "z"
+          ],
+          "x": [
+            1,
+            2
+          ]
+        }
+      },
+      "args": {
+        "rendered": "inner|z|2"
+      }
+    }
+  ],
+  "FR-03": [
+    {
+      "name": "filter_operand_binding_rescues_right",
+      "input": {
+        "template": "{% if 1 == missing | default(1) and true or false %}yes{% else %}no{% endif %}",
+        "data": {}
+      },
+      "args": {
+        "rendered": "yes"
+      }
+    },
+    {
+      "name": "short_circuit_skips_missing",
+      "input": {
+        "template": "{% if true or missing.x %}A{% endif %}{% if false and absent %}B{% endif %}",
+        "data": {}
+      },
+      "args": {
+        "rendered": "A"
+      }
+    },
+    {
+      "name": "bool_distinct_numeric_equality",
+      "input": {
+        "template": "{% if true == 1 %}bad{% else %}ok{% endif %}",
+        "data": {}
+      },
+      "args": {
+        "rendered": "ok"
+      }
+    }
+  ],
+  "FR-04": [
+    {
+      "name": "nested_scope_restore_dict_insertion",
+      "input": {
+        "template": "{% for k,v in data.map %}{{ k }}={{ v }};{% endfor %}{% for item in items %}{{ item }}:{{ loop.index }}:{{ loop.first }}:{{ loop.last }};{% endfor %}{{ item }}",
+        "data": {
+          "map": {
+            "z": 2,
+            "a": 1
+          },
+          "items": [
+            "x",
+            "y"
+          ],
+          "item": "outer"
+        }
+      },
+      "args": {
+        "rendered": "z=2;a=1;x:1:true:false;y:2:false:true;outer"
+      }
+    }
+  ],
+  "FR-05": [
+    {
+      "name": "default_preserves_false_zero_empty",
+      "input": {
+        "template": "{{ false | default(\"x\") }}|{{ 0 | default(\"x\") }}|{{ \"\" | default(\"x\") }}|{{ null | default(\"x\") }}",
+        "data": {}
+      },
+      "args": {
+        "rendered": "false|0||x"
+      }
+    },
+    {
+      "name": "escape_exact_five_characters",
+      "input": {
+        "template": "{{ value | escape }}",
+        "data": {
+          "value": "&<>\"'"
+        }
+      },
+      "args": {
+        "rendered": "&amp;&lt;&gt;&quot;&#x27;"
+      }
+    },
+    {
+      "name": "join_numbers_type_error",
+      "input": {
+        "template": "{{ values | join(\",\") }}",
+        "data": {
+          "values": [
+            1,
+            "2"
+          ]
+        }
+      },
+      "expect_error": true
+    },
+    {
+      "name": "present_type_never_default_rescued",
+      "input": {
+        "template": "{{ 1 | upper | default(\"x\") }}",
+        "data": {}
+      },
+      "expect_error": true
+    }
+  ],
+  "FR-06": [
+    {
+      "name": "multiline_comment_keeps_surrounding",
+      "input": {
+        "template": " A {# multiline\n {{ nonsense }} #} B\n\n",
+        "data": {}
+      },
+      "args": {
+        "rendered": " A  B\n\n"
+      }
+    }
+  ],
+  "FR-07": [
+    {
+      "name": "custom_nonprefix_delimiters",
+      "input": {
+        "template": "[=x=][# remove #][% if true %]ok[% endif %]",
+        "data": {
+          "x": "v"
+        },
+        "options": {
+          "delimiters": {
+            "variable": [
+              "[=",
+              "=]"
+            ],
+            "block": [
+              "[%",
+              "%]"
+            ],
+            "comment": [
+              "[#",
+              "#]"
+            ]
+          }
+        }
+      },
+      "args": {
+        "rendered": "vok"
+      }
+    },
+    {
+      "name": "opening_prefix_collision",
+      "input": {
+        "template": "",
+        "data": {},
+        "options": {
+          "delimiters": {
+            "variable": [
+              "[",
+              "]"
+            ],
+            "block": [
+              "[[",
+              "]]"
+            ],
+            "comment": [
+              "[#",
+              "#]"
+            ]
+          }
+        }
+      },
+      "expect_error": true
+    }
+  ],
+  "FR-08": [
+    {
+      "name": "strict_sorted_unique_evaluated_paths",
+      "input": {
+        "template": "{{ z }}{{ a.x }}{{ z }}",
+        "data": {}
+      },
+      "expect_error": true,
+      "error_contains": [
+        "a.x",
+        "z"
+      ],
+      "sorted_error_paths": [
+        "a.x",
+        "z"
+      ]
+    },
+    {
+      "name": "direct_default_rescues_undefined",
+      "input": {
+        "template": "{{ absent | default(\"rescue\") }}",
+        "data": {}
+      },
+      "args": {
+        "rendered": "rescue"
+      }
+    },
+    {
+      "name": "late_default_does_not_rescue",
+      "input": {
+        "template": "{{ absent | upper | default(\"rescue\") }}",
+        "data": {}
+      },
+      "expect_error": true,
+      "error_contains": [
+        "absent"
+      ]
+    },
+    {
+      "name": "lenient_placeholder_before_filter",
+      "input": {
+        "template": "{{ absent | upper }}",
+        "data": {},
+        "options": {
+          "undefined": "lenient",
+          "placeholder": "missing"
+        }
+      },
+      "args": {
+        "rendered": "MISSING"
+      }
+    }
+  ],
+  "FR-09": [
+    {
+      "name": "literal_unicode_indent_and_all_trailing_newlines",
+      "input": {
+        "template": "界\n  {{ x }}\n\n\n",
+        "data": {
+          "x": "✓"
+        }
+      },
+      "args": {
+        "rendered": "界\n  ✓\n\n\n"
+      }
+    }
+  ],
+  "FR-10": [
+    {
+      "name": "unused_duplicate_else_rejected",
+      "input": {
+        "template": "{% if true %}ok{% else %}x{% else %}y{% endif %}",
+        "data": {}
+      },
+      "expect_error": true
+    },
+    {
+      "name": "stray_close_position",
+      "input": {
+        "template": "x\n{% endfor %}",
+        "data": {}
+      },
+      "expect_error": true,
+      "error_position": {
+        "line": 2,
+        "column": 1
+      }
+    }
+  ]
+}

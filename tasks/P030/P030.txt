@@ -1,0 +1,491 @@
+# Software Engineering Task
+
+## 1. Task
+
+**Project:** Session store with expiry, refresh and revocation
+
+**Task ID:** P030  
+**Specification version:** 2.3
+
+Implement this project from scratch as a complete, executable Python project, following all requirements below.
+
+---
+
+## 2. Scenario
+
+You are building the server-side session store of a local web product. It issues opaque tokens for logged-in users, tracks expiry and last activity, supports explicit refresh operations with token rotation, revocation, per-user session caps with earliest-expiry eviction with session_id tie-breaking, and never stores tokens in plaintext. Time comes from a virtual clock driven by the input, so behavior is fully deterministic and testable offline; an audit trail records every operation's outcome.
+
+---
+
+## 3. Objective
+
+Implement the session store: process a scripted sequence of operations (create, validate, refresh, revoke, list_user) against a configured policy (ttl, idle timeout, per-user cap), evaluate each operation against the virtual clock, rotate tokens on refresh, evict the active session with earliest expires_at (ties by session_id) when a user's cap is exceeded, and return per-operation results, the final session inventory, and the audit trail. Deterministic token issuance from a documented seed and persisted issuance_state lets tests reproduce and continue tokens without reusing issuance sequences.
+
+---
+
+## 4. Functional Requirements
+
+1. Create sessions: given user_id, optional metadata, and an operation timestamp, create a session with created_at, expires_at (created_at + ttl_seconds), last_active_at, a unique opaque token, and a stable session_id.
+2. Generate tokens deterministically from user_id, a globally unique per-store issuance sequence, configured seed and operation kind. Every successful create or refresh consumes one next_sequence value and increments it; failed operations do not. Return issuance_state and accept it on continuation so refresh, eviction and cross-call continuation never reuse an issuance sequence.
+3. Never store tokens in plaintext: the store persists only a one-way digest of each token; the token itself is returned to the caller in create/refresh results only. The digest is recorded in the session inventory (token_digest) so tokens can be validated across calls.
+4. Validate sessions: validate(token, at) returns valid true only when the token exists, the session is not revoked, and at <= expires_at; otherwise valid false with a reason: not_found, expired, or revoked.
+5. Update last_active_at on every successful validate and refresh operation.
+6. Refresh sessions: refresh(token, at) returns invalid (with reason) when the session is unknown, revoked, expired, or when the idle gap (at - last_active_at) exceeds idle_timeout_seconds; otherwise it issues a rotated token (old token invalidated), sets expires_at = at + ttl_seconds, and returns the new token and session_id.
+7. Revoke: revoke(token, at) marks the session revoked; revoking an already revoked or unknown session reports not_found_or_revoked without error.
+8. Enforce max_sessions_per_user: on create, when the user already has that many active (non-revoked, non-expired) sessions, evict the active session with the earliest expires_at (ties by session_id); the creating operation's result reports outcome 'evicted', and the audit trail records the evicted session's id.
+9. List: list_user(user_id, at) returns all of the user's sessions (revoked and expired included) with fields, excluding tokens.
+10. Return results in operation order: each carries op, session_id, outcome (ok, invalid, not_found, not_found_or_revoked, evicted), reason, and a token only for create/refresh; plus the final session inventory and the audit trail.
+
+---
+
+## 5. Non-Functional Requirements
+
+1. Deterministic for identical input and seed.
+2. Type hints on public APIs; no global mutable state.
+3. Tokens never appear in the audit trail or inventory.
+4. Pure JSON in/out; no network or wall clock; virtual time only.
+
+---
+
+## 6. Constraints
+
+The following constraints are mandatory:
+
+- Python >= 3.11; cryptography and python-dateutil are the only allowed third-party dependencies.
+- Timestamps are ISO-8601 strings with timezone (naive rejected); all comparisons are timezone-aware; output timestamps are serialized in UTC with the 'Z' suffix (e.g. 2026-08-01T10:00:00Z).
+- ttl_seconds and idle_timeout_seconds are positive integers; max_sessions_per_user is a positive integer.
+- Operation timestamps may be equal to each other and equal to the reference now; ordering is exactly the script order.
+- No implicit cross-call state. Continuation supplies both initial_sessions and issuance_state from a previous result; issuance_state.next_sequence is a non-negative integer greater than every retained token_sequence. With no initial sessions, omitted issuance_state defaults to next_sequence=0; non-empty initial_sessions require explicit issuance_state.
+
+---
+
+## 7. Python Version and Dependencies
+
+### Python Version
+
+>=3.11
+
+### Allowed Libraries
+
+Standard library:
+
+- dataclasses
+- json
+- datetime
+- typing
+
+Third-party libraries:
+
+- cryptography
+- python-dateutil
+
+### Forbidden Libraries
+
+- pandas
+- numpy
+- scipy
+- networkx
+- redis
+- sqlalchemy
+- flask-login
+- django
+- flask
+- fastapi
+- requests
+
+Use only the explicitly permitted implementation dependencies; test tooling is not an implementation dependency.
+
+---
+
+## 8. Public API Contract
+
+### Public API
+
+Package name: `sessionstore`  
+Entry point: `sessionstore.solve`
+
+The package exposes `solve(input_data: dict) -> dict`.
+
+The entry point accepts and returns JSON-compatible values. It must not read stdin, require a CLI, call sys.exit, or use an external service.
+
+### Input Contract
+
+The following is a contract illustration. Type markers describe fields; it is not an executable example unless explicitly labelled as one.
+
+```json
+{
+  "config": {
+    "idle_timeout_seconds": "int",
+    "max_sessions_per_user": "int",
+    "seed": "int",
+    "ttl_seconds": "int"
+  },
+  "initial_sessions": [
+    {
+      "created_at": "string",
+      "expires_at": "string",
+      "last_active_at": "string",
+      "revoked": "bool",
+      "session_id": "string",
+      "token_digest": "string (one-way digest of the current token)",
+      "token_sequence": "non-negative int of the current token's issuance",
+      "user_id": "string"
+    }
+  ],
+  "issuance_state": {
+    "next_sequence": "non-negative int; required with non-empty initial_sessions"
+  },
+  "now": "string (ISO-8601, reference time)",
+  "operations": [
+    {
+      "at": "string",
+      "metadata": {
+        "key": "JSON value"
+      },
+      "op": "create|validate|refresh|revoke|list_user",
+      "token": "string",
+      "user_id": "string"
+    }
+  ]
+}
+```
+
+### Output Contract
+
+The following describes the result structure. Only the explicitly labelled examples below are paired input/output examples.
+
+```json
+{
+  "audit": [
+    {
+      "at": "string",
+      "op": "string",
+      "outcome": "string",
+      "session_id": "string|null",
+      "user_id": "string|null"
+    }
+  ],
+  "issuance_state": {
+    "next_sequence": "non-negative int to pass into the next call"
+  },
+  "results": [
+    {
+      "op": "string",
+      "outcome": "string",
+      "reason": "string|null",
+      "session_id": "string|null",
+      "sessions": [
+        {
+          "created_at": "string",
+          "expires_at": "string",
+          "last_active_at": "string",
+          "revoked": "bool",
+          "session_id": "string",
+          "user_id": "string"
+        }
+      ],
+      "token": "string|null (create/refresh only)",
+      "valid": "bool|null"
+    }
+  ],
+  "sessions": [
+    {
+      "created_at": "string",
+      "expires_at": "string",
+      "last_active_at": "string",
+      "revoked": "bool",
+      "session_id": "string",
+      "token_digest": "string (one-way digest of the current token)",
+      "token_sequence": "non-negative int",
+      "user_id": "string"
+    }
+  ]
+}
+```
+
+### Contract Details
+
+1. issuance_state.next_sequence is global across users and counts successful token issuances, including every refresh, not current sessions. Every session inventory record contains token_sequence for its current token. Counter advancement is part of a successful issuance only.
+2. Continue by supplying output sessions as initial_sessions and output issuance_state unchanged. Non-empty initial_sessions without issuance_state, duplicate token_sequence values, or next_sequence not greater than all retained token_sequence values raise ValueError.
+3. Repeated identical input and seed reproduces the same tokens; consecutive successful refreshes in one run or across continued calls produce different tokens. Tokens from previous refreshes resolve as not_found because only the current digest remains.
+4. Evicted sessions remain in inventory with revoked=true, so counters cannot regress when active sessions disappear. An eviction creates an audit entry with op=create, outcome=evicted and the evicted session_id immediately before the create operation's normal audit entry.
+5. Token derivation and digest encoding are documented implementation choices; tests capture returned tokens, validate rotation/uniqueness and round-trip state instead of assuming a particular hash or token literal.
+6. A successful create that evicts an active session returns outcome=evicted; other successful creates return ok. The normal create audit entry matches that outcome and identifies the new session, while the preceding eviction audit entry identifies the evicted session.
+7. Refresh is an explicit operation; no sliding-refresh configuration flag exists. Successful validate updates last_active_at only: expires_at, the current token digest/token_sequence and issuance_state.next_sequence remain unchanged. Only a successful refresh operation extends expires_at to at + ttl_seconds and rotates the token.
+
+### Additional API Definitions
+
+```json
+{
+  "common_rules": [
+    "JSON-compatible values are null, booleans, finite numbers, strings, arrays, and objects with string keys. Runtime callables and non-finite numbers are not JSON values. Task-specific typed fields impose the additional restrictions described in this contract.",
+    "The contract illustrations use textual type markers. They are field descriptions, not paired runnable examples. Explicit examples and contract details define defaults, branches, and boundaries; implementation-specific choices are accepted only where this specification explicitly permits them.",
+    "Determinism compares ordered arrays and JSON values for equivalent task inputs and equivalent initial external state. If byte equality is required, compare UTF-8 JSON with sorted object keys, compact separators, unescaped Unicode, and finite numbers. Task-specific exceptions for secure random ciphertext and bundles remain in force.",
+    "Report objects require all documented fields. Additional report fields are allowed unless this task explicitly restricts an object to a fixed set of keys. This permission does not extend to objects or arrays required to retain, reconstruct, or return user data: those complete JSON values must match after only the transformations explicitly specified by the task, with array order preserved and booleans distinct from numbers. Keys of a semantic map are data governed by that map's task-specific definition, not optional report-wrapper fields."
+  ]
+}
+```
+
+### Error Behavior
+
+Malformed call-level input raises ValueError as listed below. Domain or item-level failures use the task-specific result/error policy; an edge case may be correctly handled by a specified rejection.
+
+- ValueError: input must be a dict
+- ValueError: invalid or naive "now" timestamp
+- ValueError: ttl_seconds, idle_timeout_seconds, max_sessions_per_user must be positive integers
+- ValueError: seed must be an integer
+- ValueError: operations must be a non-empty list
+- ValueError: unknown operation: <op>
+- ValueError: operation missing required fields (user_id for create/list_user, token for validate/refresh/revoke)
+- ValueError: invalid operation timestamp
+- ValueError: metadata must be a dict
+- ValueError: missing or inconsistent issuance_state/token_sequence in continued state
+
+### Paired Examples
+
+Each entry below supplies a complete input and its expected result, or the expected exception type.
+
+```json
+[
+  {
+    "input": {
+      "config": {
+        "idle_timeout_seconds": 10,
+        "max_sessions_per_user": 1,
+        "seed": 1,
+        "ttl_seconds": 10
+      },
+      "initial_sessions": [
+        {
+          "created_at": "2026-01-01T00:00:00Z",
+          "expires_at": "2026-01-01T00:00:10Z",
+          "last_active_at": "2026-01-01T00:00:00Z",
+          "revoked": false,
+          "session_id": "s",
+          "token_digest": "opaque",
+          "token_sequence": 0,
+          "user_id": "u"
+        }
+      ],
+      "now": "2026-01-01T00:00:00Z",
+      "operations": [
+        {
+          "at": "2026-01-01T00:00:00Z",
+          "op": "list_user",
+          "user_id": "u"
+        }
+      ]
+    },
+    "name": "missing_continuation_counter",
+    "raises": "ValueError"
+  }
+]
+```
+
+---
+
+## 9. Edge Cases
+
+Correctly handle each case according to its specified success, result-error, or exception policy:
+
+- Validate immediately after create at the same timestamp.
+- Validate at exactly expires_at: valid (boundary inclusive).
+- Validate at expires_at + 1 second: expired.
+- Idle gap exactly equal to idle_timeout_seconds on refresh: refresh allowed (boundary inclusive).
+- Refresh after expiry: invalid with reason expired.
+- Refresh of a revoked session: invalid with reason revoked.
+- Revoke twice: second returns not_found_or_revoked.
+- Validate with an unknown token: not_found.
+- Eviction: create exceeding max_sessions_per_user evicts the earliest-expiring active session.
+- Eviction tie: sessions with identical expires_at evicted by session_id order.
+- After refresh the old token is invalid; the new one valid.
+- Token uniqueness across users with the same seed.
+- Operations at identical timestamps in sequence.
+- Sessions expiring mid-script untouched by operations: still listed; not eligible for eviction as active.
+- create with empty metadata.
+- Two creates for the same user filling the cap exactly.
+- Two successful consecutive refreshes of one session.
+- Continuation after refresh and eviction using the persisted issuance_state.
+
+---
+
+## 10. Performance Requirements
+
+- Process 100,000 operations in a few seconds on a typical laptop.
+- Token lookup must be near-constant on average for stores with 100,000 sessions.
+- Eviction and listing must not require scanning the whole store more than necessary; per-user listing must scale with that user's session count.
+
+### Measurement Protocol
+
+1. Reference environment: Intel Core Ultra 9 185H, 32 GB RAM as reported, Python 3.13.6. Run one benchmark process at a time; record power mode, OS, dependency versions, and background CPU load. Numeric timing limits apply to this environment, not an unspecified faster or slower machine.
+2. For an explicitly defined workload, prepare identical fresh inputs and filesystem fixtures outside timing, perform one warm-up and five measured runs, and compare the median wall-clock time of the specified operation with its limit. Module import, dependency installation, fixture generation, and JSON serialization outside solve are excluded from solve timing; processing and construction of the returned value are included. A separately stated serialization or other operation target measures that named operation instead. Mutating workloads use fresh equivalent fixtures for every run.
+3. A quantitative pass/fail workload must fix record sizes, candidate counts, graph shape, seeds, and queried operations in addition to the headline count. If these are not specified, the headline is a scale target and complexity check, not a quantitative rejection criterion. Do not substitute an undisclosed adversarial workload for a stated benign workload.
+4. Where the text says 'few seconds' without a number, the scale target is 5 seconds under this protocol. Phrases such as 'reasonable memory', 'few minutes', or an unspecified 'documented budget' are qualitative targets until a concrete workload and numeric limit are specified; they cannot alone cause a quantitative pass/fail decision.
+5. Auxiliary working memory excludes the caller's already-materialized input and final result-only storage, but includes indexes, deduplication/aggregation state, caches, and temporary buffers created by the implementation. Working state remains counted even if later returned in a checkpoint or result. Report total process peak separately. A chunk limit bounds transient record buffers; required persistent indexes and group/dedup state must be accounted for separately. An explicitly scoped task-specific numeric limit applies to its stated component.
+6. Timing variation does not affect functional correctness. A cold/warm speed comparison uses equivalent fixtures and medians under this protocol, not a demand that every individual repeated call be faster. Performance targets in this revision are specification targets and do not assert that this revision has empirically calibrated an implementation.
+
+---
+
+## 11. Architecture Requirements
+
+- Token derivation and token digesting must be a separate, documented component from session lifecycle logic.
+- The store's persistence interface must be abstract so the same lifecycle logic can later be backed by a real datastore.
+
+---
+
+## 12. Repository Structure
+
+```text
+project/
+├── pyproject.toml
+├── README.md
+├── src/
+│   └── sessionstore/
+│       └── __init__.py
+└── tests/
+```
+
+Mandatory files:
+
+- pyproject.toml
+- README.md
+- src/sessionstore/__init__.py
+- src/sessionstore/timeutil.py
+- src/sessionstore/tokens.py
+- src/sessionstore/store.py
+- src/sessionstore/ops.py
+- src/sessionstore/audit.py
+- tests/test_create_validate.py
+- tests/test_refresh.py
+- tests/test_revoke.py
+- tests/test_eviction.py
+- tests/test_tokens.py
+- tests/test_errors.py
+
+Mandatory directories:
+
+- src/sessionstore
+- tests
+
+---
+
+## 13. Acceptance Criteria
+
+1. AC-01: solve() returns the documented output structure.
+2. AC-02: All five operations behave as documented.
+3. AC-03: Expiry and idle boundaries are inclusive per documentation.
+4. AC-04: Refresh rotates tokens and invalidates old ones.
+5. AC-05: Eviction marks the earliest-expiring active session revoked, retains its inventory record and is audited.
+6. AC-06: Raw tokens never appear outside create/refresh results.
+7. AC-07: Tokens are deterministic per seed and unique.
+8. AC-08: All documented invalid inputs raise ValueError.
+9. AC-09: 100,000 operations run within the performance budget.
+10. AC-10: The package is multi-module with type hints.
+
+---
+
+## 14. Testing Requirements
+
+### Functional
+
+- Create/validate happy path.
+- Expiry enforcement at the virtual clock.
+- Explicit refresh with rotation; validation alone never extends expiry.
+- Idle timeout enforcement.
+- Revocation and double revocation.
+- Per-user cap eviction.
+- list_user output completeness.
+- Audit trail entries per operation.
+- Refresh-refresh and create-after-eviction never reuse a token issuance sequence.
+
+### Boundary
+
+- Validation at exactly expires_at.
+- Idle gap at exactly idle_timeout_seconds.
+- max_sessions_per_user = 1.
+- Single operation script.
+- Timestamps identical to now.
+
+### Error Handling
+
+- Unknown operation rejected.
+- Missing required fields per operation rejected.
+- Naive timestamps rejected.
+- Non-positive config values rejected.
+- Non-dict metadata rejected.
+
+### Properties and Invariants
+
+- Determinism: identical input and seed yield identical tokens and results.
+- Token uniqueness: no two sessions ever share a token within a run.
+- Digest invariant: the inventory and audit never contain raw tokens.
+- Rotation invariant: after a successful refresh the old token no longer validates and the new one does.
+- Consecutive refreshes consume distinct issuance sequences and invalidate all earlier tokens.
+- Splitting an operation stream across calls with sessions and issuance_state preserves continued issuance behavior.
+
+### Public Test Targets
+
+- Create then validate at the same timestamp.
+- Expiry after ttl elapses.
+- Refresh with rotation and old-token invalidation.
+- Revoke and double revoke.
+- Per-user cap eviction.
+- Unknown operation raises ValueError.
+- Refresh-refresh and create-after-eviction never reuse a token issuance sequence.
+
+---
+
+## 15. Implementation Notes
+
+- No algorithm, data structure, or internal design is prescribed; only observable behavior is specified.
+- How token derivation, digesting and lifecycle bookkeeping are implemented is intentionally left unspecified.
+- The evaluator should test observable behavior rather than internal implementation details.
+
+---
+
+## Implementation Instructions
+
+Implement the complete project from scratch.
+
+Do not provide a partial implementation.
+
+Do not leave TODOs, placeholders, stubs, or unimplemented functions.
+
+Follow the specified public API exactly.
+
+Follow all functional requirements.
+
+Follow all constraints.
+
+Use only the explicitly permitted dependencies.
+
+Handle the specified edge cases.
+
+Respect the specified performance requirements.
+
+Respect the specified architectural requirements.
+
+Create the required repository structure.
+
+The implementation must be executable in the target Python environment.
+
+Before considering the task complete:
+
+1. Inspect the repository structure.
+2. Implement all required components.
+3. Verify that the required public API can be imported.
+4. Verify that the implementation follows the specified input/output contract.
+5. Check important edge cases.
+6. Run appropriate local validation or tests if available.
+7. Fix any discovered implementation problems.
+8. Ensure that no required functionality remains incomplete.
+
+Do not modify the public API unless the task specification explicitly requires such a change.
+
+Do not introduce dependencies outside the allowed dependency list.
+
+Do not hard-code outputs for particular examples.
+
+Do not implement only the easiest subset of the requirements.
+
+The final implementation should be a complete, maintainable, and executable solution to the task described above.

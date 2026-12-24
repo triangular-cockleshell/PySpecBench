@@ -1,0 +1,435 @@
+[
+  {
+    "name": "exact_topic_delivery",
+    "input": {
+      "subscriptions": [
+        {
+          "id": "orders-svc",
+          "patterns": [
+            "orders.europe"
+          ],
+          "from_offset": 0
+        }
+      ],
+      "events": [
+        {
+          "id": "e1",
+          "type": "order.created",
+          "topic": "orders.europe",
+          "payload": {
+            "order_id": 42
+          }
+        },
+        {
+          "id": "e2",
+          "type": "order.created",
+          "topic": "orders.us",
+          "payload": {
+            "order_id": 43
+          }
+        }
+      ],
+      "replays": [],
+      "deduplicate": true
+    },
+    "expected": {
+      "deliveries": {
+        "orders-svc": [
+          "e1"
+        ]
+      },
+      "offsets": {
+        "orders-svc": 1
+      },
+      "topic_counts": {
+        "orders.europe": 1
+      },
+      "undelivered": [
+        "e2"
+      ],
+      "duplicates_skipped": []
+    },
+    "note": "Check output order and the semantics of the returned fields.",
+    "checks": [
+      {
+        "name": "bus",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        },
+        "id": "bus[FR-02]"
+      },
+      {
+        "name": "bus",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        },
+        "id": "bus[FR-03]"
+      }
+    ],
+    "exact_paths": [
+      "/topic_counts"
+    ]
+  },
+  {
+    "name": "wildcard_single_star",
+    "input": {
+      "subscriptions": [
+        {
+          "id": "svc",
+          "patterns": [
+            "orders.*"
+          ],
+          "from_offset": 0
+        }
+      ],
+      "events": [
+        {
+          "id": "e1",
+          "type": "t",
+          "topic": "orders.europe",
+          "payload": {}
+        },
+        {
+          "id": "e2",
+          "type": "t",
+          "topic": "orders.us",
+          "payload": {}
+        },
+        {
+          "id": "e3",
+          "type": "t",
+          "topic": "cart.add",
+          "payload": {}
+        }
+      ],
+      "replays": [],
+      "deduplicate": true
+    },
+    "expected": {
+      "deliveries": {
+        "svc": [
+          "e1",
+          "e2"
+        ]
+      },
+      "offsets": {
+        "svc": 2
+      },
+      "topic_counts": {
+        "orders.europe": 1,
+        "orders.us": 1
+      },
+      "undelivered": [
+        "e3"
+      ],
+      "duplicates_skipped": []
+    },
+    "note": "Check output order and the semantics of the returned fields.",
+    "checks": [
+      {
+        "name": "bus",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        },
+        "id": "bus[FR-02]"
+      }
+    ],
+    "exact_paths": [
+      "/topic_counts"
+    ]
+  },
+  {
+    "name": "per_subscriber_ordering_from_offset",
+    "input": {
+      "subscriptions": [
+        {
+          "id": "tail",
+          "patterns": [
+            "logs.*"
+          ],
+          "from_offset": 2,
+          "after_event": 1
+        }
+      ],
+      "events": [
+        {
+          "id": "e1",
+          "type": "t",
+          "topic": "logs.app",
+          "payload": {}
+        },
+        {
+          "id": "e2",
+          "type": "t",
+          "topic": "logs.app",
+          "payload": {}
+        },
+        {
+          "id": "e3",
+          "type": "t",
+          "topic": "logs.sys",
+          "payload": {}
+        }
+      ],
+      "replays": [],
+      "deduplicate": true
+    },
+    "expected": {
+      "deliveries": {
+        "tail": [
+          "e2",
+          "e3"
+        ]
+      },
+      "offsets": {
+        "tail": 3
+      },
+      "topic_counts": {
+        "logs.app": 1,
+        "logs.sys": 1
+      },
+      "undelivered": [],
+      "duplicates_skipped": []
+    },
+    "note": "Check output order and the semantics of the returned fields.",
+    "checks": [
+      {
+        "name": "bus",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        },
+        "id": "bus[FR-04]"
+      },
+      {
+        "name": "bus",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        },
+        "id": "bus[FR-06]"
+      }
+    ],
+    "exact_paths": [
+      "/topic_counts"
+    ]
+  },
+  {
+    "name": "replay_catchup",
+    "input": {
+      "subscriptions": [
+        {
+          "id": "late",
+          "patterns": [
+            "logs.**"
+          ],
+          "after_event": 2
+        }
+      ],
+      "events": [
+        {
+          "id": "e1",
+          "type": "t",
+          "topic": "logs.app",
+          "payload": {}
+        },
+        {
+          "id": "e2",
+          "type": "t",
+          "topic": "logs.app",
+          "payload": {}
+        }
+      ],
+      "replays": [
+        {
+          "id": "late",
+          "from_offset": 0
+        }
+      ],
+      "deduplicate": true
+    },
+    "expected": {
+      "deliveries": {
+        "late": [
+          "e1",
+          "e2"
+        ]
+      },
+      "offsets": {
+        "late": 2
+      },
+      "topic_counts": {
+        "logs.app": 2
+      },
+      "undelivered": [],
+      "duplicates_skipped": []
+    },
+    "note": "Check output order and the semantics of the returned fields.",
+    "checks": [
+      {
+        "name": "bus",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        },
+        "id": "bus[FR-05]"
+      }
+    ],
+    "exact_paths": [
+      "/topic_counts"
+    ]
+  },
+  {
+    "name": "duplicate_id_rejected",
+    "input": {
+      "subscriptions": [
+        {
+          "id": "s",
+          "patterns": [
+            "a"
+          ],
+          "from_offset": 0
+        }
+      ],
+      "events": [
+        {
+          "id": "e1",
+          "type": "t",
+          "topic": "a",
+          "payload": {}
+        },
+        {
+          "id": "e1",
+          "type": "t",
+          "topic": "a",
+          "payload": {}
+        }
+      ],
+      "replays": [],
+      "deduplicate": false
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'duplicate event id with deduplicate=false' - FR-01 rejects duplicate ids across the stream when deduplication is disabled."
+  },
+  {
+    "name": "err_malformed_pattern",
+    "input": {
+      "subscriptions": [
+        {
+          "id": "s",
+          "patterns": [
+            "orders..europe"
+          ],
+          "from_offset": 0
+        }
+      ],
+      "events": [],
+      "replays": [],
+      "deduplicate": true
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'malformed subscription pattern' - FR-10 rejects patterns with empty segments."
+  },
+  {
+    "name": "err_unknown_replay_target",
+    "input": {
+      "subscriptions": [
+        {
+          "id": "s",
+          "patterns": [
+            "a"
+          ],
+          "from_offset": 0
+        }
+      ],
+      "events": [
+        {
+          "id": "e1",
+          "type": "t",
+          "topic": "a",
+          "payload": {}
+        }
+      ],
+      "replays": [
+        {
+          "id": "ghost",
+          "from_offset": 0
+        }
+      ],
+      "deduplicate": true
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'unknown subscriber or replay target' - the replay names a subscriber that does not exist, raising ValueError."
+  },
+  {
+    "name": "err_replay_offset_beyond_last",
+    "input": {
+      "subscriptions": [
+        {
+          "id": "s",
+          "patterns": [
+            "a"
+          ],
+          "from_offset": 0
+        }
+      ],
+      "events": [
+        {
+          "id": "e1",
+          "type": "t",
+          "topic": "a",
+          "payload": {}
+        }
+      ],
+      "replays": [
+        {
+          "id": "s",
+          "from_offset": 5
+        }
+      ],
+      "deduplicate": true
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'replay offset beyond last event' - only one event exists (offset 1), so a replay from offset 5 is invalid."
+  },
+  {
+    "name": "err_event_missing_required_field",
+    "input": {
+      "subscriptions": [
+        {
+          "id": "s",
+          "patterns": [
+            "a"
+          ],
+          "from_offset": 0
+        }
+      ],
+      "events": [
+        {
+          "id": "e1",
+          "type": "t",
+          "payload": {}
+        }
+      ],
+      "replays": [],
+      "deduplicate": true
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'event missing required field' - the event has no topic, raising ValueError."
+  }
+]

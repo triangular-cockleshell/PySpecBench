@@ -1,0 +1,417 @@
+# Software Engineering Task
+
+## 1. Task
+
+**Project:** CSV schema validator and row transformer
+
+**Task ID:** P002  
+**Specification version:** 2.3
+
+Implement this project from scratch as a complete, executable Python project, following all requirements below.
+
+---
+
+## 2. Scenario
+
+You are building a local data-cleaning utility for a small analytics team that receives vendor CSV files with inconsistent formatting. The tool validates each file against a declared column schema, coerces values to declared types, applies simple transforms, and produces both cleaned rows and a complete error report. The team needs all problems reported at once, not one error at a time, so they can fix the vendor file in a single pass.
+
+---
+
+## 3. Objective
+
+Implement a CSV schema validator and row transformer that parses CSV content, validates and coerces each cell against a declared schema (types, required flags, constraints), applies rename/derive/default transforms, and returns cleaned rows plus a complete error report.
+
+---
+
+## 4. Functional Requirements
+
+1. Parse a CSV string with a header, quoted fields, embedded commas/newlines, doubled quotes, optional leading BOM, and LF/CRLF line endings. Ignore genuinely blank unquoted records under the contract; embedded newlines within a field remain field content.
+2. Validate unique header names and required schema columns. Extra header columns are dropped and reported as header validation errors when allow_extra_columns is false; missing required columns and duplicate headers are structural ValueError.
+3. Trim cells and coerce them to declared string, int, float, bool, or date types under the contract. A failed cell is reported, not raised, and any data row with a cell validation/conversion error is excluded from cleaned rows.
+4. Enforce required/non-empty, inclusive numeric min/max, length bounds, pattern, and allowed_values constraints. Report all applicable violations; failed conversion suppresses checks requiring the unavailable typed value, but does not suppress independent raw-string checks.
+5. Validate source columns before transforms. Empty optional cells with a default receive a valid typed default without a conversion failure; required empty cells remain errors. For accepted rows apply rename, cast, default, and derive in declared order with the specified source-name and output-column rules.
+6. Reject a data record whose cell count differs from the header with one row_length error, exclude it, and continue evaluating later records.
+7. Return every error with row, column, name, code, and an explanatory message. Data row positions are one-based original logical records after the header, including ignored blank records; header errors use row=0, and columns are one-based header positions or 0 for a missing source position/row-level error.
+8. Return final columns and cleaned rows in original accepted-data-row order; optional missing/empty values without a default are null. Only schema-derived final columns are emitted.
+9. An empty CSV string returns columns derived from the schema/transforms, rows=[], errors=[] after validating schema/transforms. A header-only file does the same only if its header passes structural validation; extra-column report entries may still be present.
+
+---
+
+## 5. Non-Functional Requirements
+
+1. Identical input yields identical columns, accepted rows, and error ordering.
+2. No network, filesystem, external services, environment reads, or real clock.
+3. Cell/header validation problems are report data; only malformed input/schema/transform structure raises ValueError.
+4. Public functions are documented and type-annotated; handle the frozen 100,000-row workload.
+5. Error construction is proportional to emitted errors rather than quadratic in their count.
+
+---
+
+## 6. Constraints
+
+The following constraints are mandatory:
+
+- Python >= 3.11.
+- Input and output are JSON-compatible; the CSV is provided as a string in the input.
+- Only the two listed third-party libraries may be used.
+- The implementation must not write files or read the environment.
+
+---
+
+## 7. Python Version and Dependencies
+
+### Python Version
+
+>=3.11
+
+### Allowed Libraries
+
+Standard library:
+
+- json
+- typing
+- csv
+- io
+- datetime
+- dataclasses
+- re
+
+Third-party libraries:
+
+- attrs
+- python-dateutil
+
+### Forbidden Libraries
+
+- pandas
+- numpy
+- scipy
+- polars
+- openpyxl
+- flask
+- fastapi
+
+Use only the explicitly permitted implementation dependencies; test tooling is not an implementation dependency.
+
+---
+
+## 8. Public API Contract
+
+### Public API
+
+Package name: `csvschema`  
+Entry point: `csvschema.solve`
+
+The package exposes `solve(input_data: dict) -> dict`.
+
+The entry point accepts and returns JSON-compatible values. It must not read stdin, require a CLI, call sys.exit, or use an external service.
+
+### Input Contract
+
+The following is a contract illustration. Type markers describe fields; it is not an executable example unless explicitly labelled as one.
+
+```json
+{
+  "allow_extra_columns": "boolean (optional; false)",
+  "csv": "string",
+  "schema": [
+    {
+      "allowed_values": [
+        "typed JSON value (optional)"
+      ],
+      "format": "date format string (optional; %Y-%m-%d)",
+      "max": "number (optional)",
+      "max_length": "integer (optional)",
+      "min": "number (optional)",
+      "min_length": "integer (optional)",
+      "name": "string",
+      "pattern": "regex string (optional)",
+      "required": "boolean (optional; false)",
+      "type": "string|int|float|bool|date"
+    }
+  ],
+  "transforms": [
+    {
+      "column": "source or target column name",
+      "from": [
+        "two source column names (derive transform)"
+      ],
+      "separator": "string (derive; optional empty)",
+      "to": "rename destination name OR cast type (optional by transform kind)",
+      "type": "rename|cast|default|derive",
+      "value": "typed default (default transform)"
+    }
+  ]
+}
+```
+
+### Output Contract
+
+The following describes the result structure. Only the explicitly labelled examples below are paired input/output examples.
+
+```json
+{
+  "columns": [
+    "final column name"
+  ],
+  "errors": [
+    {
+      "code": "string",
+      "column": "integer (>=1 header position; 0 for absent source position or row-level error)",
+      "message": "explanatory string",
+      "name": "string|null (null for row-level errors)",
+      "row": "integer (0 for header, >=1 for data records)"
+    }
+  ],
+  "rows": [
+    {
+      "final column name": "typed JSON value|null"
+    }
+  ]
+}
+```
+
+### Contract Details
+
+1. input_schema and output_schema are structural descriptors, not literal inputs or paired execution results. Only examples contain executable input/output pairs.
+2. solve accepts one JSON-compatible dict and returns a JSON-compatible dict. Validate structural inputs before producing a result; reject non-finite numbers and reject booleans where a numeric or integer value is required.
+3. Required output fields are always present. Human-readable diagnostic messages need to explain the cause; their exact wording is not part of the contract unless explicitly specified.
+4. csv and a non-empty schema are required. Schema names are unique, case-sensitive, and matched to trimmed header names; required defaults false. Validate schema and transform declarations even for empty content.
+5. A blank record contains only unquoted horizontal whitespace with no CSV delimiter/quote; skip it even before the header. The first nonblank record is the header. A quoted empty/whitespace value or comma-separated empty cells is not a blank record and must be validated. After the header, logical data-record numbering counts every original record, including ignored blanks; a multiline quoted field occupies one record, not one per physical line.
+6. Empty cells are trimmed empty strings, not missing columns. Optional absent header columns and optional empty cells produce null unless a default applies. Numeric conversions reject non-finite values; int accepts signed decimal digits including leading zeros, float accepts finite decimal/exponent text, bool accepts case-insensitive true/false/1/0/yes/no. Dates use the declared format, default %Y-%m-%d, and are output as ISO dates.
+7. Numeric limits are inclusive and evaluated on successfully coerced numeric values; lengths and regex pattern are evaluated on the trimmed source string, with regex search semantics. allowed_values compares coerced typed values. Error codes are required, cast_failed, min, max, min_length, max_length, pattern, allowed_values, extra_column, and row_length.
+8. Data rows with any source-validation or transform-cast error are excluded from rows, but all applicable errors are collected. Source-validation errors use original header coordinates/names. Transform-cast errors name the current transformed column and use the earliest present original header position contributing to that column, or column=0 when all its sources were absent optional header columns; rename retains provenance and derive combines its two source provenances. Structural row-length failure uses column=0/name=null and does not also produce cell errors for that row.
+9. Transform shapes are rename:{type,column,to}; cast:{type,column,to} where to is a supported type; default:{type,column,value}; derive:{type,column,from:[name1,name2],separator?}. Additional unrelated transform keys are rejected. Type-compatible defaults are validated before rows are processed.
+10. A default associated with one original schema column supplies its empty optional source cell before type-dependent validation; required-empty failures are never rescued. A default is source-associated when its current column originates solely from that schema column through zero or more preceding renames, with no preceding cast or derive. If several such defaults exist, the first supplies the source value. Defaults following a cast/derive act only at their declared transform stage. Later transforms operate on accepted typed rows in list order using current column names.
+11. Rename retains its source position. Cast changes the current column's type, preserves null, and parses a non-null value's canonical text using the same declared coercion rules; a cast-to-date uses the default ISO-date format. Conversion failure reports cast_failed. Default fills only null. Derive concatenates exactly two existing non-null source values using canonical text with separator, replaces those two columns with the target at the earlier source position, and rejects an existing target name unless it is one of the sources. Canonical text preserves strings, uses lowercase true/false, JSON numeric text, and ISO date text. A null derive source yields null; typed date defaults are valid ISO-date strings independent of the CSV source-date format.
+12. Transform declarations must have valid fields and references in the evolving declared column set; collisions or unresolved references raise ValueError before data evaluation. A source-associated default's type is the original schema type; other defaults use the current declared type. All defaults also retain their list-position null-filling action using the current name.
+13. Header-only means a valid structural header with zero data records; it does not suppress missing-required-column exceptions. Empty content is the explicitly permitted headerless special case.
+14. Error ordering is header errors in header order, then data records in logical record order. Source validation errors follow original header column order then required, cast_failed, min, max, min_length, max_length, pattern, allowed_values; transform-cast errors follow source-validation errors in transform-list order. row_length occupies its own row-level entry.
+
+### Additional API Definitions
+
+```json
+{
+  "common_rules": [
+    "JSON-compatible values are null, booleans, finite numbers, strings, arrays, and objects with string keys. Runtime callables and non-finite numbers are not JSON values. Task-specific typed fields impose the additional restrictions described in this contract.",
+    "The contract illustrations use textual type markers. They are field descriptions, not paired runnable examples. Explicit examples and contract details define defaults, branches, and boundaries; implementation-specific choices are accepted only where this specification explicitly permits them.",
+    "Determinism compares ordered arrays and JSON values for equivalent task inputs and equivalent initial external state. If byte equality is required, compare UTF-8 JSON with sorted object keys, compact separators, unescaped Unicode, and finite numbers. Task-specific exceptions for secure random ciphertext and bundles remain in force.",
+    "Report objects require all documented fields. Additional report fields are allowed unless this task explicitly restricts an object to a fixed set of keys. This permission does not extend to objects or arrays required to retain, reconstruct, or return user data: those complete JSON values must match after only the transformations explicitly specified by the task, with array order preserved and booleans distinct from numbers. Keys of a semantic map are data governed by that map's task-specific definition, not optional report-wrapper fields."
+  ]
+}
+```
+
+### Error Behavior
+
+Malformed call-level input raises ValueError as listed below. Domain or item-level failures use the task-specific result/error policy; an edge case may be correctly handled by a specified rejection.
+
+- ValueError: CSV content must be a string or input/configuration types are invalid
+- ValueError: schema must be a non-empty list with unique names, supported types, and valid constraints
+- ValueError: invalid transform kind, fields, reference, target collision, or typed default
+- ValueError: duplicate header column names or header missing required schema columns
+- ValueError: malformed CSV quoting that prevents record parsing
+
+### Paired Examples
+
+Each entry below supplies a complete input and its expected result, or the expected exception type.
+
+```json
+[
+  {
+    "input": {
+      "csv": "name\nAda\n",
+      "schema": [
+        {
+          "name": "name",
+          "required": true,
+          "type": "string"
+        }
+      ],
+      "transforms": [
+        {
+          "column": "name",
+          "to": "full_name",
+          "type": "rename"
+        }
+      ]
+    },
+    "name": "rename one valid row",
+    "output": {
+      "columns": [
+        "full_name"
+      ],
+      "errors": [],
+      "rows": [
+        {
+          "full_name": "Ada"
+        }
+      ]
+    }
+  }
+]
+```
+
+---
+
+## 9. Edge Cases
+
+Correctly handle each case according to its specified success, result-error, or exception policy:
+
+- Empty content with a valid schema; valid and invalid header-only files.
+- BOM, CRLF, embedded commas/newlines, doubled quotes, and blank records.
+- Duplicate headers, case-sensitive names, optional missing columns, and forbidden extra columns.
+- Short/long data records, required-empty cells, leading-zero integers, and surrounding whitespace.
+- Several applicable violations on one cell; failed conversion with independent raw-string checks.
+- Typed defaults on optional empty cells, invalid defaults, rename/cast/derive ordering, and transform target collisions.
+- Rejected rows do not become accepted through later transforms; subsequent valid rows retain their order.
+
+---
+
+## 10. Performance Requirements
+
+- Target validation/transformation of the frozen 100,000-row, 10-column file in under 5 seconds under the common performance protocol.
+- Processing and error construction should scale with examined input cells plus emitted errors; do not perform quadratic string copying or rescan the accumulated error report per append.
+- Account for supplied CSV text, returned rows/errors, and auxiliary parser/validation state separately; output growth is necessarily proportional to accepted rows and emitted errors.
+
+### Measurement Protocol
+
+1. Reference environment: Intel Core Ultra 9 185H, 32 GB RAM as reported, Python 3.13.6. Run one benchmark process at a time; record power mode, OS, dependency versions, and background CPU load. Numeric timing limits apply to this environment, not an unspecified faster or slower machine.
+2. For an explicitly defined workload, prepare identical fresh inputs and filesystem fixtures outside timing, perform one warm-up and five measured runs, and compare the median wall-clock time of the specified operation with its limit. Module import, dependency installation, fixture generation, and JSON serialization outside solve are excluded from solve timing; processing and construction of the returned value are included. A separately stated serialization or other operation target measures that named operation instead. Mutating workloads use fresh equivalent fixtures for every run.
+3. A quantitative pass/fail workload must fix record sizes, candidate counts, graph shape, seeds, and queried operations in addition to the headline count. If these are not specified, the headline is a scale target and complexity check, not a quantitative rejection criterion. Do not substitute an undisclosed adversarial workload for a stated benign workload.
+4. Where the text says 'few seconds' without a number, the scale target is 5 seconds under this protocol. Phrases such as 'reasonable memory', 'few minutes', or an unspecified 'documented budget' are qualitative targets until a concrete workload and numeric limit are specified; they cannot alone cause a quantitative pass/fail decision.
+5. Auxiliary working memory excludes the caller's already-materialized input and final result-only storage, but includes indexes, deduplication/aggregation state, caches, and temporary buffers created by the implementation. Working state remains counted even if later returned in a checkpoint or result. Report total process peak separately. A chunk limit bounds transient record buffers; required persistent indexes and group/dedup state must be accounted for separately. An explicitly scoped task-specific numeric limit applies to its stated component.
+6. Timing variation does not affect functional correctness. A cold/warm speed comparison uses equivalent fixtures and medians under this protocol, not a demand that every individual repeated call be faster. Performance targets in this revision are specification targets and do not assert that this revision has empirically calibrated an implementation.
+
+---
+
+## 11. Architecture Requirements
+
+- CSV parsing must be separated from schema validation and from transformation so each stage is independently testable.
+- Schema and transforms must be plain data structures, not code.
+- The error report format must be produced by a single dedicated component.
+
+---
+
+## 12. Repository Structure
+
+```text
+project/
+├── pyproject.toml
+├── README.md
+├── src/
+│   └── csvschema/
+│       └── __init__.py
+└── tests/
+```
+
+Mandatory files:
+
+- pyproject.toml
+- README.md
+- src/<package>/__init__.py
+- tests/
+
+Mandatory directories:
+
+- src/<package>
+- tests
+
+---
+
+## 13. Acceptance Criteria
+
+1. All nine functional requirements are implemented with the declared typed conversions and transform shapes.
+2. Quoted-field parsing, BOM, and both line-ending styles work without confusing physical lines with logical row positions.
+3. Every applicable cell error is reported; all rows with cell or row-length errors are excluded.
+4. Header errors use row=0 and data errors use original one-based logical record positions including skipped blanks. Row-level errors have column=0/name=null; a transform error with no present source header also uses column=0 and retains its current column name.
+5. Defaults do not rescue required-empty errors, while valid optional defaults avoid cast failures.
+6. Final columns and accepted rows follow the declared transform and ordering rules.
+7. Empty content and valid header-only files succeed; invalid headers still raise structural errors.
+8. Only structural input/declaration failures raise ValueError; extra columns and malformed cells are report data.
+9. Error construction is output-sensitive and the frozen workload meets its performance target.
+10. No filesystem/network/environment access is used, and public functions are type-annotated.
+
+---
+
+## 14. Testing Requirements
+
+### Functional
+
+- All coercions, all applicable constraints, all four transform shapes, and accepted/rejected row policy.
+- Header validation, quoted CSV, logical row coordinates, and transform/source-name interactions.
+
+### Boundary
+
+- Empty CSV, valid/invalid header-only input, optional missing columns, exact bounds, and leading zeros.
+- Optional typed defaults, required empties, null derive inputs, and column ordering after replacement.
+
+### Error Handling
+
+- Invalid schema/default/transform references, target collisions, duplicate headers, malformed quotes, and missing required columns.
+
+### Properties and Invariants
+
+- Complete applicable error collection and deterministic ordering.
+- Accepted rows preserve input order; rejected rows never reappear after a transform.
+
+### Public Test Targets
+
+- Coercion, required checks, rename/default behavior, rejected malformed rows, and logical data-row errors.
+
+---
+
+## 15. Implementation Notes
+
+- The implementation strategy is intentionally left unspecified.
+- No solution, algorithm, or design is prescribed.
+- The evaluator tests observable behavior rather than internal implementation.
+- Stage separation should make each pipeline step independently testable.
+
+---
+
+## Implementation Instructions
+
+Implement the complete project from scratch.
+
+Do not provide a partial implementation.
+
+Do not leave TODOs, placeholders, stubs, or unimplemented functions.
+
+Follow the specified public API exactly.
+
+Follow all functional requirements.
+
+Follow all constraints.
+
+Use only the explicitly permitted dependencies.
+
+Handle the specified edge cases.
+
+Respect the specified performance requirements.
+
+Respect the specified architectural requirements.
+
+Create the required repository structure.
+
+The implementation must be executable in the target Python environment.
+
+Before considering the task complete:
+
+1. Inspect the repository structure.
+2. Implement all required components.
+3. Verify that the required public API can be imported.
+4. Verify that the implementation follows the specified input/output contract.
+5. Check important edge cases.
+6. Run appropriate local validation or tests if available.
+7. Fix any discovered implementation problems.
+8. Ensure that no required functionality remains incomplete.
+
+Do not modify the public API unless the task specification explicitly requires such a change.
+
+Do not introduce dependencies outside the allowed dependency list.
+
+Do not hard-code outputs for particular examples.
+
+Do not implement only the easiest subset of the requirements.
+
+The final implementation should be a complete, maintainable, and executable solution to the task described above.

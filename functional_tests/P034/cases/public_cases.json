@@ -1,0 +1,363 @@
+[
+  {
+    "name": "line_mode_sort",
+    "input": {
+      "input_file": "data.txt",
+      "output_file": "out.txt",
+      "key_spec": {
+        "kind": "line",
+        "path": null,
+        "delimiter": null,
+        "field_index": null,
+        "key_type": "string"
+      },
+      "memory_budget_bytes": 1048576,
+      "options": {
+        "reverse": false,
+        "stable": false,
+        "case_sensitive": true,
+        "dedup": "none",
+        "on_bad_record": "error",
+        "compression": "zstd",
+        "chunk_checksums": true
+      }
+    },
+    "files": {
+      "data.txt": "cherry\napple\nbanana\n"
+    },
+    "expected": {
+      "output_file": "out.txt",
+      "verification": "passed",
+      "stats": {
+        "records_read": 3,
+        "records_written": 3,
+        "records_skipped": 0
+      }
+    },
+    "note": "FR-01/FR-02/FR-09: whole-line records sort lexicographically; bytes_written is asserted by test_properties.py against the actual output file size. Run/pass counts depend on the permitted strategy; a separate FR-10 observer check verifies the independently observable run-count lower bound.",
+    "checks": [
+      {
+        "name": "record_multiset",
+        "requirements": [
+          "FR-01"
+        ]
+      },
+      {
+        "name": "sort_order",
+        "requirements": [
+          "FR-02"
+        ]
+      },
+      {
+        "name": "output_file_format",
+        "requirements": [
+          "FR-09"
+        ]
+      },
+      {
+        "name": "file_stats",
+        "requirements": [
+          "FR-10"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "numeric_key_order",
+    "input": {
+      "input_file": "data.txt",
+      "output_file": "out.txt",
+      "key_spec": {
+        "kind": "json",
+        "path": [
+          "n"
+        ],
+        "delimiter": null,
+        "field_index": null,
+        "key_type": "number"
+      },
+      "memory_budget_bytes": 1048576,
+      "options": {
+        "reverse": false,
+        "stable": false,
+        "case_sensitive": true,
+        "dedup": "none",
+        "on_bad_record": "error",
+        "compression": "zstd",
+        "chunk_checksums": true
+      }
+    },
+    "files": {
+      "data.txt": "{\"n\": 10}\n{\"n\": 9}\n{\"n\": 2}\n"
+    },
+    "expected": {
+      "output_file": "out.txt",
+      "verification": "passed",
+      "stats": {
+        "records_read": 3,
+        "records_written": 3,
+        "records_skipped": 0
+      }
+    },
+    "note": "FR-01/FR-02 public target 'numeric vs string key ordering': number keys compare numerically (2 before 9 before 10); the actual output ordering is re-verified by test_properties.py. Run/pass counts depend on the permitted strategy; a separate FR-10 observer check verifies the independently observable run-count lower bound.",
+    "checks": [
+      {
+        "name": "record_multiset",
+        "requirements": [
+          "FR-01"
+        ]
+      },
+      {
+        "name": "sort_order",
+        "requirements": [
+          "FR-02"
+        ]
+      },
+      {
+        "name": "output_file_format",
+        "requirements": [
+          "FR-09"
+        ]
+      },
+      {
+        "name": "file_stats",
+        "requirements": [
+          "FR-10"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "reverse_order",
+    "input": {
+      "input_file": "data.txt",
+      "output_file": "out.txt",
+      "key_spec": {
+        "kind": "line",
+        "path": null,
+        "delimiter": null,
+        "field_index": null,
+        "key_type": "string"
+      },
+      "memory_budget_bytes": 1048576,
+      "options": {
+        "reverse": true,
+        "stable": false,
+        "case_sensitive": true,
+        "dedup": "none",
+        "on_bad_record": "error",
+        "compression": "zstd",
+        "chunk_checksums": true
+      }
+    },
+    "files": {
+      "data.txt": "a\nc\nb\n"
+    },
+    "expected": {
+      "output_file": "out.txt",
+      "verification": "passed",
+      "stats": {
+        "records_read": 3,
+        "records_written": 3,
+        "records_skipped": 0
+      }
+    },
+    "note": "FR-02/AC-05-ish: reverse=true produces documented descending order; test_properties.py re-reads the output and asserts it is non-increasing. Run/pass counts depend on the permitted strategy; a separate FR-10 observer check verifies the independently observable run-count lower bound.",
+    "checks": [
+      {
+        "name": "record_multiset",
+        "requirements": [
+          "FR-01"
+        ]
+      },
+      {
+        "name": "sort_order",
+        "requirements": [
+          "FR-02"
+        ]
+      },
+      {
+        "name": "output_file_format",
+        "requirements": [
+          "FR-09"
+        ]
+      },
+      {
+        "name": "file_stats",
+        "requirements": [
+          "FR-10"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "on_bad_record_skip",
+    "input": {
+      "input_file": "data.txt",
+      "output_file": "out.txt",
+      "key_spec": {
+        "kind": "json",
+        "path": [
+          "k"
+        ],
+        "delimiter": null,
+        "field_index": null,
+        "key_type": "string"
+      },
+      "memory_budget_bytes": 1048576,
+      "options": {
+        "reverse": false,
+        "stable": false,
+        "case_sensitive": true,
+        "dedup": "none",
+        "on_bad_record": "skip",
+        "compression": "zstd",
+        "chunk_checksums": true
+      }
+    },
+    "files": {
+      "data.txt": "{\"k\": \"b\"}\nnot json at all\n{\"k\": \"a\"}\n"
+    },
+    "expected": {
+      "output_file": "out.txt",
+      "verification": "passed",
+      "stats": {
+        "records_read": 3,
+        "records_written": 2,
+        "records_skipped": 1
+      }
+    },
+    "note": "FR-08: the malformed middle record is dropped and counted under on_bad_record skip; the two valid records still sort. Run/pass counts depend on the permitted strategy; a separate FR-10 observer check verifies the independently observable run-count lower bound.",
+    "checks": [
+      {
+        "name": "record_multiset",
+        "requirements": [
+          "FR-01"
+        ]
+      },
+      {
+        "name": "sort_order",
+        "requirements": [
+          "FR-02"
+        ]
+      },
+      {
+        "name": "output_file_format",
+        "requirements": [
+          "FR-09"
+        ]
+      },
+      {
+        "name": "file_stats",
+        "requirements": [
+          "FR-10"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "err_input_file_missing",
+    "input": {
+      "input_file": "missing.txt",
+      "output_file": "out.txt",
+      "key_spec": {
+        "kind": "line",
+        "path": null,
+        "delimiter": null,
+        "field_index": null,
+        "key_type": "string"
+      },
+      "memory_budget_bytes": 1048576,
+      "options": {}
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'input_file does not exist or is not a regular file'."
+  },
+  {
+    "name": "err_absolute_path",
+    "input": {
+      "input_file": {
+        "$absolute_test_path": "input.txt"
+      },
+      "output_file": "out.txt",
+      "key_spec": {
+        "kind": "line",
+        "path": null,
+        "delimiter": null,
+        "field_index": null,
+        "key_type": "string"
+      },
+      "memory_budget_bytes": 1048576,
+      "options": {}
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'absolute paths or path traversal are not allowed'."
+  },
+  {
+    "name": "err_budget_below_minimum",
+    "input": {
+      "input_file": "data.txt",
+      "output_file": "out.txt",
+      "key_spec": {
+        "kind": "line",
+        "path": null,
+        "delimiter": null,
+        "field_index": null,
+        "key_type": "string"
+      },
+      "memory_budget_bytes": 100,
+      "options": {}
+    },
+    "files": {
+      "data.txt": "a\n"
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'memory_budget_bytes must be at least 1048576'."
+  },
+  {
+    "name": "err_invalid_key_spec",
+    "input": {
+      "input_file": "data.txt",
+      "output_file": "out.txt",
+      "key_spec": {
+        "kind": "json",
+        "path": [],
+        "delimiter": null,
+        "field_index": null,
+        "key_type": "string"
+      },
+      "memory_budget_bytes": 1048576,
+      "options": {}
+    },
+    "files": {
+      "data.txt": "{\"a\":1}\n"
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'key_spec is invalid (empty path, missing field_index)' - a json key spec with an empty path is invalid."
+  },
+  {
+    "name": "err_malformed_record_error_policy",
+    "input": {
+      "input_file": "data.txt",
+      "output_file": "out.txt",
+      "key_spec": {
+        "kind": "json",
+        "path": [
+          "k"
+        ],
+        "delimiter": null,
+        "field_index": null,
+        "key_type": "string"
+      },
+      "memory_budget_bytes": 1048576,
+      "options": {
+        "on_bad_record": "error"
+      }
+    },
+    "files": {
+      "data.txt": "{\"k\": \"ok\"}\n{garbage\n"
+    },
+    "expect_error": true,
+    "note": "public_api.errors: \"malformed record under on_bad_record='error'\" - the bad record aborts the run."
+  }
+]

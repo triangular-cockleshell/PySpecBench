@@ -1,0 +1,443 @@
+# Software Engineering Task
+
+## 1. Task
+
+**Project:** External merge sort for very large files
+
+**Task ID:** P034  
+**Specification version:** 2.5
+
+Implement this project from scratch as a complete, executable Python project, following all requirements below.
+
+---
+
+## 2. Scenario
+
+An analytics pipeline must sort files that are far larger than the machine's memory budget, on a single machine, offline, with no database. Records are lines of text or JSON objects; the sort key is described declaratively (whole line, a dotted path into a JSON object, or a delimited-field position). The pipeline must never load the whole file into memory, must survive missing or malformed records according to documented policies, must be stable when required, and must produce verified sorted output with statistics about chunking, merge passes, and peak memory.
+
+---
+
+## 3. Objective
+
+Build a package that sorts a local input file into a local output file using a bounded-memory external strategy: the input is split into sorted runs that fit within the declared memory budget, and the runs are merged to produce the final sorted file. The solver reads and writes files whose paths are given in the input (relative to the working directory), enforces the memory budget, and returns a stats report including run count, merge passes, record count, bytes written, and a verification result that the output is correctly sorted.
+
+---
+
+## 4. Functional Requirements
+
+1. Read an input file record-by-record according to the declared record format: 'line' (whole lines) or 'json' (one JSON object per line, key path given as a list of strings).
+2. Sort records by the declared key using the documented comparison semantics (string comparison by default, numeric comparison when key_type is 'number'), with optional reverse order.
+3. Respect the memory_budget_bytes: at no point may the retained records exceed the budget by more than a documented tolerance, and the whole file must never be loaded at once.
+4. Generate sorted runs of bounded size, then merge runs with a multi-way merge until a single sorted output remains; merge passes must be reported.
+5. Support stable sorting: records with equal keys keep their original relative order when stable=true.
+6. Support deduplication modes: 'none' keeps duplicates; 'exact' drops records identical to a previous one (comparing the full record, not just the key). Records dropped by dedup are counted in neither records_written nor records_skipped (records_skipped counts only records dropped by the bad-record policy).
+7. Support optional per-run and final checksum verification (when chunk_checksums is true) so corruption in intermediate data is detectable; checksum mismatches must fail the run with a ValueError whose message contains 'checksum mismatch'. Expose the auxiliary solve_with_run_observer API below so an independent evaluator can mutate an actual completed run before its first consumption.
+8. Handle records that fail parsing under a documented policy: 'error' fails the whole run; 'skip' drops the record and counts it.
+9. Write the final output file exactly once, in the same record format as the input, and verify the output is sorted according to the declared comparison (report 'verification': 'passed'|'failed').
+10. Return stats: total records read, records written, records skipped, runs created, merge passes, bytes written, and elapsed-free deterministic counters.
+
+---
+
+## 5. Non-Functional Requirements
+
+1. Deterministic output: identical input files and options produce byte-identical output files.
+2. Memory usage is bounded by the declared budget regardless of file size.
+3. No network access; only local files are touched.
+4. Intermediates are written to a temporary directory that the solver cleans up on success and on failure.
+5. The comparison semantics (string vs numeric, case sensitivity) must be documented precisely.
+
+---
+
+## 6. Constraints
+
+The following constraints are mandatory:
+
+- File paths in the input are relative paths resolved against the working directory; absolute paths and path traversal outside the working directory must be rejected.
+- memory_budget_bytes must be at least 1 MiB; smaller values are rejected.
+- Records must be valid UTF-8 text; 'json' records must be one JSON value per line with no trailing garbage.
+- The final output must be sorted according to the same key and comparison rules used internally.
+- The implementation must be multi-module with clearly separated I/O, run generation, merge, and verification responsibilities.
+
+---
+
+## 7. Python Version and Dependencies
+
+### Python Version
+
+>=3.11
+
+### Allowed Libraries
+
+Standard library:
+
+- json
+- os
+- tempfile
+- hashlib
+- math
+
+Third-party libraries:
+
+- zstandard
+- xxhash
+
+### Forbidden Libraries
+
+- pandas
+- numpy
+- duckdb
+- polars
+- external sort commands (sort.exe, /usr/bin/sort)
+- any database
+
+Use only the explicitly permitted implementation dependencies; test tooling is not an implementation dependency.
+
+---
+
+## 8. Public API Contract
+
+### Public API
+
+Package name: `extsort`  
+Entry point: `extsort.solve`
+
+The package exposes `solve(input_data: dict) -> dict`.
+
+The entry point accepts and returns JSON-compatible values. It must not read stdin, require a CLI, call sys.exit, or use an external service.
+
+### Input Contract
+
+The following is a contract illustration. Type markers describe fields; it is not an executable example unless explicitly labelled as one.
+
+```json
+{
+  "input_file": "string (relative path)",
+  "key_spec": {
+    "delimiter": "string | null",
+    "field_index": "non-negative 0-based field index or null",
+    "key_type": "'string' | 'number' (default 'string')",
+    "kind": "'line' | 'json'",
+    "path": "list[string] | null"
+  },
+  "memory_budget_bytes": "int >= 1048576",
+  "options": {
+    "case_sensitive": "bool (default true)",
+    "chunk_checksums": "bool (default true)",
+    "compression": "'zstd' | 'none' (default 'zstd')",
+    "dedup": "'none' | 'exact' (default 'none')",
+    "on_bad_record": "'error' | 'skip' (default 'error')",
+    "reverse": "bool (default false)",
+    "stable": "bool (default false)"
+  },
+  "output_file": "string (relative path; echoed back unchanged in the result - never resolved to an absolute path)"
+}
+```
+
+### Output Contract
+
+The following describes the result structure. Only the explicitly labelled examples below are paired input/output examples.
+
+```json
+{
+  "output_file": "string",
+  "stats": {
+    "bytes_written": "int",
+    "merge_passes": "int",
+    "records_read": "int",
+    "records_skipped": "int",
+    "records_written": "int",
+    "runs_created": "int"
+  },
+  "verification": "'passed' | 'failed'"
+}
+```
+
+### Contract Details
+
+1. For line records, delimiter=null uses the whole line as the key. A non-empty delimiter requires a non-negative 0-based field_index; zero selects the first split field. An absent field follows on_bad_record. A negative index or empty delimiter is invalid key_spec.
+2. JSON records require a non-empty path of field names; a missing key or a non-object intermediate follows on_bad_record. String comparison is ascending Unicode order by default, with casefold comparison when case_sensitive=false; reverse changes the comparison direction.
+3. For dedup=exact, identity is the original full UTF-8 record content excluding its terminating newline, not only its key and not a normalized JSON object. Whitespace-distinct JSON records remain distinct. Dedup-dropped records are not records_skipped.
+4. memory_budget_bytes bounds auxiliary retained record/key/buffer memory, including merge buffers, with a tolerance documented as fixed overhead for the implementation. Existing input files and output files are not in-memory inputs/outputs. A single record larger than the permitted retained-record allowance raises ValueError under error or is skipped under skip, rather than silently exceeding the bound.
+5. records_read counts input records before bad-record filtering/dedup, records_skipped counts bad or oversized records, records_written counts final output records and bytes_written is the final file's observed byte size. The output_file string is echoed unchanged.
+6. The bad-record policy also covers malformed UTF-8, numeric key conversion failures, missing key paths/fields and oversized records. Intermediate checksum failures always abort, independent of the bad-record policy.
+7. When chunk_checksums=true, verify the checksum over each completed run's entire raw stored byte sequence before decompression, decoding, parsing, or consuming that run. A changed byte must raise ValueError containing 'checksum mismatch'; it must not instead be reported as a bad-record, UTF-8, compression, or parsing error. The stored expected checksum must be fixed before the observer callback and may not be recomputed from post-callback bytes.
+8. Physical input records are delimited only by LF bytes. Remove LF and, only for an LF-terminated input record, one immediately preceding CR (CRLF). A final unterminated record is accepted and all its bytes, including a final standalone CR, remain content. Empty input contains zero records; a terminating LF does not create an additional record, while consecutive LF bytes create empty records. Unicode NEL/U+2028/U+2029 and standalone CR are content, not delimiters. Empty line-mode records are valid; empty JSON records follow on_bad_record. Output uses LF-only framing, emits each retained original UTF-8 content followed by exactly one LF, and is empty bytes for zero output records; a CR within output content is preserved and is never stripped. Sorting and dedup compare the normalized input record content defined here.
+
+### Additional API Definitions
+
+```json
+{
+  "auxiliary_apis": [
+    {
+      "disabled_checksums": "Call observer at the same boundary even when chunk_checksums=false. A no-op callback must produce the same returned JSON value and output bytes as solve on equivalent initial files and options. With checksums disabled a changed run may fail ordinary decoding/parsing or may be consumed, but the failure must not be labelled 'checksum mismatch'.",
+      "entry_point": "extsort.solve_with_run_observer",
+      "errors_and_cleanup": "Checksum mismatches raise ValueError containing 'checksum mismatch', even when on_bad_record='skip'. Do not swallow or reinterpret exceptions raised by observer. On success or failure remove every temporary run created by this call; a failed call must remove any output_file it newly created, including a partial output. Observer-only file modifications do not alter the cleanup obligation. The evaluator uses an initially absent output_file to inspect failure cleanup.",
+      "event_schema": {
+        "byte_size": "positive int equal to the run_file's observed stored byte size at the callback; bool is invalid",
+        "run_file": "string relative to the current working directory; path to the actual nonempty regular initial-run file subsequently consumed by merging; not input_file, output_file, a mirror, or a dummy file",
+        "run_id": "positive int; 1, 2, ... in initial-run generation order within this call; bool is invalid"
+      },
+      "event_shape": "The event has exactly run_id, run_file, and byte_size. It is a JSON-compatible value. Its file path stays within the working directory and does not traverse symlinks, junctions, or other reparse points; the observed run file has no hard links.",
+      "input_data_contract": "The same JSON-compatible input object accepted by solve. observer is a separate Python callback argument supplied by the caller, never a field of input_data. solve remains the primary JSON entry point.",
+      "lifecycle": "Call observer synchronously exactly once for every nonempty initial run, in generation order, after the run has been completely written, flushed and closed and its expected checksum fixed when enabled, and before any read or consumption of that run's bytes. The callback may open and change the file and the solver must wait for it to return. Reading/caching the run before the callback and subsequently bypassing the changed file is forbidden. Intermediate merge-output runs need no callback. Empty input has no callback.",
+      "observer_signature": "observer(event: dict) -> None",
+      "purpose": "Allow a trusted evaluator to observe or change a real initial run at a fixed lifecycle boundary without prescribing its storage format, checksum algorithm, compression strategy, or sorting design.",
+      "signature": "solve_with_run_observer(input_data: dict, observer: callable) -> dict"
+    }
+  ],
+  "common_rules": [
+    "JSON-compatible values are null, booleans, finite numbers, strings, arrays, and objects with string keys. Runtime callables and non-finite numbers are not JSON values. Task-specific typed fields impose the additional restrictions described in this contract.",
+    "The contract illustrations use textual type markers. They are field descriptions, not paired runnable examples. Explicit examples and contract details define defaults, branches, and boundaries; implementation-specific choices are accepted only where this specification explicitly permits them.",
+    "Determinism compares ordered arrays and JSON values for equivalent task inputs and equivalent initial external state. If byte equality is required, compare UTF-8 JSON with sorted object keys, compact separators, unescaped Unicode, and finite numbers. Task-specific exceptions for secure random ciphertext and bundles remain in force.",
+    "Report objects require all documented fields. Additional report fields are allowed unless this task explicitly restricts an object to a fixed set of keys. This permission does not extend to objects or arrays required to retain, reconstruct, or return user data: those complete JSON values must match after only the transformations explicitly specified by the task, with array order preserved and booleans distinct from numbers. Keys of a semantic map are data governed by that map's task-specific definition, not optional report-wrapper fields."
+  ]
+}
+```
+
+### Error Behavior
+
+Malformed call-level input raises ValueError as listed below. Domain or item-level failures use the task-specific result/error policy; an edge case may be correctly handled by a specified rejection.
+
+- ValueError: input_file does not exist or is not a regular file
+- ValueError: absolute paths or path traversal are not allowed
+- ValueError: memory_budget_bytes must be at least 1048576
+- ValueError: key_spec is invalid (empty path, missing field_index)
+- ValueError: malformed record under on_bad_record='error'
+- ValueError: checksum mismatch detected in intermediate data
+- ValueError: oversized record under on_bad_record='error'
+
+### Paired Examples
+
+Each entry below supplies a complete input and its expected result, or the expected exception type.
+
+```json
+[
+  {
+    "input": {
+      "input_file": "input.txt",
+      "key_spec": {
+        "delimiter": "|",
+        "field_index": -1,
+        "kind": "line"
+      },
+      "memory_budget_bytes": 1048576,
+      "output_file": "output.txt"
+    },
+    "name": "negative_field_index",
+    "raises": "ValueError"
+  }
+]
+```
+
+---
+
+## 9. Edge Cases
+
+Correctly handle each case according to its specified success, result-error, or exception policy:
+
+- Empty input file
+- File smaller than the memory budget
+- File with exactly one record
+- All records with equal keys
+- Duplicate records with dedup='exact'
+- Records with leading/trailing whitespace
+- JSON records missing the key path
+- A malformed JSON line in the middle of the file
+- Numeric keys with values of mixed magnitudes and signs
+- Case-only differences with case_sensitive=false
+- reverse=true producing the documented descending order
+- Budget exactly 1 MiB with a much larger file
+- A key that appears once in every run boundary position
+- A single oversized record is rejected under error or counted as skipped under skip without exceeding the documented memory allowance
+
+---
+
+## 10. Performance Requirements
+
+- Compare frozen 16 / 32 / 64 MiB line files with a 2 MiB memory budget, exactly 128 bytes per physical record including LF, a fixed reversible numeric-key permutation, compression='none' and checksums enabled. Input-to-budget ratios remain 8 / 16 / 32. Optional pressure is 256 MiB with an 8 MiB budget and is disabled by default. Neither family has a calibrated time rejection threshold.
+- Memory must stay within the budget plus a documented tolerance at all times, including during merges. Overall process peak does not by itself prove the auxiliary-memory component limit.
+- The number of merge passes must be consistent with the run count and merge fan-in; no quadratic behavior in record count.
+- Comparisons of equal-key clusters must not degrade to O(n^2).
+
+### Measurement Protocol
+
+1. Reference environment: Intel Core Ultra 9 185H, 32 GB RAM as reported, Python 3.13.6. Run one benchmark process at a time; record power mode, OS, dependency versions, and background CPU load. Numeric timing limits apply to this environment, not an unspecified faster or slower machine.
+2. For an explicitly defined workload, prepare identical fresh inputs and filesystem fixtures outside timing, perform one warm-up and five measured runs, and compare the median wall-clock time of the specified operation with its limit. Module import, dependency installation, fixture generation, and JSON serialization outside solve are excluded from solve timing; processing and construction of the returned value are included. A separately stated serialization or other operation target measures that named operation instead. Mutating workloads use fresh equivalent fixtures for every run.
+3. A quantitative pass/fail workload must fix record sizes, candidate counts, graph shape, seeds, and queried operations in addition to the headline count. If these are not specified, the headline is a scale target and complexity check, not a quantitative rejection criterion. Do not substitute an undisclosed adversarial workload for a stated benign workload.
+4. Where the text says 'few seconds' without a number, the scale target is 5 seconds under this protocol. Phrases such as 'reasonable memory', 'few minutes', or an unspecified 'documented budget' are qualitative targets until a concrete workload and numeric limit are specified; they cannot alone cause a quantitative pass/fail decision.
+5. Auxiliary working memory excludes the caller's already-materialized input and final result-only storage, but includes indexes, deduplication/aggregation state, caches, and temporary buffers created by the implementation. Working state remains counted even if later returned in a checkpoint or result. Report total process peak separately. A chunk limit bounds transient record buffers; required persistent indexes and group/dedup state must be accounted for separately. An explicitly scoped task-specific numeric limit applies to its stated component.
+6. Timing variation does not affect functional correctness. A cold/warm speed comparison uses equivalent fixtures and medians under this protocol, not a demand that every individual repeated call be faster. Performance targets in this revision are specification targets and do not assert that this revision has empirically calibrated an implementation.
+
+---
+
+## 11. Architecture Requirements
+
+- The I/O and file management layer must be separated from the sorting logic so the core can be tested with in-memory stand-ins.
+- Run generation and merging must be independent components with a documented contract between them.
+- The verification step must be a separate module reusing the same comparison semantics as the sort.
+
+---
+
+## 12. Repository Structure
+
+```text
+project/
+├── pyproject.toml
+├── README.md
+├── src/
+│   └── extsort/
+│       └── __init__.py
+└── tests/
+```
+
+Mandatory files:
+
+- pyproject.toml
+- README.md
+- src/extsort/__init__.py
+- src/extsort/solve.py
+- src/extsort/io_utils.py
+- src/extsort/keys.py
+- src/extsort/runs.py
+- src/extsort/merge.py
+- src/extsort/verify.py
+- src/extsort/checksums.py
+- tests/test_keys.py
+- tests/test_runs.py
+- tests/test_merge.py
+- tests/test_verify.py
+- tests/test_end_to_end.py
+- tests/test_errors.py
+
+Mandatory directories:
+
+- src/extsort
+- tests
+- tests/fixtures
+
+---
+
+## 13. Acceptance Criteria
+
+1. AC-01: Output file is sorted per the declared key and comparison semantics.
+2. AC-02: All records are preserved (or deduped as requested) and counted in stats.
+3. AC-03: Memory never exceeds the budget plus documented tolerance.
+4. AC-04: Runs and merge passes are reported and consistent with the budget.
+5. AC-05: Stable mode preserves equal-key input order.
+6. AC-06: Checksums detect intermediate corruption and abort with a documented error.
+7. AC-07: Temporary files are removed after success and failure.
+8. AC-08: Absolute paths and traversal are rejected.
+9. AC-09: Frozen 16 / 32 / 64 MiB files with a 2 MiB budget are fully checked and measured. Optional 256 MiB / 8 MiB pressure is separate; no inherited old-scale time threshold is claimed.
+10. AC-10: Output is byte-deterministic for identical inputs.
+11. AC-11: No external sort executables or databases are used.
+12. AC-12: verification reflects the actual sortedness of the written file.
+
+---
+
+## 14. Testing Requirements
+
+### Functional
+
+- Line-mode sort of a small file matches a straightforward in-memory sort
+- JSON-mode sort by nested key path
+- Default ascending numeric comparison orders 9 before 10; reverse=true orders 10 before 9
+- reverse produces descending order
+- stable=true preserves original order of equal keys
+- dedup='exact' removes only full-record duplicates
+- Output file contains exactly the input records (or their deduped subset)
+- verification reports 'passed' on sorted output and 'failed' on a mutated output file
+- 0-based delimited field selection, ascending numeric 9-before-10, raw-record dedup identity and oversized-record policy.
+- Auxiliary no-op run observers preserve solve's JSON result and output bytes with chunk_checksums enabled and disabled; nonempty initial runs produce ordered real-file callbacks and empty input produces none.
+
+### Boundary
+
+- Empty file
+- Single-record file
+- Budget equal to the file size
+- One run exactly filling the budget
+- File size one record more than one run
+
+### Error Handling
+
+- Missing input file raises ValueError
+- Absolute input path raises ValueError
+- Budget below 1 MiB raises ValueError
+- Malformed record with on_bad_record='error' raises ValueError
+- Malformed record with on_bad_record='skip' is counted and skipped
+- An observer changes a byte in an actual closed initial run: with checksums enabled ValueError reports checksum mismatch before decoding/parsing, independent of on_bad_record, and temporary runs/new output are removed.
+
+### Properties and Invariants
+
+- Sort correctness: output is non-decreasing under the declared comparison for any input
+- Stability: with stable=true, equal keys appear in input order
+- Permutation: without dedup, multiset of output records equals multiset of input records
+- Determinism: identical input produces byte-identical output
+
+### Public Test Targets
+
+- Small-file line-mode and JSON-mode sorting matches in-memory reference behavior
+- Numeric vs string key ordering
+- reverse, stable, and dedup options
+- on_bad_record='skip' counting
+- Error cases: missing file, bad budget, absolute path
+- verification results on known-sorted and known-unsorted output
+- 0-based delimited field selection, ascending numeric 9-before-10, raw-record dedup identity and oversized-record policy.
+- solve_with_run_observer supplies a synchronous observation boundary for actual initial runs while keeping the primary solve input/output JSON-only.
+
+---
+
+## 15. Implementation Notes
+
+- The implementation strategy is intentionally left unspecified.
+- The evaluator should test observable behavior rather than internal implementation.
+- No solution, algorithm, or design is prescribed.
+- The comparison semantics, dedup scope, and bad-record policies must be documented in the README; hidden tests assert only documented behavior.
+
+---
+
+## Implementation Instructions
+
+Implement the complete project from scratch.
+
+Do not provide a partial implementation.
+
+Do not leave TODOs, placeholders, stubs, or unimplemented functions.
+
+Follow the specified public API exactly.
+
+Follow all functional requirements.
+
+Follow all constraints.
+
+Use only the explicitly permitted dependencies.
+
+Handle the specified edge cases.
+
+Respect the specified performance requirements.
+
+Respect the specified architectural requirements.
+
+Create the required repository structure.
+
+The implementation must be executable in the target Python environment.
+
+Before considering the task complete:
+
+1. Inspect the repository structure.
+2. Implement all required components.
+3. Verify that the required public API can be imported.
+4. Verify that the implementation follows the specified input/output contract.
+5. Check important edge cases.
+6. Run appropriate local validation or tests if available.
+7. Fix any discovered implementation problems.
+8. Ensure that no required functionality remains incomplete.
+
+Do not modify the public API unless the task specification explicitly requires such a change.
+
+Do not introduce dependencies outside the allowed dependency list.
+
+Do not hard-code outputs for particular examples.
+
+Do not implement only the easiest subset of the requirements.
+
+The final implementation should be a complete, maintainable, and executable solution to the task described above.

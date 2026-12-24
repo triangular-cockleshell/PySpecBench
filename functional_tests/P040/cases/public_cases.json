@@ -1,0 +1,767 @@
+[
+  {
+    "name": "rename_field_migration",
+    "input": {
+      "documents": [
+        {
+          "version": 1,
+          "data": {
+            "a": 5
+          }
+        }
+      ],
+      "schema_versions": [
+        {
+          "version": 1,
+          "schema": {
+            "type": "object",
+            "properties": {
+              "a": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "a"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "schema": {
+            "type": "object",
+            "properties": {
+              "b": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "b"
+            ]
+          }
+        }
+      ],
+      "migrations": [
+        {
+          "from": 1,
+          "to": 2,
+          "ops": [
+            {
+              "op": "rename_field",
+              "field": "a",
+              "to": "b"
+            }
+          ]
+        }
+      ],
+      "target_version": 2,
+      "policy": {
+        "unknown_fields": "preserve"
+      }
+    },
+    "expected": {
+      "documents": [
+        {
+          "version": 2,
+          "data": {
+            "b": 5
+          }
+        }
+      ],
+      "report": [
+        {
+          "status": "migrated",
+          "reason": null,
+          "index": 0,
+          "steps": [
+            "1->2"
+          ]
+        }
+      ]
+    },
+    "note": "FR-04: rename_field moves a top-level field and preserves its value; the document validates against v2 afterwards. Step-list strings are informational and left unasserted.",
+    "checks": [
+      {
+        "name": "document_envelopes",
+        "requirements": [
+          "FR-01"
+        ]
+      },
+      {
+        "name": "atomic_results",
+        "requirements": [
+          "FR-08"
+        ]
+      },
+      {
+        "name": "report_positions",
+        "requirements": [
+          "FR-09"
+        ]
+      },
+      {
+        "name": "document_data_exact",
+        "args": {
+          "values": [
+            {
+              "b": 5
+            }
+          ]
+        },
+        "requirements": [
+          "FR-04"
+        ]
+      }
+    ],
+    "exact_paths": [
+      "/documents/*/data"
+    ]
+  },
+  {
+    "name": "add_default_migration",
+    "input": {
+      "documents": [
+        {
+          "version": 1,
+          "data": {}
+        },
+        {
+          "version": 1,
+          "data": {
+            "new": 9
+          }
+        }
+      ],
+      "schema_versions": [
+        {
+          "version": 1,
+          "schema": {
+            "type": "object"
+          }
+        },
+        {
+          "version": 2,
+          "schema": {
+            "type": "object",
+            "properties": {
+              "new": {
+                "type": "integer"
+              }
+            }
+          }
+        }
+      ],
+      "migrations": [
+        {
+          "from": 1,
+          "to": 2,
+          "ops": [
+            {
+              "op": "add_default",
+              "field": "new",
+              "value": 0
+            }
+          ]
+        }
+      ],
+      "target_version": 2,
+      "policy": {
+        "unknown_fields": "preserve"
+      }
+    },
+    "expected": {
+      "documents": [
+        {
+          "version": 2,
+          "data": {
+            "new": 0
+          }
+        },
+        {
+          "version": 2,
+          "data": {
+            "new": 9
+          }
+        }
+      ],
+      "report": [
+        {
+          "status": "migrated",
+          "index": 0,
+          "reason": null,
+          "steps": [
+            "1->2"
+          ]
+        },
+        {
+          "status": "migrated",
+          "index": 1,
+          "reason": null,
+          "steps": [
+            "1->2"
+          ]
+        }
+      ]
+    },
+    "note": "FR-04: add_default inserts the default only when the field is absent; an existing value (9) is preserved.",
+    "checks": [
+      {
+        "name": "document_envelopes",
+        "requirements": [
+          "FR-01"
+        ]
+      },
+      {
+        "name": "atomic_results",
+        "requirements": [
+          "FR-08"
+        ]
+      },
+      {
+        "name": "report_positions",
+        "requirements": [
+          "FR-09"
+        ]
+      },
+      {
+        "name": "document_data_exact",
+        "args": {
+          "values": [
+            {
+              "new": 0
+            },
+            {
+              "new": 9
+            }
+          ]
+        },
+        "requirements": [
+          "FR-04"
+        ]
+      }
+    ],
+    "exact_paths": [
+      "/documents/*/data"
+    ]
+  },
+  {
+    "name": "remove_and_move_fields",
+    "input": {
+      "documents": [
+        {
+          "version": 1,
+          "data": {
+            "old": 1,
+            "src": "x",
+            "keep": true
+          }
+        }
+      ],
+      "schema_versions": [
+        {
+          "version": 1,
+          "schema": {
+            "type": "object"
+          }
+        },
+        {
+          "version": 2,
+          "schema": {
+            "type": "object",
+            "properties": {
+              "dst": {
+                "type": "string"
+              },
+              "keep": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      ],
+      "migrations": [
+        {
+          "from": 1,
+          "to": 2,
+          "ops": [
+            {
+              "op": "remove_field",
+              "field": "old"
+            },
+            {
+              "op": "move_field",
+              "from": "src",
+              "to": "dst"
+            }
+          ]
+        }
+      ],
+      "target_version": 2,
+      "policy": {
+        "unknown_fields": "preserve"
+      }
+    },
+    "expected": {
+      "documents": [
+        {
+          "version": 2,
+          "data": {
+            "dst": "x",
+            "keep": true
+          }
+        }
+      ],
+      "report": [
+        {
+          "status": "migrated",
+          "index": 0,
+          "reason": null,
+          "steps": [
+            "1->2"
+          ]
+        }
+      ]
+    },
+    "note": "FR-04: remove_field deletes old and move_field relocates src to dst; keep passes through untouched.",
+    "checks": [
+      {
+        "name": "document_envelopes",
+        "requirements": [
+          "FR-01"
+        ]
+      },
+      {
+        "name": "atomic_results",
+        "requirements": [
+          "FR-08"
+        ]
+      },
+      {
+        "name": "report_positions",
+        "requirements": [
+          "FR-09"
+        ]
+      },
+      {
+        "name": "document_data_exact",
+        "args": {
+          "values": [
+            {
+              "dst": "x",
+              "keep": true
+            }
+          ]
+        },
+        "requirements": [
+          "FR-04"
+        ]
+      }
+    ],
+    "exact_paths": [
+      "/documents/*/data"
+    ]
+  },
+  {
+    "name": "multi_hop_chain",
+    "input": {
+      "documents": [
+        {
+          "version": 1,
+          "data": {
+            "a": 1
+          }
+        }
+      ],
+      "schema_versions": [
+        {
+          "version": 1,
+          "schema": {
+            "type": "object",
+            "properties": {
+              "a": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "a"
+            ]
+          }
+        },
+        {
+          "version": 2,
+          "schema": {
+            "type": "object",
+            "properties": {
+              "b": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "b"
+            ]
+          }
+        },
+        {
+          "version": 3,
+          "schema": {
+            "type": "object",
+            "properties": {
+              "c": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "c"
+            ]
+          }
+        }
+      ],
+      "migrations": [
+        {
+          "from": 1,
+          "to": 2,
+          "ops": [
+            {
+              "op": "rename_field",
+              "field": "a",
+              "to": "b"
+            }
+          ]
+        },
+        {
+          "from": 2,
+          "to": 3,
+          "ops": [
+            {
+              "op": "rename_field",
+              "field": "b",
+              "to": "c"
+            }
+          ]
+        }
+      ],
+      "target_version": 3,
+      "policy": {
+        "unknown_fields": "preserve"
+      }
+    },
+    "expected": {
+      "documents": [
+        {
+          "version": 3,
+          "data": {
+            "c": 1
+          }
+        }
+      ],
+      "report": [
+        {
+          "status": "migrated",
+          "index": 0,
+          "reason": null,
+          "steps": [
+            "1->2",
+            "2->3"
+          ]
+        }
+      ]
+    },
+    "note": "FR-05: the two-hop chain 1 -> 2 -> 3 applies both migrations in order through the intermediate version.",
+    "checks": [
+      {
+        "name": "document_envelopes",
+        "requirements": [
+          "FR-01"
+        ]
+      },
+      {
+        "name": "atomic_results",
+        "requirements": [
+          "FR-08"
+        ]
+      },
+      {
+        "name": "report_positions",
+        "requirements": [
+          "FR-09"
+        ]
+      },
+      {
+        "name": "document_data_exact",
+        "args": {
+          "values": [
+            {
+              "c": 1
+            }
+          ]
+        },
+        "requirements": [
+          "FR-04"
+        ]
+      }
+    ],
+    "exact_paths": [
+      "/documents/*/data"
+    ]
+  },
+  {
+    "name": "identity_at_target",
+    "input": {
+      "documents": [
+        {
+          "version": 2,
+          "data": {
+            "x": [
+              1,
+              2
+            ],
+            "y": "z"
+          }
+        }
+      ],
+      "schema_versions": [
+        {
+          "version": 2,
+          "schema": {
+            "type": "object"
+          }
+        }
+      ],
+      "migrations": [],
+      "target_version": 2,
+      "policy": {
+        "unknown_fields": "preserve"
+      }
+    },
+    "expected": {
+      "documents": [
+        {
+          "version": 2,
+          "data": {
+            "x": [
+              1,
+              2
+            ],
+            "y": "z"
+          }
+        }
+      ],
+      "report": [
+        {
+          "status": "unchanged",
+          "reason": null,
+          "index": 0,
+          "steps": []
+        }
+      ]
+    },
+    "note": "FR-09/AC-02: a document already at target_version passes through byte-identical with status unchanged.",
+    "checks": [
+      {
+        "name": "document_envelopes",
+        "requirements": [
+          "FR-01"
+        ]
+      },
+      {
+        "name": "atomic_results",
+        "requirements": [
+          "FR-08"
+        ]
+      },
+      {
+        "name": "report_positions",
+        "requirements": [
+          "FR-09"
+        ]
+      },
+      {
+        "name": "document_data_exact",
+        "args": {
+          "values": [
+            {
+              "x": [
+                1,
+                2
+              ],
+              "y": "z"
+            }
+          ]
+        },
+        "requirements": [
+          "FR-01"
+        ]
+      }
+    ],
+    "exact_paths": [
+      "/documents/*/data"
+    ]
+  },
+  {
+    "name": "err_duplicate_version",
+    "input": {
+      "documents": [],
+      "schema_versions": [
+        {
+          "version": 1,
+          "schema": {
+            "type": "object"
+          }
+        },
+        {
+          "version": 1,
+          "schema": {
+            "type": "object"
+          }
+        }
+      ],
+      "migrations": [],
+      "target_version": 1,
+      "policy": {
+        "unknown_fields": "preserve"
+      }
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'duplicate schema version in schema_versions' - FR-10 rejects duplicate versions."
+  },
+  {
+    "name": "err_unknown_version_reference",
+    "input": {
+      "documents": [],
+      "schema_versions": [
+        {
+          "version": 1,
+          "schema": {
+            "type": "object"
+          }
+        }
+      ],
+      "migrations": [
+        {
+          "from": 1,
+          "to": 7,
+          "ops": [
+            {
+              "op": "remove_field",
+              "field": "x"
+            }
+          ]
+        }
+      ],
+      "target_version": 1,
+      "policy": {
+        "unknown_fields": "preserve"
+      }
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'migration references unknown source or target version'."
+  },
+  {
+    "name": "err_migration_cycle",
+    "input": {
+      "documents": [],
+      "schema_versions": [
+        {
+          "version": 1,
+          "schema": {
+            "type": "object"
+          }
+        },
+        {
+          "version": 2,
+          "schema": {
+            "type": "object"
+          }
+        }
+      ],
+      "migrations": [
+        {
+          "from": 1,
+          "to": 2,
+          "ops": [
+            {
+              "op": "rename_field",
+              "field": "a",
+              "to": "b"
+            }
+          ]
+        },
+        {
+          "from": 2,
+          "to": 1,
+          "ops": [
+            {
+              "op": "rename_field",
+              "field": "b",
+              "to": "a"
+            }
+          ]
+        }
+      ],
+      "target_version": 1,
+      "policy": {
+        "unknown_fields": "preserve"
+      }
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'cycle detected in migration graph' - a 1 <-> 2 pair forms a cycle."
+  },
+  {
+    "name": "err_unknown_migration_op",
+    "input": {
+      "documents": [],
+      "schema_versions": [
+        {
+          "version": 1,
+          "schema": {
+            "type": "object"
+          }
+        },
+        {
+          "version": 2,
+          "schema": {
+            "type": "object"
+          }
+        }
+      ],
+      "migrations": [
+        {
+          "from": 1,
+          "to": 2,
+          "ops": [
+            {
+              "op": "split_field",
+              "field": "a"
+            }
+          ]
+        }
+      ],
+      "target_version": 2,
+      "policy": {
+        "unknown_fields": "preserve"
+      }
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'unknown migration op name' - split_field is not rename_field/move_field/add_default/remove_field/transform_value."
+  },
+  {
+    "name": "err_malformed_registry",
+    "input": {
+      "documents": [],
+      "schema_versions": [
+        {
+          "version": 1,
+          "schema": {
+            "type": "object"
+          }
+        }
+      ],
+      "migrations": "not-a-list",
+      "target_version": 1,
+      "policy": {
+        "unknown_fields": "preserve"
+      }
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'malformed input (missing registry fields)' - migrations must be a list."
+  }
+]

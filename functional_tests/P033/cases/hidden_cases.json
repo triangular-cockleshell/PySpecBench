@@ -1,0 +1,227 @@
+[
+  {
+    "name": "init_with_salt_only",
+    "input": {
+      "command": "init",
+      "store_path": "vault.bin",
+      "passphrase": "correct horse battery staple",
+      "new_passphrase": null,
+      "key": null,
+      "value": null,
+      "kdf": {
+        "iterations": null,
+        "salt": "c2FsdHNhbHRzYWx0"
+      },
+      "bundle": null
+    },
+    "expected": {
+      "ok": true
+    },
+    "note": "FR-01 variant: init accepts a salt alone while leaving iterations at the documented default. Version 2.4 independently derives/authenticates the fixed envelope; ok alone is insufficient.",
+    "checks": [
+      {
+        "name": "actual_kdf_envelope",
+        "requirements": [
+          "FR-01"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "init_minimal_inputs",
+    "input": {
+      "command": "init",
+      "store_path": "vault.bin",
+      "passphrase": "12345678"
+    },
+    "expected": {
+      "ok": true
+    },
+    "note": "FR-01: init with only the required fields (an 8-character passphrase at the documented minimum length) succeeds. Version 2.4 independently derives/authenticates the fixed envelope; ok alone is insufficient.",
+    "checks": [
+      {
+        "name": "actual_kdf_envelope",
+        "requirements": [
+          "FR-01"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "err_kdf_iterations_below_minimum",
+    "input": {
+      "command": "init",
+      "store_path": "vault.bin",
+      "passphrase": "correct horse battery staple",
+      "new_passphrase": null,
+      "key": null,
+      "value": null,
+      "kdf": {
+        "iterations": 0,
+        "salt": null
+      },
+      "bundle": null
+    },
+    "expect_error": true,
+    "note": "Constraints: KDF iterations must meet the documented minimum; zero raises ValueError."
+  },
+  {
+    "name": "err_short_passphrase",
+    "input": {
+      "command": "init",
+      "store_path": "vault.bin",
+      "passphrase": "abc",
+      "new_passphrase": null,
+      "key": null,
+      "value": null,
+      "kdf": null,
+      "bundle": null
+    },
+    "expect_error": true,
+    "note": "Constraints: a passphrase shorter than the documented minimum length raises ValueError."
+  },
+  {
+    "name": "err_empty_store_path",
+    "input": {
+      "command": "init",
+      "store_path": "",
+      "passphrase": "correct horse battery staple",
+      "new_passphrase": null,
+      "key": null,
+      "value": null,
+      "kdf": null,
+      "bundle": null
+    },
+    "expect_error": true,
+    "note": "Error handling: an empty store_path raises ValueError."
+  },
+  {
+    "name": "err_absolute_path_variant",
+    "input": {
+      "command": "get",
+      "store_path": {
+        "$absolute_test_path": "existing-vault.bin"
+      },
+      "passphrase": "pass",
+      "new_passphrase": null,
+      "key": "k",
+      "value": null,
+      "kdf": null,
+      "bundle": null
+    },
+    "expect_error": true,
+    "note": "An absolute store_path raises ValueError for any command."
+  },
+  {
+    "name": "err_traversal_variant",
+    "input": {
+      "command": "put",
+      "store_path": "..\\..\\vault.bin",
+      "passphrase": "pass",
+      "new_passphrase": null,
+      "key": "k",
+      "value": 1,
+      "kdf": null,
+      "bundle": null
+    },
+    "expect_error": true,
+    "note": "Error handling path traversal: traversal outside the working directory raises ValueError."
+  },
+  {
+    "name": "err_import_missing_bundle",
+    "input": {
+      "command": "import",
+      "store_path": "vault.bin",
+      "passphrase": "correct horse battery staple",
+      "new_passphrase": null,
+      "key": null,
+      "value": null,
+      "kdf": null,
+      "bundle": null
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'malformed input (unknown command, missing fields)' - import requires the bundle field."
+  },
+  {
+    "name": "err_rotate_missing_new_passphrase",
+    "input": {
+      "command": "rotate",
+      "store_path": "vault.bin",
+      "passphrase": "correct horse battery staple",
+      "new_passphrase": null,
+      "key": null,
+      "value": null,
+      "kdf": null,
+      "bundle": null
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'malformed input (unknown command, missing fields)' - rotate requires new_passphrase."
+  },
+  {
+    "name": "err_unknown_command_variant",
+    "input": {
+      "command": "restore",
+      "store_path": "vault.bin",
+      "passphrase": "correct horse battery staple",
+      "new_passphrase": null,
+      "key": "k",
+      "value": 1,
+      "kdf": null,
+      "bundle": null
+    },
+    "expect_error": true,
+    "note": "Hidden variant: an unknown command is rejected even when other fields carry plausible values ('restore' is not init/put/get/list/delete/rotate/export/import)."
+  },
+  {
+    "name": "init_iteration_above_fixed_minimum",
+    "input": {
+      "command": "init",
+      "store_path": "vault.bin",
+      "passphrase": "correct horse battery staple",
+      "kdf": {
+        "iterations": 200001,
+        "salt": "MDEyMzQ1Njc4OWFiY2RlZg=="
+      }
+    },
+    "expected": {
+      "ok": true
+    },
+    "note": "FR-01: an explicit integer immediately above the fixed minimum is accepted with a valid supplied salt. Version 2.4 independently derives/authenticates the fixed envelope; ok alone is insufficient.",
+    "checks": [
+      {
+        "name": "actual_kdf_envelope",
+        "requirements": [
+          "FR-01"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "err_iteration_immediately_below_fixed_minimum",
+    "input": {
+      "command": "init",
+      "store_path": "vault.bin",
+      "passphrase": "correct horse battery staple",
+      "kdf": {
+        "iterations": 199999,
+        "salt": "MDEyMzQ1Njc4OWFiY2RlZg=="
+      }
+    },
+    "expect_error": true,
+    "note": "FR-10: only iterations differs from the valid init baseline; 199999 is below the fixed 200000 minimum."
+  },
+  {
+    "name": "err_boolean_iteration_is_not_an_integer",
+    "input": {
+      "command": "init",
+      "store_path": "vault.bin",
+      "passphrase": "correct horse battery staple",
+      "kdf": {
+        "iterations": true,
+        "salt": "MDEyMzQ1Njc4OWFiY2RlZg=="
+      }
+    },
+    "expect_error": true,
+    "note": "FR-10: bool is not accepted as a KDF integer, even though Python considers it an int subclass."
+  }
+]

@@ -1,0 +1,526 @@
+# Software Engineering Task
+
+## 1. Task
+
+**Project:** Workflow engine: DAG steps, conditions, retries, logs
+
+**Task ID:** P024  
+**Specification version:** 2.3
+
+Implement this project from scratch as a complete, executable Python project, following all requirements below.
+
+---
+
+## 2. Scenario
+
+You are building the execution engine of a local data-pipeline orchestrator. Teams define workflows as directed acyclic graphs of steps: each step has declared dependencies, a gating condition, a retry budget, and a failure policy. Steps are simulated (outputs are declared in the definition rather than produced by real services), but the engine semantics — topological scheduling, condition evaluation over upstream outputs, retry with backoff, failure propagation, and a full execution log — must match a production orchestrator. Workflows may be authored as JSON or YAML, since operators prefer YAML files.
+
+---
+
+## 3. Objective
+
+Implement a deterministic DAG workflow engine: validate structure/dependencies/cycles, execute ready steps in parallel at discrete boundaries, evaluate structured conditions over available outputs, apply retry/backoff and failure policies, and return step details, chronological logs, successful results and total_ticks. JSON and safe YAML describe the same simulated workflow.
+
+---
+
+## 4. Functional Requirements
+
+1. Provide exactly one non-null workflow object or workflow_yaml string. Safe YAML may contain acyclic anchors/aliases and JSON-compatible maps/lists/scalars only; reject custom tags, non-string keys, non-finite numbers and cyclic aliases before execution.
+2. Validate the graph: unique step ids, depends_on references existing steps, no cycles, at least one step; violations raise ValueError with the offending step id.
+3. At a tick boundary, ready steps whose dependencies all succeeded start together, in lexicographic id order for log ties; execution is parallel with no worker limit. Each attempt runs on [start,start+duration_ticks), so zero-duration attempts complete at the same boundary. Completions already due at a boundary are processed before newly ready starts.
+4. Conditions use explicit operands: a reference is {'ref':{'step_id':id,'path':[string-key or non-negative array-index,...]}}, and all other JSON values are literals; {'literal':value} escapes a literal reference-shaped object. Unknown referenced step ids or malformed paths are input errors. A missing/unavailable output/path makes the entire condition false, including within not/or, and creates a warning; it never aborts execution.
+5. Gate execution: a step whose condition evaluates false is skipped with reason "condition_false" and contributes no output; its dependents treat it as not succeeded.
+6. Output defaults to null, duration_ticks to 1, retries to 0 and on_failure to fail_workflow. Absent behavior succeeds; a supplied behavior has one non-null setting fail_first_attempts>=0 or always_fail boolean. Attempts fail/succeed at their completion boundary, and only success publishes output.
+7. retries counts additional attempts. Failed attempt a finishes at F and, if retryable, emits attempt_failed then retrying at F, with next start F+min(2^(a-1),32). The retry retains its step's occupied execution state, so dependents cannot start while it waits.
+8. Exhausted failure emits failed. continue permits independent work; once all dependencies have terminal states, a step with failed/skipped dependencies is skipped before gating, reason 'dependency:<smallest failed/skipped dependency id>'. fail_workflow aborts all unfinished work after the current boundary's completion batch; every unfinished step becomes skipped/workflow_aborted and any running attempt ends at that boundary without output.
+9. Log each started attempt, completed attempt outcome, retry transition and skipped/failed final transition. At each boundary, process already-running completions in id order, apply any abort, then resolve zero-time dependency skips and new starts in id order; zero-duration completions follow their starts before the next new-start wave. This wave order, not an unrelated event-name sort, determines equal-tick log ties.
+10. Return step records in definition order; results includes successful outputs only. start_tick is the first attempt start and end_tick the final completion/abort boundary; never-started skipped steps have both null. condition_result is null when gating was never evaluated, otherwise its boolean result. final status is failed iff any step failed, else completed; total_ticks is the last execution/backoff boundary reached.
+
+---
+
+## 5. Non-Functional Requirements
+
+1. Fully deterministic execution and reporting, including ordering of independent steps.
+2. Type hints on public APIs; no global mutable state.
+3. YAML parsing handles the documented types (maps, lists, strings, numbers, booleans, null) and rejects unknown tags.
+4. Pure JSON in/out; no network, no real time.
+
+---
+
+## 6. Constraints
+
+The following constraints are mandatory:
+
+- Python >= 3.11; PyYAML is the only allowed third-party dependency.
+- The JSON report must not depend on any third-party library.
+- Ticks are integers; duration_ticks and retries are non-negative integers.
+- Conditions use the explicit ref/path operands; arbitrary evaluation and implicit string reference interpretation are forbidden. References may name any declared step, but only successfully published outputs are available at gating time.
+- A workflow must have at least one step.
+
+---
+
+## 7. Python Version and Dependencies
+
+### Python Version
+
+>=3.11
+
+### Allowed Libraries
+
+Standard library:
+
+- dataclasses
+- json
+- typing
+
+Third-party libraries:
+
+- PyYAML
+
+### Forbidden Libraries
+
+- pandas
+- numpy
+- scipy
+- networkx
+- prefect
+- airflow
+- luigi
+- dagster
+- celery
+- flask
+- fastapi
+- requests
+- eval/exec of arbitrary code
+
+Use only the explicitly permitted implementation dependencies; test tooling is not an implementation dependency.
+
+---
+
+## 8. Public API Contract
+
+### Public API
+
+Package name: `workflowengine`  
+Entry point: `workflowengine.solve`
+
+The package exposes `solve(input_data: dict) -> dict`.
+
+The entry point accepts and returns JSON-compatible values. It must not read stdin, require a CLI, call sys.exit, or use an external service.
+
+### Input Contract
+
+The following is a contract illustration. Type markers describe fields; it is not an executable example unless explicitly labelled as one.
+
+```json
+{
+  "options": {
+    "render_report": "bool"
+  },
+  "workflow": {
+    "name": "string",
+    "steps": [
+      {
+        "behavior": {
+          "always_fail": "bool|null",
+          "fail_first_attempts": "int|null"
+        },
+        "condition": {
+          "left": "JSON literal|{'ref':{'step_id':'id','path':['key',0]}}|{'literal':JSON value}",
+          "op": "eq|neq|gt|gte|lt|lte|contains|and|or|not",
+          "operands": [
+            "condition"
+          ],
+          "right": "same operand forms as left"
+        },
+        "depends_on": [
+          "string"
+        ],
+        "duration_ticks": "int",
+        "id": "string",
+        "on_failure": "fail_workflow|continue",
+        "output": "JSON value",
+        "retries": "int"
+      }
+    ]
+  },
+  "workflow_yaml": "string|null"
+}
+```
+
+### Output Contract
+
+The following describes the result structure. Only the explicitly labelled examples below are paired input/output examples.
+
+```json
+{
+  "log": [
+    {
+      "detail": "string|null",
+      "event": "string",
+      "step_id": "string",
+      "tick": "int"
+    }
+  ],
+  "report": "string|null",
+  "results": {
+    "step_id": "JSON value"
+  },
+  "status": "completed|failed",
+  "steps": [
+    {
+      "attempts": "int",
+      "condition_result": "bool|null",
+      "end_tick": "int|null",
+      "id": "string",
+      "reason": "string|null",
+      "start_tick": "int|null",
+      "status": "succeeded|failed|skipped"
+    }
+  ],
+  "total_ticks": "int",
+  "warnings": [
+    "string"
+  ]
+}
+```
+
+### Contract Details
+
+1. workflow.name defaults to ''; depends_on to []; condition to true; options.render_report to false. IDs are nonempty unique strings; duplicate dependency ids and bool/non-integral duration/retries/index values are invalid.
+2. eq/neq/gt/gte/lt/lte/contains use exactly left/right; and/or have a nonempty operands list of conditions; not has exactly one operand. Conditions may also be literal booleans. Unknown keys/operators and wrong arity raise ValueError before execution.
+3. Deep JSON equality ignores object order, preserves array order, equates numeric 1/1.0 and distinguishes bool. Ordered comparisons require two numbers or two strings, otherwise false. contains supports string substring, list deep-equal member, or object string key, otherwise false. Referenced null is present and is not a missing reference.
+4. All reference leaves of an evaluated condition are checked for presence before boolean logic. Each distinct missing reference produces one warning string 'missing_ref:<gated_id>:<reference_step_id>:<JSON Pointer path>', ordered by gated step id, referenced id and pointer; skipped dependency/abort gates produce no warnings.
+5. Completion batches publish successes and record completed failures together before abort. A retryable failure is not a workflow abort. When several exhausted fail_workflow failures occur at one boundary, all completed outcomes are recorded, then unfinished work is skipped in id order.
+6. Log details: started/attempt_failed/succeeded use 'attempt:<number>'; retrying uses 'retry_at:<tick>'; failed uses 'retries_exhausted'; skipped uses its final reason. A successful step has reason=null and failed reason='retries_exhausted'; attempts counts starts, including an aborted running attempt.
+7. For condition_false/dependency skips end_tick is null if never started. A started workflow_aborted step keeps its first start and has end_tick equal to abort tick. All skipped steps publish no output.
+8. report is null unless render_report=true. Otherwise its first line is exactly 'Workflow <name>: <status>', its second 'Total ticks: <total_ticks>', followed by one '<id>: <step_status>' line per step in definition order. Join lines with the actual LF character (U+000A), not a literal backslash-n sequence; do not append a trailing newline.
+9. A supplied behavior may contain either or both declared setting keys, but exactly one must be non-null. The inactive fail_first_attempts/always_fail setting may be absent or explicit null. always_fail=false is an active valid setting. Empty/null-only objects, two non-null settings, unknown keys and a non-null setting of the wrong type raise ValueError. An inactive null is treated as unset, not evaluated or compared numerically.
+
+### Additional API Definitions
+
+```json
+{
+  "common_rules": [
+    "JSON-compatible values are null, booleans, finite numbers, strings, arrays, and objects with string keys. Runtime callables and non-finite numbers are not JSON values. Task-specific typed fields impose the additional restrictions described in this contract.",
+    "The contract illustrations use textual type markers. They are field descriptions, not paired runnable examples. Explicit examples and contract details define defaults, branches, and boundaries; implementation-specific choices are accepted only where this specification explicitly permits them.",
+    "Determinism compares ordered arrays and JSON values for equivalent task inputs and equivalent initial external state. If byte equality is required, compare UTF-8 JSON with sorted object keys, compact separators, unescaped Unicode, and finite numbers. Task-specific exceptions for secure random ciphertext and bundles remain in force.",
+    "Report objects require all documented fields. Additional report fields are allowed unless this task explicitly restricts an object to a fixed set of keys. This permission does not extend to objects or arrays required to retain, reconstruct, or return user data: those complete JSON values must match after only the transformations explicitly specified by the task, with array order preserved and booleans distinct from numbers. Keys of a semantic map are data governed by that map's task-specific definition, not optional report-wrapper fields."
+  ]
+}
+```
+
+### Error Behavior
+
+Malformed call-level input raises ValueError as listed below. Domain or item-level failures use the task-specific result/error policy; an edge case may be correctly handled by a specified rejection.
+
+- ValueError: input must be a dict
+- ValueError: provide exactly one of workflow or workflow_yaml
+- ValueError: invalid YAML: <parser message>
+- ValueError: steps must be a non-empty list
+- ValueError: duplicate step id: <id>
+- ValueError: unknown dependency: <id>
+- ValueError: cycle detected involving step: <id>
+- ValueError: unknown condition operator: <op>
+- ValueError: condition reference syntax invalid: <ref>
+- ValueError: behavior always_fail and fail_first_attempts both non-null for step <id>
+- ValueError: retries must be a non-negative integer
+- ValueError: duration_ticks must be a non-negative integer
+- ValueError: on_failure must be fail_workflow or continue
+- ValueError: unknown referenced step, malformed explicit operand/path or wrong condition arity
+- ValueError: non-JSON/cyclic YAML or malformed options/defaulted fields
+
+### Paired Examples
+
+Each entry below supplies a complete input and its expected result, or the expected exception type.
+
+```json
+[
+  {
+    "input": {
+      "workflow": {
+        "name": "tiny",
+        "steps": [
+          {
+            "duration_ticks": 0,
+            "id": "s",
+            "output": 1
+          }
+        ]
+      }
+    },
+    "name": "zero_duration_success",
+    "output": {
+      "log": [
+        {
+          "detail": "attempt:1",
+          "event": "started",
+          "step_id": "s",
+          "tick": 0
+        },
+        {
+          "detail": "attempt:1",
+          "event": "succeeded",
+          "step_id": "s",
+          "tick": 0
+        }
+      ],
+      "report": null,
+      "results": {
+        "s": 1
+      },
+      "status": "completed",
+      "steps": [
+        {
+          "attempts": 1,
+          "condition_result": true,
+          "end_tick": 0,
+          "id": "s",
+          "reason": null,
+          "start_tick": 0,
+          "status": "succeeded"
+        }
+      ],
+      "total_ticks": 0,
+      "warnings": []
+    }
+  },
+  {
+    "input": {
+      "options": {
+        "render_report": true
+      },
+      "workflow": {
+        "name": "tiny",
+        "steps": [
+          {
+            "duration_ticks": 0,
+            "id": "s",
+            "output": 1
+          }
+        ]
+      }
+    },
+    "name": "rendered_zero_duration_success",
+    "output": {
+      "log": [
+        {
+          "detail": "attempt:1",
+          "event": "started",
+          "step_id": "s",
+          "tick": 0
+        },
+        {
+          "detail": "attempt:1",
+          "event": "succeeded",
+          "step_id": "s",
+          "tick": 0
+        }
+      ],
+      "report": "Workflow tiny: completed\nTotal ticks: 0\ns: succeeded",
+      "results": {
+        "s": 1
+      },
+      "status": "completed",
+      "steps": [
+        {
+          "attempts": 1,
+          "condition_result": true,
+          "end_tick": 0,
+          "id": "s",
+          "reason": null,
+          "start_tick": 0,
+          "status": "succeeded"
+        }
+      ],
+      "total_ticks": 0,
+      "warnings": []
+    }
+  }
+]
+```
+
+---
+
+## 9. Edge Cases
+
+Correctly handle each case according to its specified success, result-error, or exception policy:
+
+- Single step with no dependencies.
+- Long linear chain: executes in documented order.
+- Diamond dependencies: a step shared by two dependents executes once.
+- Condition false skips the step; dependents are skipped with reason naming the dependency.
+- A gating reference to an unavailable skipped/failed step output is false with warning; a failed declared dependency skips gating entirely.
+- always_fail with retries 3 and continue: 4 attempts, workflow continues.
+- fail_workflow aborts unfinished independent work after the current completion batch.
+- Backoff capped at 32 ticks across many retries.
+- fail_first_attempts equal to retries: succeeds on the last attempt.
+- All reference leaves are checked before and/or/not logic, so missing data cannot be negated into success.
+- Outputs of any JSON type propagate unmodified.
+- YAML workflows with anchors equal their JSON equivalents.
+- Lexicographic ordering of independent steps at the same tick.
+- Zero-duration attempts complete at their start boundary; failed retries still wait the positive declared backoff.
+
+---
+
+## 10. Performance Requirements
+
+- The 10,000-step linear-workflow scale has an uncalibrated 5-second target under the common protocol; a quantitative verdict requires a frozen workload.
+- Condition evaluation must not rescan unrelated outputs.
+- Graph validation must be near-linear in steps plus edges; no exponential exploration.
+
+### Measurement Protocol
+
+1. Reference environment: Intel Core Ultra 9 185H, 32 GB RAM as reported, Python 3.13.6. Run one benchmark process at a time; record power mode, OS, dependency versions, and background CPU load. Numeric timing limits apply to this environment, not an unspecified faster or slower machine.
+2. For an explicitly defined workload, prepare identical fresh inputs and filesystem fixtures outside timing, perform one warm-up and five measured runs, and compare the median wall-clock time of the specified operation with its limit. Module import, dependency installation, fixture generation, and JSON serialization outside solve are excluded from solve timing; processing and construction of the returned value are included. A separately stated serialization or other operation target measures that named operation instead. Mutating workloads use fresh equivalent fixtures for every run.
+3. A quantitative pass/fail workload must fix record sizes, candidate counts, graph shape, seeds, and queried operations in addition to the headline count. If these are not specified, the headline is a scale target and complexity check, not a quantitative rejection criterion. Do not substitute an undisclosed adversarial workload for a stated benign workload.
+4. Where the text says 'few seconds' without a number, the scale target is 5 seconds under this protocol. Phrases such as 'reasonable memory', 'few minutes', or an unspecified 'documented budget' are qualitative targets until a concrete workload and numeric limit are specified; they cannot alone cause a quantitative pass/fail decision.
+5. Auxiliary working memory excludes the caller's already-materialized input and final result-only storage, but includes indexes, deduplication/aggregation state, caches, and temporary buffers created by the implementation. Working state remains counted even if later returned in a checkpoint or result. Report total process peak separately. A chunk limit bounds transient record buffers; required persistent indexes and group/dedup state must be accounted for separately. An explicitly scoped task-specific numeric limit applies to its stated component.
+6. Timing variation does not affect functional correctness. A cold/warm speed comparison uses equivalent fixtures and medians under this protocol, not a demand that every individual repeated call be faster. Performance targets in this revision are specification targets and do not assert that this revision has empirically calibrated an implementation.
+
+---
+
+## 11. Architecture Requirements
+
+- Graph validation must be separable from execution scheduling.
+- Condition evaluation must be a self-contained component with a documented interface.
+- YAML/JSON input handling must be a thin adapter over the same internal representation.
+
+---
+
+## 12. Repository Structure
+
+```text
+project/
+├── pyproject.toml
+├── README.md
+├── src/
+│   └── workflowengine/
+│       └── __init__.py
+└── tests/
+```
+
+Mandatory files:
+
+- pyproject.toml
+- README.md
+- src/workflowengine/__init__.py
+- src/workflowengine/schema.py
+- src/workflowengine/validate.py
+- src/workflowengine/conditions.py
+- src/workflowengine/scheduler.py
+- src/workflowengine/executor.py
+- src/workflowengine/report.py
+- tests/test_validate.py
+- tests/test_conditions.py
+- tests/test_execute.py
+- tests/test_retries.py
+- tests/test_yaml.py
+- tests/test_errors.py
+
+Mandatory directories:
+
+- src/workflowengine
+- tests
+
+---
+
+## 13. Acceptance Criteria
+
+1. AC-01: solve() returns the documented output structure.
+2. AC-02: Execution order respects dependencies and documented tie rules.
+3. AC-03: All condition operators behave as documented, including missing-key handling.
+4. AC-04: Retries and backoff ticks match the documented schedule.
+5. AC-05: Both failure policies behave exactly as documented.
+6. AC-06: Steps depending on failed/skipped steps are skipped with named reasons.
+7. AC-07: YAML and JSON forms produce identical results.
+8. AC-08: All documented validation errors raise ValueError.
+9. AC-09: The 10,000-step scale is reported under the common protocol; uncalibrated scale targets alone are not quantitative rejection thresholds.
+10. AC-10: The package is multi-module with type hints.
+
+---
+
+## 14. Testing Requirements
+
+### Functional
+
+- Parallel ready-step execution and chronological boundary/wave ordering.
+- Explicit condition operands, missing-data warnings, retries and both failure policies.
+- YAML/JSON equivalence, successful output propagation and fixed rendered report.
+
+### Boundary
+
+- Diamond graphs, simultaneous failures/successes, zero durations and retry-cap equality.
+- Missing/null references, not/or nesting, dependency skips and running aborts.
+
+### Error Handling
+
+- Cycles, duplicate/unknown graph ids, malformed conditions/behavior/options and unsafe YAML.
+
+### Properties and Invariants
+
+- Only succeeded dependencies permit starts; failed/skipped dependencies bypass gating.
+- Logs are nondecreasing in tick with fixed wave ties; repeated calls have identical reports.
+
+### Public Test Targets
+
+- Parallel ready-step execution and chronological boundary/wave ordering.
+- Explicit condition operands, missing-data warnings, retries and both failure policies.
+- YAML/JSON equivalence, successful output propagation and fixed rendered report.
+
+---
+
+## 15. Implementation Notes
+
+- No algorithm, data structure, or internal design is prescribed; only observable behavior is specified.
+- How scheduling and retry delays are implemented is intentionally left unspecified.
+- The evaluator should test observable behavior rather than internal implementation details.
+
+---
+
+## Implementation Instructions
+
+Implement the complete project from scratch.
+
+Do not provide a partial implementation.
+
+Do not leave TODOs, placeholders, stubs, or unimplemented functions.
+
+Follow the specified public API exactly.
+
+Follow all functional requirements.
+
+Follow all constraints.
+
+Use only the explicitly permitted dependencies.
+
+Handle the specified edge cases.
+
+Respect the specified performance requirements.
+
+Respect the specified architectural requirements.
+
+Create the required repository structure.
+
+The implementation must be executable in the target Python environment.
+
+Before considering the task complete:
+
+1. Inspect the repository structure.
+2. Implement all required components.
+3. Verify that the required public API can be imported.
+4. Verify that the implementation follows the specified input/output contract.
+5. Check important edge cases.
+6. Run appropriate local validation or tests if available.
+7. Fix any discovered implementation problems.
+8. Ensure that no required functionality remains incomplete.
+
+Do not modify the public API unless the task specification explicitly requires such a change.
+
+Do not introduce dependencies outside the allowed dependency list.
+
+Do not hard-code outputs for particular examples.
+
+Do not implement only the easiest subset of the requirements.
+
+The final implementation should be a complete, maintainable, and executable solution to the task described above.

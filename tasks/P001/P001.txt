@@ -1,0 +1,407 @@
+# Software Engineering Task
+
+## 1. Task
+
+**Project:** Package dependency resolver with version constraints and cycle detection
+
+**Task ID:** P001  
+**Specification version:** 2.3
+
+Implement this project from scratch as a complete, executable Python project, following all requirements below.
+
+---
+
+## 2. Scenario
+
+You are building the dependency resolution engine for a package manager used in an air-gapped enterprise environment. Engineers feed it a registry snapshot (which packages and versions exist, plus what each version depends on) and a set of root requirements, and it must produce a concrete, deterministic install plan — or explain precisely why no valid plan exists. Reproducibility matters: the same input must always yield the same plan, so tie-breaking must be stable across runs and machines.
+
+---
+
+## 3. Objective
+
+Implement a package dependency resolver that parses PEP 440-style version constraints, resolves a set of root requirements against a local registry snapshot, detects dependency cycles, and returns either a deterministic resolution plan or a detailed, machine-readable unsatisfiability report.
+
+---
+
+## 4. Functional Requirements
+
+1. Parse PEP 440 version specifiers ==, !=, <, <=, >, >=, ~=, wildcard equality/inequality, and comma-separated intersections. Invalid requirement/version syntax raises ValueError with the offending text.
+2. Validate every registry entry, including entries not selected in the plan: version metadata must be well-formed and each registry-internal dependency must name a registered package. Such structural defects raise ValueError.
+3. Resolve the transitive closure of roots using exactly one version per reachable package; only packages reachable through dependencies of selected versions appear in the plan. Pins constrain reachable packages and do not independently add packages.
+4. Report resolved if any complete valid plan exists, including when an initially preferred version is infeasible; otherwise report unsatisfiable. Correctness must not depend on a greedy first-conflict decision.
+5. On unsatisfiable input return a subset-minimal set of conflicting top-level root and reachable-pin requirements, expressed as sorted, unique requirement strings. Subset-minimal means the set is infeasible and removing any one member makes it feasible; minimum cardinality is not required. Any valid subset-minimal set is acceptable.
+6. Report cycle groups in the selected plan's dependency graph, including self-loops. A group is a maximal mutually reachable set of package names, not an enumeration of every possible simple cycle; a cycle alone does not make a plan invalid.
+7. Honor pins as exact versions for reachable packages; a syntactically valid unavailable or contradictory pin makes the rooted resolution unsatisfiable, rather than a structural exception.
+8. Choose a deterministic preferred complete plan under the documented global comparison: minimize unmarked prerelease selections, then prefer the highest version vector in lexicographically sorted registry-package order. Return package-keyed output objects in lexicographic package order.
+9. Packages enabled in input prerelease_allowed may use prereleases without a preference penalty. Other packages prefer stable complete plans; prereleases remain eligible as a fallback when stable choices cannot form a complete plan.
+10. Return the status, selected plan, accumulated specifiers for every selected package, cycle groups, diagnostics, and conflicts. On failure plan and constraints are empty objects, cycles is empty, and conflicts is the subset-minimal report.
+
+---
+
+## 5. Non-Functional Requirements
+
+1. Identical logical input produces identical plan selection, ordering, and cycle groups across runs and platforms; an independently valid subset-minimal conflict set need not match one reference set.
+2. No network, external services, filesystem access, real clock, or mutable state shared across solve calls.
+3. Public functions are type-annotated and documented.
+4. Meet the frozen benchmark's performance targets without sacrificing completeness or soundness; no worst-case polynomial or non-exponential guarantee is asserted for arbitrary constraint systems.
+
+---
+
+## 6. Constraints
+
+The following constraints are mandatory:
+
+- Python >= 3.11; implementation uses only the allowed standard-library modules, with no pre-built resolution, version-parsing, or graph library.
+- Input and output are JSON-compatible; every package name is a case-sensitive ASCII token matching [A-Za-z0-9][A-Za-z0-9._-]*, with no whitespace or specifier punctuation, and is not normalized as a distribution name.
+- Root and dependency strings consist of a package name followed by supported PEP 440 specifiers; bare package names mean unrestricted versions.
+- Structural validation errors raise ValueError; a well-formed but infeasible rooted request returns unsatisfiable.
+
+---
+
+## 7. Python Version and Dependencies
+
+### Python Version
+
+>=3.11
+
+### Allowed Libraries
+
+Standard library:
+
+- json
+- re
+- typing
+- dataclasses
+- functools
+
+Third-party libraries:
+
+None.
+
+### Forbidden Libraries
+
+- pandas
+- numpy
+- scipy
+- networkx
+- packaging
+- poetry
+- poetry-core
+- pydantic
+
+Use only the explicitly permitted implementation dependencies; test tooling is not an implementation dependency.
+
+---
+
+## 8. Public API Contract
+
+### Public API
+
+Package name: `depresolve`  
+Entry point: `depresolve.solve`
+
+The package exposes `solve(input_data: dict) -> dict`.
+
+The entry point accepts and returns JSON-compatible values. It must not read stdin, require a CLI, call sys.exit, or use an external service.
+
+### Input Contract
+
+The following is a contract illustration. Type markers describe fields; it is not an executable example unless explicitly labelled as one.
+
+```json
+{
+  "pins": {
+    "package name": "exact version string (optional mapping)"
+  },
+  "prerelease_allowed": {
+    "package name": "boolean (optional mapping; default false)"
+  },
+  "registry": {
+    "package name": {
+      "version string": {
+        "dependencies": [
+          "requirement string"
+        ],
+        "released_at": "ISO-8601 string|null (optional)"
+      }
+    }
+  },
+  "roots": [
+    "requirement string"
+  ]
+}
+```
+
+### Output Contract
+
+The following describes the result structure. Only the explicitly labelled examples below are paired input/output examples.
+
+```json
+{
+  "conflicts": [
+    "top-level requirement string"
+  ],
+  "constraints": {
+    "package name": "comma-joined accumulated specifier clauses"
+  },
+  "cycles": [
+    [
+      "package name"
+    ]
+  ],
+  "diagnostics": [
+    "descriptive string"
+  ],
+  "plan": {
+    "package name": "selected registry version string"
+  },
+  "status": "resolved|unsatisfiable"
+}
+```
+
+### Contract Details
+
+1. input_schema and output_schema are structural descriptors, not literal inputs or paired execution results. Only examples contain executable input/output pairs.
+2. solve accepts one JSON-compatible dict and returns a JSON-compatible dict. Validate structural inputs before producing a result; reject non-finite numbers and reject booleans where a numeric or integer value is required.
+3. Required output fields are always present. Human-readable diagnostic messages need to explain the cause; their exact wording is not part of the contract unless explicitly specified.
+4. roots and registry are required; roots may be empty. pins and prerelease_allowed default to empty objects. Registry keys, parsed root/dependency names, and pins/prerelease_allowed keys all obey [A-Za-z0-9][A-Za-z0-9._-]*. A requirement is that complete name token optionally followed by whitespace and supported specifiers; delimiters cannot be part of the name. Unknown root packages and well-formed unavailable pins are resolution failures, whereas unknown registry-internal dependency names are structural errors.
+5. Empty roots return resolved with empty plan, constraints, cycles, diagnostics, and conflicts after validating the registry and configuration; unreachable pins do not add roots.
+6. All registered version strings obey PEP 440 comparison semantics. Equal normalized versions are distinguished by earliest released_at; missing timestamps sort after present timestamps, then the raw version key breaks ties lexicographically. Naive released_at values are treated as UTC.
+7. Global plan comparison first minimizes the number of prerelease selections for packages not marked prerelease_allowed. It then compares version choices in sorted registry-name order, preferring higher PEP 440 versions; an absent package sorts below any present version. Equal-version registry entries use the metadata tie-breaking rule.
+8. A pin is represented in conflicts as package==version. Infeasibility of a candidate conflict set is checked against the fixed complete registry with the same prerelease rules, treating strings present among original roots as roots and other pin strings as conditional reachable-package constraints. A string present as both root and pin has root semantics; that identical pin is redundant. Duplicate identical requirements appear once. Internal requirements belong to the fixed selected-version registry and are not independent conflict-set members; a failing candidate branch alone is not evidence that the full request is unsatisfiable.
+9. constraints includes exactly the plan's package names. Each value joins sorted, unique, whitespace-stripped atomic specifier clauses contributed by active roots, selected dependencies, and reachable pins; unrestricted requirements contribute no clause and produce an empty string when no other clause applies.
+10. Cycle groups include only selected-version edges, contain sorted member names, and are sorted lexicographically. Singletons appear only for a self-loop. unsatisfiable has no selected graph and returns cycles=[].
+11. resolved always has conflicts=[]. unsatisfiable always has plan={}, constraints={}, cycles=[], and a non-empty subset-minimal conflicts list. Diagnostic prose is explanatory and is not compared byte-for-byte across independent implementations.
+12. Validation and output construction may make bounded passes over supplied input. Search memory and time may grow with the actual search; there is no shared memoization growth across calls.
+
+### Additional API Definitions
+
+```json
+{
+  "common_rules": [
+    "JSON-compatible values are null, booleans, finite numbers, strings, arrays, and objects with string keys. Runtime callables and non-finite numbers are not JSON values. Task-specific typed fields impose the additional restrictions described in this contract.",
+    "The contract illustrations use textual type markers. They are field descriptions, not paired runnable examples. Explicit examples and contract details define defaults, branches, and boundaries; implementation-specific choices are accepted only where this specification explicitly permits them.",
+    "Determinism compares ordered arrays and JSON values for equivalent task inputs and equivalent initial external state. If byte equality is required, compare UTF-8 JSON with sorted object keys, compact separators, unescaped Unicode, and finite numbers. Task-specific exceptions for secure random ciphertext and bundles remain in force.",
+    "Report objects require all documented fields. Additional report fields are allowed unless this task explicitly restricts an object to a fixed set of keys. This permission does not extend to objects or arrays required to retain, reconstruct, or return user data: those complete JSON values must match after only the transformations explicitly specified by the task, with array order preserved and booleans distinct from numbers. Keys of a semantic map are data governed by that map's task-specific definition, not optional report-wrapper fields."
+  ]
+}
+```
+
+### Error Behavior
+
+Malformed call-level input raises ValueError as listed below. Domain or item-level failures use the task-specific result/error policy; an edge case may be correctly handled by a specified rejection.
+
+- ValueError: malformed requirement, version, pin, or prerelease_allowed value
+- ValueError: unknown package in a registry-internal dependency reference
+- ValueError: invalid registry or metadata structure, including an invalid released_at timestamp
+
+### Paired Examples
+
+Each entry below supplies a complete input and its expected result, or the expected exception type.
+
+```json
+[
+  {
+    "input": {
+      "registry": {
+        "app": {
+          "1.0": {
+            "dependencies": []
+          }
+        }
+      },
+      "roots": [
+        "app==1.0"
+      ]
+    },
+    "name": "one exact root",
+    "output": {
+      "conflicts": [],
+      "constraints": {
+        "app": "==1.0"
+      },
+      "cycles": [],
+      "diagnostics": [],
+      "plan": {
+        "app": "1.0"
+      },
+      "status": "resolved"
+    }
+  }
+]
+```
+
+---
+
+## 9. Edge Cases
+
+Correctly handle each case according to its specified success, result-error, or exception policy:
+
+- Empty roots, including valid unreachable pins: a validated empty resolved plan.
+- Empty registry or absent root package: unsatisfiable, not a registry-internal-reference exception.
+- Missing registry-internal dependency names: ValueError even if that version is not selected.
+- Self-loops, multi-package cycle groups, and overlapping cycles within one mutually reachable group.
+- Diamond dependencies requiring alternate versions; infeasible diamonds with subset-minimal conflict reports.
+- Repeated roots and dependencies intersect their constraints; duplicate strings do not create duplicate conflict entries.
+- Wildcards matching no versions; stable candidates that cannot form a complete plan; prerelease-only solutions.
+- Exact pins on indirect dependencies, unreachable pins, and syntactically valid unavailable pinned versions.
+- Equal normalized version keys with equal, missing, or different release timestamps.
+- Package names differing only in case remain distinct.
+
+---
+
+## 10. Performance Requirements
+
+- Target resolution of the frozen workload with 5,000 packages and approximately 40,000 dependency edges in under 5 seconds under the common performance protocol.
+- The workload must fix candidate-version counts and dependency/conflict structure; this target is not a worst-case guarantee for arbitrary version-constraint systems.
+- Report auxiliary search state separately from supplied registry/requirements and returned reports; do not retain cross-call state.
+- Repeated solves of identical input yield the same preferred plan and comparable measured runtime.
+
+### Measurement Protocol
+
+1. Reference environment: Intel Core Ultra 9 185H, 32 GB RAM as reported, Python 3.13.6. Run one benchmark process at a time; record power mode, OS, dependency versions, and background CPU load. Numeric timing limits apply to this environment, not an unspecified faster or slower machine.
+2. For an explicitly defined workload, prepare identical fresh inputs and filesystem fixtures outside timing, perform one warm-up and five measured runs, and compare the median wall-clock time of the specified operation with its limit. Module import, dependency installation, fixture generation, and JSON serialization outside solve are excluded from solve timing; processing and construction of the returned value are included. A separately stated serialization or other operation target measures that named operation instead. Mutating workloads use fresh equivalent fixtures for every run.
+3. A quantitative pass/fail workload must fix record sizes, candidate counts, graph shape, seeds, and queried operations in addition to the headline count. If these are not specified, the headline is a scale target and complexity check, not a quantitative rejection criterion. Do not substitute an undisclosed adversarial workload for a stated benign workload.
+4. Where the text says 'few seconds' without a number, the scale target is 5 seconds under this protocol. Phrases such as 'reasonable memory', 'few minutes', or an unspecified 'documented budget' are qualitative targets until a concrete workload and numeric limit are specified; they cannot alone cause a quantitative pass/fail decision.
+5. Auxiliary working memory excludes the caller's already-materialized input and final result-only storage, but includes indexes, deduplication/aggregation state, caches, and temporary buffers created by the implementation. Working state remains counted even if later returned in a checkpoint or result. Report total process peak separately. A chunk limit bounds transient record buffers; required persistent indexes and group/dedup state must be accounted for separately. An explicitly scoped task-specific numeric limit applies to its stated component.
+6. Timing variation does not affect functional correctness. A cold/warm speed comparison uses equivalent fixtures and medians under this protocol, not a demand that every individual repeated call be faster. Performance targets in this revision are specification targets and do not assert that this revision has empirically calibrated an implementation.
+
+---
+
+## 11. Architecture Requirements
+
+- Constraint parsing must be isolated from the resolution engine so either can change independently.
+- Registry access must sit behind a small interface so the JSON snapshot could later be swapped for another source without touching the core resolver.
+- Diagnostics (cycles, warnings) must be produced separately from the resolution decision logic.
+
+---
+
+## 12. Repository Structure
+
+```text
+project/
+├── pyproject.toml
+├── README.md
+├── src/
+│   └── depresolve/
+│       └── __init__.py
+└── tests/
+```
+
+Mandatory files:
+
+- pyproject.toml
+- README.md
+- src/<package>/__init__.py
+- tests/
+
+Mandatory directories:
+
+- src/<package>
+- tests
+
+---
+
+## 13. Acceptance Criteria
+
+1. All ten functional requirements are implemented and observable through solve.
+2. Every selected version satisfies every active requirement, and all and only reachable packages are selected.
+3. Complete valid plans are found when they exist, including alternate-version and prerelease fallback cases.
+4. Global plan selection follows the declared preference comparison and metadata tie-breaking.
+5. An unsatisfiable report has a non-empty, independently verifiable subset-minimal conflict set; its exact choice is not required to match one reference set.
+6. Cycle groups are deterministic, include self-loops, and do not themselves invalidate resolution.
+7. Both output status branches have every declared field, with constraints covering exactly the selected packages on success.
+8. Structural errors raise ValueError; absent roots and well-formed infeasible pins yield unsatisfiable.
+9. The frozen 5,000-package workload meets its measured target; no general non-exponential search guarantee is claimed.
+10. No third-party implementation libraries, filesystem/network access, or mutable cross-call state are used.
+11. Constraint parsing, registry access, resolution, and diagnostics remain separable and public APIs are type-annotated.
+
+---
+
+## 14. Testing Requirements
+
+### Functional
+
+- Supported operators, wildcard forms, and accumulated intersections.
+- Complete transitive resolution, alternate-version feasibility, pins, and global plan preference.
+- Stable-first complete-plan preference and marked/unmarked prerelease behavior.
+- Selected-graph cycle groups and both output status branches.
+
+### Boundary
+
+- Empty roots/registry, absent roots, repeated constraints, and unreachable pins.
+- Equal normalized versions and release timestamp ties.
+- Multiple valid subset-minimal explanations and overlapping cycles.
+
+### Error Handling
+
+- Malformed requirements/metadata and unknown registry-internal dependencies.
+- Invalid pins or prerelease_allowed structure; a well-formed unavailable pin is not a structural error.
+
+### Properties and Invariants
+
+- Soundness, completeness on small exhaustively enumerable registries, and deterministic preferred plans under mapping-key permutations.
+- A reported conflict set is infeasible and every single-member removal is feasible under its declared root/pin interpretation.
+- No shared state is retained between calls.
+
+### Public Test Targets
+
+- Operators, a simple transitive plan, pins, selected cycle groups, and resolved/unsatisfiable shapes.
+
+---
+
+## 15. Implementation Notes
+
+- The resolution strategy is intentionally left unspecified.
+- No solution, algorithm, or design is prescribed; any correct, deterministic approach is acceptable.
+- The evaluator tests observable behavior rather than internal implementation.
+- Performance requirements must be met without sacrificing correctness or determinism.
+
+---
+
+## Implementation Instructions
+
+Implement the complete project from scratch.
+
+Do not provide a partial implementation.
+
+Do not leave TODOs, placeholders, stubs, or unimplemented functions.
+
+Follow the specified public API exactly.
+
+Follow all functional requirements.
+
+Follow all constraints.
+
+Use only the explicitly permitted dependencies.
+
+Handle the specified edge cases.
+
+Respect the specified performance requirements.
+
+Respect the specified architectural requirements.
+
+Create the required repository structure.
+
+The implementation must be executable in the target Python environment.
+
+Before considering the task complete:
+
+1. Inspect the repository structure.
+2. Implement all required components.
+3. Verify that the required public API can be imported.
+4. Verify that the implementation follows the specified input/output contract.
+5. Check important edge cases.
+6. Run appropriate local validation or tests if available.
+7. Fix any discovered implementation problems.
+8. Ensure that no required functionality remains incomplete.
+
+Do not modify the public API unless the task specification explicitly requires such a change.
+
+Do not introduce dependencies outside the allowed dependency list.
+
+Do not hard-code outputs for particular examples.
+
+Do not implement only the easiest subset of the requirements.
+
+The final implementation should be a complete, maintainable, and executable solution to the task described above.

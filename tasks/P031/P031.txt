@@ -1,0 +1,408 @@
+# Software Engineering Task
+
+## 1. Task
+
+**Project:** State machine framework with guarded transitions
+
+**Task ID:** P031  
+**Specification version:** 2.3
+
+Implement this project from scratch as a complete, executable Python project, following all requirements below.
+
+---
+
+## 2. Scenario
+
+You are building the state machine framework used by a local IoT device controller. Device firmware is modeled as finite state machines: a set of states, a designated initial state, and transitions triggered by events. Transitions can be guarded by conditions over a context dictionary (device readings, configuration values) and can emit an optional log entry when taken. The framework must validate machine definitions up front, process scripts of events deterministically, record every guard evaluation and transition, and report unhandled events instead of crashing. The same framework is also used to analyze machines statically (unreachable states, missing transitions), so validation results must be part of the public output.
+
+---
+
+## 3. Objective
+
+Implement the framework: (1) validate a machine definition — states exist, initial state is a declared state, transitions reference only declared states, no duplicate (from, event) pairs; (2) execute a script of events where each event may also update the context by merging a context delta; (3) for each event, evaluate applicable guards (structured conditions over the context), take exactly one transition when allowed, and record the outcome; (4) return the full history, final state, warnings, visited states and static validation results.
+
+---
+
+## 4. Functional Requirements
+
+1. Accept a machine definition: name, initial state, declared states list, and transitions with from, event, to, optional guard (structured condition) and optional log string emitted when the transition is taken.
+2. Validate the definition up front and report errors: unknown state references, duplicate (from, event) pairs, missing initial state, empty states list, invalid guard structure.
+3. Report static warnings: states unreachable from the initial state, and transitions whose to-state has no incoming reachable path.
+4. Execute a script: each script entry has an event name and an optional context delta dict merged into the machine context (later entries override earlier values; values are JSON-compatible).
+5. For each event, evaluate the guard of the transition defined for the current state and that event; a missing context key referenced by a guard evaluates to false and produces a warning.
+6. Take the transition when the guard is true or absent: record state_before, state_after, the guard result, and the transition's log string if any; self-transitions (from == to) are allowed and still recorded.
+7. Handle unhandled events: an event with no transition defined for the current state produces a history entry with transitioned false and reason "unhandled_event"; the state does not change; a warning is collected.
+8. Handle guard-false: history entry with transitioned false and reason "guard_false"; state unchanged.
+9. Return the execution history in script order, final state, visited states (first-visit order), warnings, and the static validation summary.
+
+---
+
+## 5. Non-Functional Requirements
+
+1. Fully deterministic for identical input.
+2. Type hints on public APIs; no global mutable state; a fresh machine instance per solve call.
+3. Pure JSON in/out; no network, no randomness.
+4. Guard evaluation must be a separate, documented component shared with other tooling.
+
+---
+
+## 6. Constraints
+
+The following constraints are mandatory:
+
+- Python >= 3.11, standard library only.
+- Guard conditions use the documented structured form with operators eq, neq, gt, gte, lt, lte, contains, and, or, not; operands are literals or context key references (e.g. context.battery_level).
+- Context keys are non-empty strings; values are JSON-compatible.
+- Event names are non-empty strings; script entries are processed strictly in order.
+- The initial state is entered before any event is processed.
+
+---
+
+## 7. Python Version and Dependencies
+
+### Python Version
+
+>=3.11
+
+### Allowed Libraries
+
+Standard library:
+
+- dataclasses
+- json
+- typing
+
+Third-party libraries:
+
+None.
+
+### Forbidden Libraries
+
+- pandas
+- numpy
+- scipy
+- networkx
+- transitions
+- automaton
+- sismic
+- flask
+- fastapi
+- requests
+
+Use only the explicitly permitted implementation dependencies; test tooling is not an implementation dependency.
+
+---
+
+## 8. Public API Contract
+
+### Public API
+
+Package name: `statemachine`  
+Entry point: `statemachine.solve`
+
+The package exposes `solve(input_data: dict) -> dict`.
+
+The entry point accepts and returns JSON-compatible values. It must not read stdin, require a CLI, call sys.exit, or use an external service.
+
+### Input Contract
+
+The following is a contract illustration. Type markers describe fields; it is not an executable example unless explicitly labelled as one.
+
+```json
+{
+  "machine": {
+    "initial": "string",
+    "name": "string",
+    "states": [
+      "string"
+    ],
+    "transitions": [
+      {
+        "event": "string",
+        "from": "string",
+        "guard": "optional/null, or binary {op,left,right} / composite {op,operands}; see the closed grammar in contract_details",
+        "log": "string|null",
+        "to": "string"
+      }
+    ]
+  },
+  "script": [
+    {
+      "context_delta": {
+        "key": "JSON value"
+      },
+      "event": "string"
+    }
+  ]
+}
+```
+
+### Output Contract
+
+The following describes the result structure. Only the explicitly labelled examples below are paired input/output examples.
+
+```json
+{
+  "final_state": "string",
+  "history": [
+    {
+      "event": "string",
+      "guard_evaluated": "bool",
+      "guard_result": "bool|null",
+      "log": "string|null",
+      "reason": "ok|guard_false|unhandled_event",
+      "state_after": "string",
+      "state_before": "string",
+      "transitioned": "bool"
+    }
+  ],
+  "validation": {
+    "errors": [
+      "string"
+    ],
+    "warnings": [
+      "string"
+    ]
+  },
+  "visited_states": [
+    "string"
+  ],
+  "warnings": [
+    "string"
+  ]
+}
+```
+
+### Contract Details
+
+1. Invalid machine/script/guard declarations raise global ValueError before script execution. Static reachability starts at initial and ignores guards; initial is always reachable. Missing/null guard means unconditional. Context starts as {} and each context_delta shallowly replaces literal top-level keys before the current guard is evaluated.
+2. Guard grammar is closed: eq/neq/gt/gte/lt/lte/contains require exactly op,left,right. and/or require exactly op,operands with a non-empty list of guards; not requires exactly op,operands with exactly one guard. Unknown keys/operators, malformed arity and the empty context. reference are ValueError even with an empty script. Operands may be any JSON literal; a string starting context. references the exact non-empty top-level key after that prefix, on either side. No dotted traversal is performed and strings with that prefix are references rather than literal strings.
+3. eq/neq use deep JSON equality: object key order is irrelevant, array order matters, int/float compare numerically, and bool remains distinct from numbers. gt/gte/lt/lte compare two numbers excluding bool or two strings in Unicode lexicographic order; unlike types and other JSON types evaluate false. contains uses case-sensitive substring for string/string, deep JSON element membership for a list, and exact string-key membership for an object; unsupported operand types evaluate false. and/or/not have their ordinary Boolean meanings.
+4. Before evaluating an applicable guard, inspect references in its entire tree, including branches that would short-circuit. Any missing context key makes the whole guard false, including under not/or, and produces one warning per distinct missing key in sorted key order. Other type-incompatible comparisons are false without warnings. Guardless and unhandled events have guard_evaluated=false and guard_result=null; a present guard has guard_evaluated=true and a Boolean guard_result.
+5. Warning strings have fixed semantic wire forms; JSON fragments use compact JSON, unescaped Unicode and sorted object keys. Static validation.warnings first lists unreachable_state:<JSON state string> in lexicographic state order, then unreachable_transition:<JSON [from,event,to]> for transitions whose to-state is unreachable, sorted by (from,event,to). Runtime warnings follow script order: missing_context:<zero-based index>:<JSON key string> for missing keys, or unhandled_event:<index>:<JSON event string>. No other warning is emitted. validation.errors=[] on success.
+6. visited_states begins with initial and appends each new state only on its first successful entry. Every script entry produces exactly one ordered history entry. log is returned only for a successful transition, including a self-transition.
+
+### Additional API Definitions
+
+```json
+{
+  "common_rules": [
+    "JSON-compatible values are null, booleans, finite numbers, strings, arrays, and objects with string keys. Runtime callables and non-finite numbers are not JSON values. Task-specific typed fields impose the additional restrictions described in this contract.",
+    "The contract illustrations use textual type markers. They are field descriptions, not paired runnable examples. Explicit examples and contract details define defaults, branches, and boundaries; implementation-specific choices are accepted only where this specification explicitly permits them.",
+    "Determinism compares ordered arrays and JSON values for equivalent task inputs and equivalent initial external state. If byte equality is required, compare UTF-8 JSON with sorted object keys, compact separators, unescaped Unicode, and finite numbers. Task-specific exceptions for secure random ciphertext and bundles remain in force.",
+    "Report objects require all documented fields. Additional report fields are allowed unless this task explicitly restricts an object to a fixed set of keys. This permission does not extend to objects or arrays required to retain, reconstruct, or return user data: those complete JSON values must match after only the transformations explicitly specified by the task, with array order preserved and booleans distinct from numbers. Keys of a semantic map are data governed by that map's task-specific definition, not optional report-wrapper fields."
+  ]
+}
+```
+
+### Error Behavior
+
+Malformed call-level input raises ValueError as listed below. Domain or item-level failures use the task-specific result/error policy; an edge case may be correctly handled by a specified rejection.
+
+- ValueError: input must be a dict
+- ValueError: machine must be a dict with name, initial, states, transitions
+- ValueError: states must be a non-empty list of strings
+- ValueError: initial state not in states
+- ValueError: transition references unknown state
+- ValueError: duplicate (from, event) transition
+- ValueError: invalid guard structure or unknown operator
+- ValueError: script must be a list
+- ValueError: script entry missing event
+- ValueError: context_delta must be a dict
+
+---
+
+## 9. Edge Cases
+
+Correctly handle each case according to its specified success, result-error, or exception policy:
+
+- Empty script: final_state is the initial state; history empty.
+- Machine with no transitions: every event unhandled.
+- Self-transition with a guard: recorded, state unchanged.
+- Two events with the same name at different states: each state's own transition used.
+- Guard key missing from context: false plus warning.
+- Context key overwritten by a later context_delta affects subsequent guards.
+- Unhandled event after a successful transition chain.
+- The initial state is always reachable from itself; static reachability ignores guard outcomes.
+- Duplicate (from, event) pair rejected at validation.
+- Event with context_delta only (no state change) still records an entry.
+- Nested and/or/not guard combinations.
+- Guards comparing numbers, strings and booleans.
+- State names that look like numbers or booleans (e.g. "on", "1") treated as strings.
+- A transition whose guard is absent: always taken.
+
+---
+
+## 10. Performance Requirements
+
+- Process 100,000 script events in a few seconds.
+- Transition lookup for a (state, event) pair must be near-constant on average for machines with hundreds of states and thousands of transitions.
+- Validation must be near-linear in the number of transitions.
+
+### Measurement Protocol
+
+1. Reference environment: Intel Core Ultra 9 185H, 32 GB RAM as reported, Python 3.13.6. Run one benchmark process at a time; record power mode, OS, dependency versions, and background CPU load. Numeric timing limits apply to this environment, not an unspecified faster or slower machine.
+2. For an explicitly defined workload, prepare identical fresh inputs and filesystem fixtures outside timing, perform one warm-up and five measured runs, and compare the median wall-clock time of the specified operation with its limit. Module import, dependency installation, fixture generation, and JSON serialization outside solve are excluded from solve timing; processing and construction of the returned value are included. A separately stated serialization or other operation target measures that named operation instead. Mutating workloads use fresh equivalent fixtures for every run.
+3. A quantitative pass/fail workload must fix record sizes, candidate counts, graph shape, seeds, and queried operations in addition to the headline count. If these are not specified, the headline is a scale target and complexity check, not a quantitative rejection criterion. Do not substitute an undisclosed adversarial workload for a stated benign workload.
+4. Where the text says 'few seconds' without a number, the scale target is 5 seconds under this protocol. Phrases such as 'reasonable memory', 'few minutes', or an unspecified 'documented budget' are qualitative targets until a concrete workload and numeric limit are specified; they cannot alone cause a quantitative pass/fail decision.
+5. Auxiliary working memory excludes the caller's already-materialized input and final result-only storage, but includes indexes, deduplication/aggregation state, caches, and temporary buffers created by the implementation. Working state remains counted even if later returned in a checkpoint or result. Report total process peak separately. A chunk limit bounds transient record buffers; required persistent indexes and group/dedup state must be accounted for separately. An explicitly scoped task-specific numeric limit applies to its stated component.
+6. Timing variation does not affect functional correctness. A cold/warm speed comparison uses equivalent fixtures and medians under this protocol, not a demand that every individual repeated call be faster. Performance targets in this revision are specification targets and do not assert that this revision has empirically calibrated an implementation.
+
+---
+
+## 11. Architecture Requirements
+
+- Static validation and runtime execution must be separate components.
+- Guard evaluation must be a documented, reusable component independent of the machine model.
+
+---
+
+## 12. Repository Structure
+
+```text
+project/
+├── pyproject.toml
+├── README.md
+├── src/
+│   └── statemachine/
+│       └── __init__.py
+└── tests/
+```
+
+Mandatory files:
+
+- pyproject.toml
+- README.md
+- src/statemachine/__init__.py
+- src/statemachine/model.py
+- src/statemachine/validate.py
+- src/statemachine/conditions.py
+- src/statemachine/executor.py
+- src/statemachine/report.py
+- tests/test_validate.py
+- tests/test_conditions.py
+- tests/test_execute.py
+- tests/test_errors.py
+
+Mandatory directories:
+
+- src/statemachine
+- tests
+
+---
+
+## 13. Acceptance Criteria
+
+1. AC-01: solve() returns the documented output structure.
+2. AC-02: Machine validation reports the documented error classes.
+3. AC-03: Static warnings are computed and returned.
+4. AC-04: Scripts execute in order with guard evaluation as documented.
+5. AC-05: Unhandled events and guard-false events never change state.
+6. AC-06: Context deltas merge and override deterministically.
+7. AC-07: Self-transitions and no-transition machines behave as documented.
+8. AC-08: All documented invalid inputs raise ValueError.
+9. AC-09: 100,000-event scripts run within the performance budget.
+10. AC-10: The package is multi-module with type hints.
+
+---
+
+## 14. Testing Requirements
+
+### Functional
+
+- Basic transition execution with history entries.
+- Guard true/false behavior and reason strings.
+- Context deltas merging and overriding.
+- Unhandled event handling.
+- Validation errors for each documented class.
+- Unreachable-state warnings.
+- Log strings attached to transitions.
+
+### Boundary
+
+- Empty script.
+- Single state with self-transition.
+- Guard on missing key.
+- First event after initial state.
+- Machine with exactly one transition.
+
+### Error Handling
+
+- Duplicate (from, event) rejected.
+- Unknown state references rejected.
+- Invalid guard operator rejected.
+- Missing event in script entry rejected.
+- Empty states list rejected.
+
+### Properties and Invariants
+
+- Determinism: identical input yields identical history.
+- State invariant: state_after of entry N equals state_before of entry N+1.
+- Transition invariant: transitioned entries always have reason ok; non-transitioned entries have guard_false or unhandled_event.
+- Visited order: visited_states lists first visits in script order, starting with the initial state.
+
+### Public Test Targets
+
+- Simple transition with history entries.
+- Guard-false and unhandled-event reasons.
+- Context delta overriding.
+- Validation error for duplicate transitions.
+- Unreachable state warning.
+- Empty script final state.
+
+---
+
+## 15. Implementation Notes
+
+- No algorithm, data structure, or internal design is prescribed; only observable behavior is specified.
+- How transition lookup and guard evaluation are implemented is intentionally left unspecified.
+- The evaluator should test observable behavior rather than internal implementation details.
+
+---
+
+## Implementation Instructions
+
+Implement the complete project from scratch.
+
+Do not provide a partial implementation.
+
+Do not leave TODOs, placeholders, stubs, or unimplemented functions.
+
+Follow the specified public API exactly.
+
+Follow all functional requirements.
+
+Follow all constraints.
+
+Use only the explicitly permitted dependencies.
+
+Handle the specified edge cases.
+
+Respect the specified performance requirements.
+
+Respect the specified architectural requirements.
+
+Create the required repository structure.
+
+The implementation must be executable in the target Python environment.
+
+Before considering the task complete:
+
+1. Inspect the repository structure.
+2. Implement all required components.
+3. Verify that the required public API can be imported.
+4. Verify that the implementation follows the specified input/output contract.
+5. Check important edge cases.
+6. Run appropriate local validation or tests if available.
+7. Fix any discovered implementation problems.
+8. Ensure that no required functionality remains incomplete.
+
+Do not modify the public API unless the task specification explicitly requires such a change.
+
+Do not introduce dependencies outside the allowed dependency list.
+
+Do not hard-code outputs for particular examples.
+
+Do not implement only the easiest subset of the requirements.
+
+The final implementation should be a complete, maintainable, and executable solution to the task described above.

@@ -1,0 +1,375 @@
+# Software Engineering Task
+
+## 1. Task
+
+**Project:** Signed token validator and issuer (HMAC, no external libs for the core)
+
+**Task ID:** P026  
+**Specification version:** 2.3
+
+Implement this project from scratch as a complete, executable Python project, following all requirements below.
+
+---
+
+## 2. Scenario
+
+A team needs to sign and verify short-lived tokens exchanged between local microservices. The core token format, signing, and verification must be implemented within the project using the standard library's HMAC primitives — no external token library may be used. Tokens carry JSON claims plus issued-at/expiry/not-before times, support key rotation via key ids, and must fail closed on any tampering, malformation, algorithm downgrade, or clock-skew violation. Validation uses a clock value from the input so tests are fully deterministic.
+
+---
+
+## 3. Objective
+
+Build a signed token issuer and validator: canonical deterministic serialization of headers and claims, HMAC-SHA256 signing with key rotation, constant-time verification, expiry/not-before enforcement with configurable clock skew, strict algorithm pinning, a documented error taxonomy, and a parse-only mode.
+
+---
+
+## 4. Functional Requirements
+
+1. issue requires a finite JSON object payload, claims with nonempty string sub,iss,jti and supplied issued_at,expires_at,not_before timestamps, plus issue_kid selecting a supplied key. No clock/randomness is used to create claims; extra JSON claim fields are preserved.
+2. The wire token is three nonempty unpadded canonical base64url segments separated by dots. The issued header is exactly {'alg':'HS256','kid':issue_kid}; the decoded payload is exactly {'claims':claims,'data':payload}. Signature bytes are the HMAC-SHA256 digest.
+3. Serialize header and payload as compact UTF-8 JSON with recursively sorted object keys, no whitespace, unescaped non-ASCII characters and standard JSON escaping for controls/quote/backslash. Array order and input number/string representations are preserved. Sign the ASCII bytes of encoded_header+'.'+encoded_payload, not decoded JSON bytes.
+4. Keys map nonempty string kid to nonempty string secret, encoded as UTF-8. issue selects issue_kid and validate selects the token header kid. Invalid API/key definitions raise ValueError; token-level validation failures return valid=false and an error object, never exceptions.
+5. Compare equal-length computed/received signatures with a constant-time digest comparison; mismatch position must not affect that comparison. Parsing, length checks and distinct validation error categories need not have equal total runtime.
+6. Convert supplied timestamp instants to UTC for comparison; a naive timestamp means UTC. Expiry is invalid when clock >= expires_at+skew; not-before is invalid when clock < not_before-skew. Equality at the adjusted expiry is expired and equality at adjusted not-before is valid. issued_at is required metadata and does not add a separate future-issued policy.
+7. Validation accepts only alg=HS256 and resolves only the supplied key registry. Algorithm mismatch is unsupported_alg; a syntactically valid nonempty kid absent from the registry is unknown_kid.
+8. validate rejects a claims.jti present in used_jtis (default []). Replay state is per-call: a successful call is not remembered by a later call unless its jti is supplied in that later call's seed. There is one validation token per solve call.
+9. Token-level error codes are malformed_token,unsupported_alg,unknown_kid,bad_signature,invalid_payload,expired,not_yet_valid,jti_reused in that precedence order. They are structured verdicts, not ValueError. Error messages are deterministic descriptive prose; machine codes are the cross-implementation oracle.
+10. parse decodes canonical base64url and UTF-8 JSON header/payload without checking keys, signature, algorithm, claims or time policies. It returns unverified={'header':decoded_header,'payload':decoded_payload} and valid=null; malformed token encoding/JSON returns malformed_token with valid=false. The decoded header must be an object, while the decoded payload may be any finite JSON value.
+
+---
+
+## 5. Non-Functional Requirements
+
+1. Fully deterministic given input clock values, seeds, and keys.
+2. The core format and verification are implemented within the project; only standard-library HMAC primitives are used.
+3. No network, no external services, no wall-clock access.
+4. Malformed API structure raises ValueError; malformed/tampered/expired tokens return structured stable-code verdicts. No token verdict logs or returns key secrets.
+
+---
+
+## 6. Constraints
+
+The following constraints are mandatory:
+
+- Signature comparison must not use early-exit comparison.
+- Secrets are supplied per call; no secrets are persisted or logged.
+- All supplied payload/claims values are finite JSON data with string object keys; non-JSON/non-finite values are rejected at issue time. Identical issuance means identical values and number/string representations, independent of object insertion order.
+- Canonical decoded payload bytes are limited to 1048576; token strings to 2097152 ASCII characters. Oversize issue input raises ValueError; oversize received tokens/payloads return malformed_token.
+
+---
+
+## 7. Python Version and Dependencies
+
+### Python Version
+
+>=3.11
+
+### Allowed Libraries
+
+Standard library:
+
+- json
+- hmac
+- hashlib
+- base64
+- secrets
+- datetime
+- decimal
+- fractions
+
+Third-party libraries:
+
+None.
+
+### Forbidden Libraries
+
+- PyJWT
+- itsdangerous
+- Authlib
+- python-jose
+- cryptography
+
+Use only the explicitly permitted implementation dependencies; test tooling is not an implementation dependency.
+
+---
+
+## 8. Public API Contract
+
+### Public API
+
+Package name: `token_signer`  
+Entry point: `token_signer.solve`
+
+The package exposes `solve(input_data: dict) -> dict`.
+
+The entry point accepts and returns JSON-compatible values. It must not read stdin, require a CLI, call sys.exit, or use an external service.
+
+### Input Contract
+
+The following is a contract illustration. Type markers describe fields; it is not an executable example unless explicitly labelled as one.
+
+```json
+{
+  "claims": {
+    "expires_at": "ISO8601 timestamp string",
+    "iss": "nonempty string",
+    "issued_at": "ISO8601 timestamp string",
+    "jti": "nonempty string",
+    "not_before": "ISO8601 timestamp string",
+    "sub": "nonempty string"
+  },
+  "clock": "ISO8601 timestamp string (validate only)",
+  "clock_skew_seconds": "non-negative finite number (default 0)",
+  "issue_kid": "nonempty string (issue only)",
+  "keys": {
+    "nonempty kid": "nonempty secret string (required for issue/validate)"
+  },
+  "operation": "issue|validate|parse",
+  "payload": "finite JSON object (issue only)",
+  "token": "string (validate/parse only)",
+  "used_jtis": [
+    "string (default [])"
+  ]
+}
+```
+
+### Output Contract
+
+The following describes the result structure. Only the explicitly labelled examples below are paired input/output examples.
+
+```json
+{
+  "claims": "decoded claims object|null",
+  "error": "null|{'code': stable string,'message':descriptive string}",
+  "token": "issued token string|null",
+  "unverified": "null|{'header':object,'payload':JSON value}",
+  "valid": "bool|null"
+}
+```
+
+### Contract Details
+
+1. Timestamp syntax is YYYY-MM-DDTHH:MM:SS with optional 1..6 fractional digits and optional Z or numeric +/-HH:MM offset. It must be a real calendar instant; leap seconds/date-only forms are unsupported. Naive timestamps mean UTC. Claim timestamp strings are preserved in output and signed bytes; UTC conversion is for comparisons only.
+2. issue does not require clock and may issue already-expired/not-yet-valid claims for later policy evaluation. validate requires clock even for malformed token verdicts. clock_skew_seconds is a non-negative finite number interpreted as exact seconds; bool is invalid. Duplicate used_jtis are accepted as the same set.
+3. Finite Python JSON integer/float lexical rendering is used; 1 and 1.0 are distinct issuance representations. Dictionary insertion order does not matter, while arrays and supplied timestamp spellings matter. No arbitrary normalization of numbers, Unicode or timestamps is applied to signed data.
+4. Reject token padding, whitespace, non-base64url characters, empty segments, noncanonical unused bits and wrong segment count. Canonical base64url re-encoding must equal each input segment. validate requires a 32-byte signature; a well-formed wrong-length signature is bad_signature. parse decodes any nonempty signature bytes without verifying them.
+5. validate first checks wire/JSON/header structure (including nonempty string alg/kid), then algorithm, key, signature, payload/claim shape, expiry, not-before, replay. A signed payload must have exactly claims/data at top level with data object and required well-typed claim values; malformed claim timestamps are invalid_payload. Extras inside claims are allowed. Token-level non-finite JSON or invalid UTF-8 is malformed_token.
+6. issue returns token,valid=null,claims=supplied claims,error=null,unverified=null. Successful validate returns token=null,valid=true,decoded claims,error=null,unverified=null. Failed validate/parse returns token=null,valid=false,claims=null,error object,unverified=null. Successful parse returns token=null,valid=null,claims=null,error=null,unverified object.
+7. Only issue/validate require keys; parse requires token alone and never treats its decoded fields as trusted. Unknown issue_kid is an API ValueError, while a token's unknown kid is a verdict. Empty supplied secrets are malformed key definitions.
+8. All calls return every output key and have no persistent replay/key state. Round-trip success requires matching keys, clock satisfying expiry/not-before, and an unseeded jti; changing a signed wire segment without re-signing cannot produce a successful verdict.
+9. Duplicate object keys anywhere in decoded header or payload JSON are malformed_token in both validate and parse, even when equal or correctly signed; no first-key/last-key decoder convention is accepted. Strings must contain valid Unicode scalar values; unpaired surrogates are issue-input ValueError or received-token malformed_token.
+10. Temporal comparisons preserve exact decimal skew seconds at all finite magnitudes, including positive values smaller than one microsecond. Compare exact instant differences with skew; adding a tiny skew to a large absolute timestamp must not round it away. In particular clock==expires_at is valid when skew>0 and expired when skew==0, provided the other policies pass.
+
+### Additional API Definitions
+
+```json
+{
+  "common_rules": [
+    "JSON-compatible values are null, booleans, finite numbers, strings, arrays, and objects with string keys. Runtime callables and non-finite numbers are not JSON values. Task-specific typed fields impose the additional restrictions described in this contract.",
+    "The contract illustrations use textual type markers. They are field descriptions, not paired runnable examples. Explicit examples and contract details define defaults, branches, and boundaries; implementation-specific choices are accepted only where this specification explicitly permits them.",
+    "Determinism compares ordered arrays and JSON values for equivalent task inputs and equivalent initial external state. If byte equality is required, compare UTF-8 JSON with sorted object keys, compact separators, unescaped Unicode, and finite numbers. Task-specific exceptions for secure random ciphertext and bundles remain in force.",
+    "Report objects require all documented fields. Additional report fields are allowed unless this task explicitly restricts an object to a fixed set of keys. This permission does not extend to objects or arrays required to retain, reconstruct, or return user data: those complete JSON values must match after only the transformations explicitly specified by the task, with array order preserved and booleans distinct from numbers. Keys of a semantic map are data governed by that map's task-specific definition, not optional report-wrapper fields."
+  ]
+}
+```
+
+### Error Behavior
+
+Malformed call-level input raises ValueError as listed below. Domain or item-level failures use the task-specific result/error policy; an edge case may be correctly handled by a specified rejection.
+
+- ValueError: malformed API, missing operation-required field, wrong type or invalid supplied timestamp/key registry
+- ValueError: non-JSON/non-finite issue payload/claims or issue payload exceeds its byte limit
+- Token validation/parse failures return structured errors: malformed_token,unsupported_alg,unknown_kid,bad_signature,invalid_payload,expired,not_yet_valid,jti_reused
+
+### Paired Examples
+
+Each entry below supplies a complete input and its expected result, or the expected exception type.
+
+```json
+[
+  {
+    "input": {
+      "operation": "parse",
+      "token": 12
+    },
+    "name": "nonstring_received_token",
+    "raises": "ValueError"
+  }
+]
+```
+
+---
+
+## 9. Edge Cases
+
+Correctly handle each case according to its specified success, result-error, or exception policy:
+
+- Token with two segments instead of three
+- Base64 with padding characters
+- Any single byte of the signature flipped
+- Expiry exactly equal to the validation clock
+- Clock within skew of expiry
+- not_before in the future by less than skew
+- Unknown kid in the header
+- alg header other than HS256
+- Empty payload dict
+- Payload containing non-JSON types
+- A jti seeded in used_jtis is rejected; separate unseeded calls do not share replay state.
+- Unicode strings in payload and claims
+- Token with extra trailing segment
+- Empty supplied secrets raise structural ValueError before issuing or validating.
+
+---
+
+## 10. Performance Requirements
+
+- Issue and validate 10,000 tokens in under 10 seconds.
+- Verification work must be linear in token length; no super-linear behavior on large payloads.
+- Replay register lookups must scale to 100,000 used jtis.
+
+### Measurement Protocol
+
+1. Reference environment: Intel Core Ultra 9 185H, 32 GB RAM as reported, Python 3.13.6. Run one benchmark process at a time; record power mode, OS, dependency versions, and background CPU load. Numeric timing limits apply to this environment, not an unspecified faster or slower machine.
+2. For an explicitly defined workload, prepare identical fresh inputs and filesystem fixtures outside timing, perform one warm-up and five measured runs, and compare the median wall-clock time of the specified operation with its limit. Module import, dependency installation, fixture generation, and JSON serialization outside solve are excluded from solve timing; processing and construction of the returned value are included. A separately stated serialization or other operation target measures that named operation instead. Mutating workloads use fresh equivalent fixtures for every run.
+3. A quantitative pass/fail workload must fix record sizes, candidate counts, graph shape, seeds, and queried operations in addition to the headline count. If these are not specified, the headline is a scale target and complexity check, not a quantitative rejection criterion. Do not substitute an undisclosed adversarial workload for a stated benign workload.
+4. Where the text says 'few seconds' without a number, the scale target is 5 seconds under this protocol. Phrases such as 'reasonable memory', 'few minutes', or an unspecified 'documented budget' are qualitative targets until a concrete workload and numeric limit are specified; they cannot alone cause a quantitative pass/fail decision.
+5. Auxiliary working memory excludes the caller's already-materialized input and final result-only storage, but includes indexes, deduplication/aggregation state, caches, and temporary buffers created by the implementation. Working state remains counted even if later returned in a checkpoint or result. Report total process peak separately. A chunk limit bounds transient record buffers; required persistent indexes and group/dedup state must be accounted for separately. An explicitly scoped task-specific numeric limit applies to its stated component.
+6. Timing variation does not affect functional correctness. A cold/warm speed comparison uses equivalent fixtures and medians under this protocol, not a demand that every individual repeated call be faster. Performance targets in this revision are specification targets and do not assert that this revision has empirically calibrated an implementation.
+
+---
+
+## 11. Architecture Requirements
+
+- Separate canonical serialization, signing/verification, claim policy, and replay register into distinct modules.
+- The claim policy (expiry/not-before/skew) must be replaceable without changing the signature layer.
+- No module-level mutable state; key registries and replay registers are per call.
+
+---
+
+## 12. Repository Structure
+
+```text
+project/
+├── pyproject.toml
+├── README.md
+├── src/
+│   └── token_signer/
+│       └── __init__.py
+└── tests/
+```
+
+Mandatory files:
+
+- pyproject.toml
+- README.md
+- src/token_signer/__init__.py
+- tests/
+
+Mandatory directories:
+
+- src/token_signer
+- tests
+
+---
+
+## 13. Acceptance Criteria
+
+1. AC-01: Issued tokens validate with matching keys, a permitted supplied clock and a jti absent from used_jtis.
+2. AC-02: The token format is exactly three unpadded base64url segments.
+3. AC-03: Identical payload/claims representations produce identical tokens regardless of object insertion order.
+4. AC-04: A well-formed signature mismatch, including wrong signature length, returns bad_signature.
+5. AC-05: Expired tokens fail with expired; future tokens fail with not_yet_valid.
+6. AC-06: Clock skew is honored in both directions.
+7. AC-07: Unknown kid fails with unknown_kid.
+8. AC-08: Non-HS256 alg values fail with unsupported_alg.
+9. AC-09: Reused jti fails with jti_reused.
+10. AC-10: Parse-only mode returns unverified header and payload.
+11. AC-11: The 10,000-token / 10-second scale target is measured under the common protocol; a quantitative verdict requires a frozen payload/key/clock workload.
+12. AC-12: All error codes are stable and documented.
+
+---
+
+## 14. Testing Requirements
+
+### Functional
+
+- Fixed wire serialization/signing, key selection and conditional issue/validate round-trip.
+- Expiry/not-before/skew/replay verdicts and unverified parse output.
+
+### Boundary
+
+- Exact skew boundaries, timezone-equivalent comparison and naive UTC times.
+- Unicode, empty payload, numeric representations and noncanonical base64url bits.
+
+### Error Handling
+
+- Malformed API/issue data raises ValueError; token malformation/tampering/policy failure returns stable-code data.
+- Unknown alg/kid precedence, invalid signed claims and size limits.
+
+### Properties and Invariants
+
+- Object insertion order does not change issuance; exact repeated input preserves token/verdict.
+- Tampering without re-signing cannot validate; signature comparison does not early-exit by mismatch position.
+- Replay persists only through supplied seed and parse never implies trust.
+
+### Public Test Targets
+
+- Fixed wire serialization/signing, key selection and conditional issue/validate round-trip.
+- Expiry/not-before/skew/replay verdicts and unverified parse output.
+
+---
+
+## 15. Implementation Notes
+
+- The signing strategy is intentionally left unspecified except for the documented primitives; any approach satisfying the observable requirements is acceptable.
+- The evaluator tests observable behavior (token bytes, verdicts, error codes, timing) rather than internal design.
+- No specific algorithm or data structure is prescribed.
+
+---
+
+## Implementation Instructions
+
+Implement the complete project from scratch.
+
+Do not provide a partial implementation.
+
+Do not leave TODOs, placeholders, stubs, or unimplemented functions.
+
+Follow the specified public API exactly.
+
+Follow all functional requirements.
+
+Follow all constraints.
+
+Use only the explicitly permitted dependencies.
+
+Handle the specified edge cases.
+
+Respect the specified performance requirements.
+
+Respect the specified architectural requirements.
+
+Create the required repository structure.
+
+The implementation must be executable in the target Python environment.
+
+Before considering the task complete:
+
+1. Inspect the repository structure.
+2. Implement all required components.
+3. Verify that the required public API can be imported.
+4. Verify that the implementation follows the specified input/output contract.
+5. Check important edge cases.
+6. Run appropriate local validation or tests if available.
+7. Fix any discovered implementation problems.
+8. Ensure that no required functionality remains incomplete.
+
+Do not modify the public API unless the task specification explicitly requires such a change.
+
+Do not introduce dependencies outside the allowed dependency list.
+
+Do not hard-code outputs for particular examples.
+
+Do not implement only the easiest subset of the requirements.
+
+The final implementation should be a complete, maintainable, and executable solution to the task described above.

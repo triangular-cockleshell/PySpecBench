@@ -1,0 +1,454 @@
+[
+  {
+    "name": "key_name_yaml_example",
+    "input": {
+      "files": [
+        {
+          "id": "config.yml",
+          "format": "yaml",
+          "content": "db:\n  password: \"hunter2hunter2hunter2hunter2\"\n"
+        }
+      ],
+      "options": {
+        "entropy_threshold": 4.5,
+        "key_rules": [
+          "password",
+          "token",
+          "secret"
+        ],
+        "custom_rules": [],
+        "allowlist": {}
+      }
+    },
+    "expected": {
+      "findings": [
+        {
+          "file": "config.yml",
+          "line": 2,
+          "column": 13,
+          "key": "db.password",
+          "rule": "key_name",
+          "risk": "high",
+          "snippet": "hun...er2"
+        }
+      ],
+      "summary": {
+        "files": 1,
+        "findings": 1,
+        "critical": 0,
+        "high": 1
+      }
+    },
+    "note": "FR-02 key-name detection. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "secrets",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        },
+        "id": "secrets[FR-02]"
+      }
+    ]
+  },
+  {
+    "name": "entropy_detection_env",
+    "input": {
+      "files": [
+        {
+          "id": "app.env",
+          "format": "env",
+          "content": "KEY=0123456789abcdefghijklmnopqrstuvwxyz\n"
+        }
+      ],
+      "options": {
+        "entropy_threshold": 4.5,
+        "key_rules": [
+          "password",
+          "token",
+          "secret"
+        ],
+        "custom_rules": [],
+        "allowlist": {}
+      }
+    },
+    "expected": {
+      "findings": [
+        {
+          "file": "app.env",
+          "line": 1,
+          "key": "KEY"
+        }
+      ],
+      "summary": {
+        "files": 1,
+        "findings": 1
+      }
+    },
+    "note": "FR-03 entropy detection. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "secrets",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        },
+        "id": "secrets[FR-03]"
+      },
+      {
+        "name": "secrets",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        },
+        "id": "secrets[FR-08]"
+      }
+    ]
+  },
+  {
+    "name": "aws_access_key_short_negative",
+    "input": {
+      "files": [
+        {
+          "id": "aws.yml",
+          "format": "yaml",
+          "content": "aws:\n  access_key: AKIAAAAAAAAAAAAAAAA\n"
+        }
+      ],
+      "options": {
+        "entropy_threshold": 4.5,
+        "key_rules": [
+          "password",
+          "token",
+          "secret"
+        ],
+        "custom_rules": [],
+        "allowlist": {}
+      }
+    },
+    "expected": {
+      "findings": [],
+      "summary": {
+        "files": 1,
+        "findings": 0,
+        "critical": 0,
+        "high": 0
+      }
+    },
+    "note": "FR-04 built-in pattern rule. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "secrets",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        },
+        "id": "secrets[FR-04]"
+      }
+    ]
+  },
+  {
+    "name": "allowlist_exact_value_suppresses",
+    "input": {
+      "files": [
+        {
+          "id": "config.yml",
+          "format": "yaml",
+          "content": "db:\n  password: \"hunter2hunter2hunter2hunter2\"\n"
+        }
+      ],
+      "options": {
+        "entropy_threshold": 4.5,
+        "key_rules": [
+          "password",
+          "token",
+          "secret"
+        ],
+        "custom_rules": [],
+        "allowlist": {
+          "exact_values": [
+            "hunter2hunter2hunter2hunter2"
+          ]
+        }
+      }
+    },
+    "expected": {
+      "findings": [],
+      "summary": {
+        "files": 1,
+        "findings": 0
+      }
+    },
+    "note": "FR-06 allowlist. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "secrets",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        },
+        "id": "secrets[FR-06]"
+      }
+    ]
+  },
+  {
+    "name": "allowlist_key_name_suppresses",
+    "input": {
+      "files": [
+        {
+          "id": "c.yml",
+          "format": "yaml",
+          "content": "db:\n  example_password: \"s3cr3tvalue123\"\n"
+        }
+      ],
+      "options": {
+        "entropy_threshold": 4.5,
+        "key_rules": [
+          "password",
+          "token",
+          "secret"
+        ],
+        "custom_rules": [],
+        "allowlist": {
+          "keys": [
+            "example_password"
+          ]
+        }
+      }
+    },
+    "expected": {
+      "findings": [],
+      "summary": {
+        "files": 1,
+        "findings": 0
+      }
+    },
+    "note": "FR-06 key-name allowlist. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "secrets",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        },
+        "id": "secrets[FR-06]"
+      }
+    ]
+  },
+  {
+    "name": "env_format_line_and_key",
+    "input": {
+      "files": [
+        {
+          "id": "prod.env",
+          "format": "env",
+          "content": "db_host=localhost\npassword=abc123def456\n"
+        }
+      ],
+      "options": {
+        "entropy_threshold": 4.5,
+        "key_rules": [
+          "password",
+          "token",
+          "secret"
+        ],
+        "custom_rules": [],
+        "allowlist": {}
+      }
+    },
+    "expected": {
+      "findings": [
+        {
+          "file": "prod.env",
+          "line": 2,
+          "key": "password"
+        }
+      ],
+      "summary": {
+        "files": 1,
+        "findings": 1
+      }
+    },
+    "note": "FR-01/FR-02 env format. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "secrets",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        },
+        "id": "secrets[FR-01]"
+      },
+      {
+        "name": "secrets",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        },
+        "id": "secrets[FR-02]"
+      },
+      {
+        "name": "secrets",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        },
+        "id": "secrets[FR-08]"
+      }
+    ]
+  },
+  {
+    "name": "err_unknown_format",
+    "input": {
+      "files": [
+        {
+          "id": "x.xml",
+          "format": "xml",
+          "content": "<root/>"
+        }
+      ],
+      "options": {
+        "entropy_threshold": 4.5,
+        "key_rules": [],
+        "custom_rules": [],
+        "allowlist": {}
+      }
+    },
+    "expect_error": true,
+    "note": "public_api.errors. Exact contract values and the named independent semantic checker determine acceptance."
+  },
+  {
+    "name": "err_invalid_custom_rule_regex",
+    "input": {
+      "files": [
+        {
+          "id": "a.env",
+          "format": "env",
+          "content": "x=1\n"
+        }
+      ],
+      "options": {
+        "entropy_threshold": 4.5,
+        "key_rules": [],
+        "custom_rules": [
+          {
+            "id": "bad",
+            "pattern": "([",
+            "risk": "high"
+          }
+        ],
+        "allowlist": {}
+      }
+    },
+    "expect_error": true,
+    "note": "public_api.errors. Exact contract values and the named independent semantic checker determine acceptance."
+  },
+  {
+    "name": "err_entropy_threshold_out_of_range",
+    "input": {
+      "files": [
+        {
+          "id": "a.env",
+          "format": "env",
+          "content": "x=1\n"
+        }
+      ],
+      "options": {
+        "entropy_threshold": 9.5,
+        "key_rules": [],
+        "custom_rules": [],
+        "allowlist": {}
+      }
+    },
+    "expect_error": true,
+    "note": "public_api.errors. Exact contract values and the named independent semantic checker determine acceptance."
+  },
+  {
+    "name": "err_unparseable_structured_content",
+    "input": {
+      "files": [
+        {
+          "id": "bad.json",
+          "format": "json",
+          "content": "{not valid json"
+        }
+      ],
+      "options": {
+        "entropy_threshold": 4.5,
+        "key_rules": [
+          "password"
+        ],
+        "custom_rules": [],
+        "allowlist": {}
+      }
+    },
+    "expect_error": true,
+    "note": "public_api.errors. Exact contract values and the named independent semantic checker determine acceptance."
+  },
+  {
+    "name": "aws_access_key_twenty_characters",
+    "input": {
+      "files": [
+        {
+          "id": "aws.yml",
+          "format": "yaml",
+          "content": "aws:\n  access_key: AKIAAAAAAAAAAAAAAAAA\n"
+        }
+      ],
+      "options": {
+        "entropy_threshold": 4.5,
+        "key_rules": [
+          "password",
+          "token",
+          "secret"
+        ],
+        "custom_rules": [],
+        "allowlist": {}
+      }
+    },
+    "expected": {
+      "findings": [
+        {
+          "rule": "aws_access_key",
+          "risk": "high"
+        }
+      ],
+      "summary": {
+        "files": 1,
+        "findings": 1,
+        "critical": 0,
+        "high": 1
+      }
+    },
+    "checks": [
+      {
+        "name": "secrets",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        },
+        "id": "secrets[FR-04]"
+      }
+    ]
+  }
+]

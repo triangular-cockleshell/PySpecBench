@@ -1,0 +1,827 @@
+[
+  {
+    "name": "version_range_exclusion",
+    "input": {
+      "plugins": [
+        {
+          "name": "a",
+          "version": "1.0.0",
+          "entry_point": "a:Plugin",
+          "hooks": [
+            "activate"
+          ],
+          "provides": [
+            {
+              "name": "api",
+              "version": "1.0"
+            }
+          ],
+          "requires": []
+        },
+        {
+          "name": "b",
+          "version": "1.0.0",
+          "entry_point": "b:Plugin",
+          "hooks": [
+            "activate"
+          ],
+          "provides": [],
+          "requires": [
+            {
+              "name": "api",
+              "version": ">=2.0"
+            }
+          ]
+        }
+      ],
+      "failures": {},
+      "events": []
+    },
+    "expected": {
+      "activation_order": [
+        "a"
+      ],
+      "status": {
+        "a": "activated",
+        "b": "skipped"
+      },
+      "hook_log": {
+        "a": [
+          {
+            "hook": "activate",
+            "args": {},
+            "result": "ok"
+          }
+        ],
+        "b": []
+      },
+      "cycles": []
+    },
+    "note": "FR-03 hidden target 'complex version-range satisfaction and exclusion'. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "plugins",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        },
+        "id": "plugins[FR-03]"
+      }
+    ],
+    "exact_paths": [
+      "/hook_log/a/0/args"
+    ]
+  },
+  {
+    "name": "wildcard_range_satisfaction",
+    "input": {
+      "plugins": [
+        {
+          "name": "a",
+          "version": "1.0.0",
+          "entry_point": "a:Plugin",
+          "hooks": [
+            "activate"
+          ],
+          "provides": [
+            {
+              "name": "api",
+              "version": "1.0"
+            }
+          ],
+          "requires": []
+        },
+        {
+          "name": "b",
+          "version": "1.0.0",
+          "entry_point": "b:Plugin",
+          "hooks": [
+            "activate"
+          ],
+          "provides": [],
+          "requires": [
+            {
+              "name": "api",
+              "version": "==1.*"
+            }
+          ]
+        }
+      ],
+      "failures": {},
+      "events": []
+    },
+    "expected": {
+      "activation_order": [
+        "a",
+        "b"
+      ],
+      "status": {
+        "a": "activated",
+        "b": "activated"
+      },
+      "hook_log": {
+        "a": [
+          {
+            "hook": "activate",
+            "args": {},
+            "result": "ok"
+          }
+        ],
+        "b": [
+          {
+            "hook": "activate",
+            "args": {},
+            "result": "ok"
+          }
+        ]
+      },
+      "cycles": []
+    },
+    "note": "Edge case 'version ranges with wildcards and open bounds'. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "plugins",
+        "requirements": [],
+        "args": {}
+      }
+    ],
+    "exact_paths": [
+      "/hook_log/a/0/args",
+      "/hook_log/b/0/args"
+    ]
+  },
+  {
+    "name": "failure_cascade_and_isolation",
+    "input": {
+      "plugins": [
+        {
+          "name": "a",
+          "version": "1.0.0",
+          "entry_point": "a:Plugin",
+          "hooks": [
+            "pre_activate",
+            "activate"
+          ],
+          "provides": [
+            {
+              "name": "svc",
+              "version": "1.0"
+            }
+          ],
+          "requires": []
+        },
+        {
+          "name": "b",
+          "version": "1.0.0",
+          "entry_point": "b:Plugin",
+          "hooks": [
+            "activate"
+          ],
+          "provides": [],
+          "requires": [
+            {
+              "name": "svc",
+              "version": ">=1.0"
+            }
+          ]
+        },
+        {
+          "name": "c",
+          "version": "1.0.0",
+          "entry_point": "c:Plugin",
+          "hooks": [
+            "activate"
+          ],
+          "provides": [],
+          "requires": [
+            {
+              "name": "svc",
+              "version": ">=1.0"
+            }
+          ]
+        },
+        {
+          "name": "d",
+          "version": "1.0.0",
+          "entry_point": "d:Plugin",
+          "hooks": [
+            "activate"
+          ],
+          "provides": [],
+          "requires": []
+        }
+      ],
+      "failures": {
+        "a": {
+          "activate": "boom"
+        }
+      },
+      "events": []
+    },
+    "expected": {
+      "activation_order": [
+        "d"
+      ],
+      "status": {
+        "a": "failed",
+        "b": "skipped",
+        "c": "skipped",
+        "d": "activated"
+      },
+      "hook_log": {
+        "a": [
+          {
+            "hook": "pre_activate",
+            "args": {},
+            "result": "ok"
+          },
+          {
+            "hook": "activate",
+            "args": {},
+            "result": "failed"
+          }
+        ],
+        "b": [],
+        "c": [],
+        "d": [
+          {
+            "hook": "activate",
+            "args": {},
+            "result": "ok"
+          }
+        ]
+      },
+      "cycles": []
+    },
+    "note": "FR-07/FR-08 hidden target 'cascade and isolation behavior'. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "plugins",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        },
+        "id": "plugins[FR-07]"
+      },
+      {
+        "name": "plugins",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        },
+        "id": "plugins[FR-08]"
+      }
+    ],
+    "exact_paths": [
+      "/hook_log/a/0/args",
+      "/hook_log/a/1/args",
+      "/hook_log/d/0/args"
+    ]
+  },
+  {
+    "name": "self_cycle",
+    "input": {
+      "plugins": [
+        {
+          "name": "self",
+          "version": "1.0.0",
+          "entry_point": "self:Plugin",
+          "hooks": [
+            "activate"
+          ],
+          "provides": [
+            {
+              "name": "own_api",
+              "version": "1.0"
+            }
+          ],
+          "requires": [
+            {
+              "name": "own_api",
+              "version": ">=1.0"
+            }
+          ]
+        }
+      ],
+      "failures": {},
+      "events": []
+    },
+    "expected": {
+      "activation_order": [],
+      "status": {
+        "self": "skipped"
+      },
+      "hook_log": {
+        "self": []
+      },
+      "cycles": [
+        [
+          "self"
+        ]
+      ]
+    },
+    "note": "Edge case 'self-dependency cycle' / 'plugin requiring its own provided interface'. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "plugins",
+        "requirements": [],
+        "args": {}
+      }
+    ]
+  },
+  {
+    "name": "missing_provider",
+    "input": {
+      "plugins": [
+        {
+          "name": "lonely",
+          "version": "1.0.0",
+          "entry_point": "lonely:Plugin",
+          "hooks": [
+            "activate"
+          ],
+          "provides": [],
+          "requires": [
+            {
+              "name": "ghost_api",
+              "version": ">=1.0"
+            }
+          ]
+        }
+      ],
+      "failures": {},
+      "events": []
+    },
+    "expected": {
+      "activation_order": [],
+      "status": {
+        "lonely": "skipped"
+      },
+      "hook_log": {
+        "lonely": []
+      },
+      "cycles": []
+    },
+    "note": "Edge case 'missing provider for a required interface'. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "plugins",
+        "requirements": [],
+        "args": {}
+      }
+    ]
+  },
+  {
+    "name": "multiple_providers_choose_match",
+    "input": {
+      "plugins": [
+        {
+          "name": "pa",
+          "version": "1.0.0",
+          "entry_point": "pa:Plugin",
+          "hooks": [
+            "activate"
+          ],
+          "provides": [
+            {
+              "name": "api",
+              "version": "1.0"
+            }
+          ],
+          "requires": []
+        },
+        {
+          "name": "pb",
+          "version": "1.0.0",
+          "entry_point": "pb:Plugin",
+          "hooks": [
+            "activate"
+          ],
+          "provides": [
+            {
+              "name": "api",
+              "version": "2.0"
+            }
+          ],
+          "requires": []
+        },
+        {
+          "name": "c",
+          "version": "1.0.0",
+          "entry_point": "c:Plugin",
+          "hooks": [
+            "activate"
+          ],
+          "provides": [],
+          "requires": [
+            {
+              "name": "api",
+              "version": ">=1.0,<2.0"
+            }
+          ]
+        }
+      ],
+      "failures": {},
+      "events": []
+    },
+    "expected": {
+      "activation_order": [
+        "pa",
+        "c",
+        "pb"
+      ],
+      "status": {
+        "c": "activated",
+        "pa": "activated",
+        "pb": "activated"
+      },
+      "hook_log": {
+        "c": [
+          {
+            "hook": "activate",
+            "args": {},
+            "result": "ok"
+          }
+        ],
+        "pa": [
+          {
+            "hook": "activate",
+            "args": {},
+            "result": "ok"
+          }
+        ],
+        "pb": [
+          {
+            "hook": "activate",
+            "args": {},
+            "result": "ok"
+          }
+        ]
+      },
+      "cycles": []
+    },
+    "note": "Edge case 'multiple providers for one interface name'. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "plugins",
+        "requirements": [],
+        "args": {}
+      }
+    ],
+    "exact_paths": [
+      "/hook_log/c/0/args",
+      "/hook_log/pa/0/args",
+      "/hook_log/pb/0/args"
+    ]
+  },
+  {
+    "name": "order_stability_independent_plugins",
+    "input": {
+      "plugins": [
+        {
+          "name": "x",
+          "version": "1.0.0",
+          "entry_point": "x:Plugin",
+          "hooks": [
+            "activate"
+          ],
+          "provides": [],
+          "requires": []
+        },
+        {
+          "name": "y",
+          "version": "1.0.0",
+          "entry_point": "y:Plugin",
+          "hooks": [
+            "activate"
+          ],
+          "provides": [],
+          "requires": []
+        }
+      ],
+      "failures": {},
+      "events": []
+    },
+    "expected": {
+      "activation_order": [
+        "x",
+        "y"
+      ],
+      "status": {
+        "x": "activated",
+        "y": "activated"
+      },
+      "hook_log": {
+        "x": [
+          {
+            "hook": "activate",
+            "args": {},
+            "result": "ok"
+          }
+        ],
+        "y": [
+          {
+            "hook": "activate",
+            "args": {},
+            "result": "ok"
+          }
+        ]
+      },
+      "cycles": []
+    },
+    "note": "Edge case 'independent plugins with no interdependencies (order stability)'. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "plugins",
+        "requirements": [],
+        "args": {}
+      }
+    ],
+    "exact_paths": [
+      "/hook_log/x/0/args",
+      "/hook_log/y/0/args"
+    ]
+  },
+  {
+    "name": "empty_plugin_list",
+    "input": {
+      "plugins": [],
+      "failures": {},
+      "events": []
+    },
+    "expected": {
+      "activation_order": [],
+      "status": {},
+      "hook_log": {},
+      "cycles": []
+    },
+    "note": "Boundary 'empty plugin list'. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "plugins",
+        "requirements": [],
+        "args": {}
+      }
+    ]
+  },
+  {
+    "name": "empty_hooks_list",
+    "input": {
+      "plugins": [
+        {
+          "name": "silent",
+          "version": "1.0.0",
+          "entry_point": "silent:Plugin",
+          "hooks": [],
+          "provides": [],
+          "requires": []
+        }
+      ],
+      "failures": {},
+      "events": []
+    },
+    "expected": {
+      "activation_order": [
+        "silent"
+      ],
+      "status": {
+        "silent": "activated"
+      },
+      "hook_log": {
+        "silent": []
+      },
+      "cycles": []
+    },
+    "note": "Boundary 'plugin with zero hooks'. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "plugins",
+        "requirements": [],
+        "args": {}
+      }
+    ]
+  },
+  {
+    "name": "longer_cycle_three_plugins",
+    "input": {
+      "plugins": [
+        {
+          "name": "p1",
+          "version": "1.0.0",
+          "entry_point": "p1:Plugin",
+          "hooks": [
+            "activate"
+          ],
+          "provides": [
+            {
+              "name": "i1",
+              "version": "1.0"
+            }
+          ],
+          "requires": [
+            {
+              "name": "i2",
+              "version": ">=1.0"
+            }
+          ]
+        },
+        {
+          "name": "p2",
+          "version": "1.0.0",
+          "entry_point": "p2:Plugin",
+          "hooks": [
+            "activate"
+          ],
+          "provides": [
+            {
+              "name": "i2",
+              "version": "1.0"
+            }
+          ],
+          "requires": [
+            {
+              "name": "i3",
+              "version": ">=1.0"
+            }
+          ]
+        },
+        {
+          "name": "p3",
+          "version": "1.0.0",
+          "entry_point": "p3:Plugin",
+          "hooks": [
+            "activate"
+          ],
+          "provides": [
+            {
+              "name": "i3",
+              "version": "1.0"
+            }
+          ],
+          "requires": [
+            {
+              "name": "i1",
+              "version": ">=1.0"
+            }
+          ]
+        }
+      ],
+      "failures": {},
+      "events": []
+    },
+    "expected": {
+      "activation_order": [],
+      "status": {
+        "p1": "skipped",
+        "p2": "skipped",
+        "p3": "skipped"
+      },
+      "hook_log": {
+        "p1": [],
+        "p2": [],
+        "p3": []
+      },
+      "cycles": [
+        [
+          "p1",
+          "p2",
+          "p3"
+        ]
+      ]
+    },
+    "note": "Edge case 'two-plugin and longer interface cycles'. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "plugins",
+        "requirements": [],
+        "args": {}
+      }
+    ]
+  },
+  {
+    "name": "exact_single_match_range",
+    "input": {
+      "plugins": [
+        {
+          "name": "provider",
+          "version": "1.0.0",
+          "entry_point": "provider:Plugin",
+          "hooks": [
+            "activate"
+          ],
+          "provides": [
+            {
+              "name": "api",
+              "version": "1.0"
+            }
+          ],
+          "requires": []
+        },
+        {
+          "name": "consumer",
+          "version": "1.0.0",
+          "entry_point": "consumer:Plugin",
+          "hooks": [
+            "activate"
+          ],
+          "provides": [],
+          "requires": [
+            {
+              "name": "api",
+              "version": "==1.0"
+            }
+          ]
+        }
+      ],
+      "failures": {},
+      "events": []
+    },
+    "expected": {
+      "activation_order": [
+        "provider",
+        "consumer"
+      ],
+      "status": {
+        "consumer": "activated",
+        "provider": "activated"
+      },
+      "hook_log": {
+        "consumer": [
+          {
+            "hook": "activate",
+            "args": {},
+            "result": "ok"
+          }
+        ],
+        "provider": [
+          {
+            "hook": "activate",
+            "args": {},
+            "result": "ok"
+          }
+        ]
+      },
+      "cycles": []
+    },
+    "note": "Boundary 'version range with a single matching version'. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "plugins",
+        "requirements": [],
+        "args": {}
+      }
+    ],
+    "exact_paths": [
+      "/hook_log/consumer/0/args",
+      "/hook_log/provider/0/args"
+    ]
+  },
+  {
+    "name": "err_invalid_manifest_version_string",
+    "input": {
+      "plugins": [
+        {
+          "name": "badver",
+          "version": "not-a-version",
+          "entry_point": "badver:Plugin",
+          "hooks": [
+            "activate"
+          ],
+          "provides": [],
+          "requires": []
+        }
+      ],
+      "failures": {},
+      "events": []
+    },
+    "expect_error": true,
+    "note": "FR-01 malformed field. Exact contract values and the named independent semantic checker determine acceptance."
+  },
+  {
+    "name": "err_unknown_hook_hidden_variant",
+    "input": {
+      "plugins": [
+        {
+          "name": "p",
+          "version": "1.0.0",
+          "entry_point": "p:Plugin",
+          "hooks": [
+            "initialize"
+          ],
+          "provides": [],
+          "requires": []
+        }
+      ],
+      "failures": {},
+      "events": []
+    },
+    "expect_error": true,
+    "note": "Error handling 'unknown hook name'. Exact contract values and the named independent semantic checker determine acceptance."
+  }
+]

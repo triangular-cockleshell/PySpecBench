@@ -1,0 +1,641 @@
+{
+  "FR-01": [
+    {
+      "name": "duplicates_keep_first_event_offset",
+      "input": {
+        "events": [
+          {
+            "id": "a",
+            "type": "e",
+            "topic": "orders",
+            "payload": null
+          },
+          {
+            "id": "a",
+            "type": "e",
+            "topic": "ignored",
+            "payload": null
+          },
+          {
+            "id": "b",
+            "type": "e",
+            "topic": "orders",
+            "payload": null
+          }
+        ],
+        "deduplicate": true,
+        "subscriptions": [
+          {
+            "id": "s",
+            "patterns": [
+              "**"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "duplicate_id_rejected",
+      "input": {
+        "subscriptions": [
+          {
+            "id": "s",
+            "patterns": [
+              "a"
+            ],
+            "from_offset": 0
+          }
+        ],
+        "events": [
+          {
+            "id": "e1",
+            "type": "t",
+            "topic": "a",
+            "payload": {}
+          },
+          {
+            "id": "e1",
+            "type": "t",
+            "topic": "a",
+            "payload": {}
+          }
+        ],
+        "replays": [],
+        "deduplicate": false
+      },
+      "expect_error": true,
+      "note": "public_api.errors: 'duplicate event id with deduplicate=false' - FR-01 rejects duplicate ids across the stream when deduplication is disabled."
+    }
+  ],
+  "FR-02": [
+    {
+      "name": "lone_star_double_star_zero_segments",
+      "input": {
+        "events": [
+          {
+            "id": "a",
+            "type": "e",
+            "topic": "orders",
+            "payload": null
+          },
+          {
+            "id": "b",
+            "type": "e",
+            "topic": "orders.new",
+            "payload": null
+          },
+          {
+            "id": "c",
+            "type": "e",
+            "topic": "orders.new.deep",
+            "payload": null
+          }
+        ],
+        "subscriptions": [
+          {
+            "id": "one",
+            "patterns": [
+              "*"
+            ]
+          },
+          {
+            "id": "all",
+            "patterns": [
+              "**"
+            ]
+          },
+          {
+            "id": "orders",
+            "patterns": [
+              "orders.**",
+              "orders.*"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "FR-03": [
+    {
+      "name": "catchup_live_replay_unique_union",
+      "input": {
+        "events": [
+          {
+            "id": "a",
+            "type": "e",
+            "topic": "orders",
+            "payload": null
+          },
+          {
+            "id": "b",
+            "type": "e",
+            "topic": "orders",
+            "payload": null
+          },
+          {
+            "id": "c",
+            "type": "e",
+            "topic": "orders",
+            "payload": null
+          }
+        ],
+        "subscriptions": [
+          {
+            "id": "s",
+            "patterns": [
+              "orders",
+              "**"
+            ],
+            "after_event": 1,
+            "from_offset": 1
+          }
+        ],
+        "replays": [
+          {
+            "id": "s",
+            "from_offset": 0
+          },
+          {
+            "id": "s",
+            "from_offset": 2
+          }
+        ]
+      }
+    }
+  ],
+  "FR-04": [
+    {
+      "name": "replay_max_offset_never_decreases",
+      "input": {
+        "events": [
+          {
+            "id": "a",
+            "type": "e",
+            "topic": "orders",
+            "payload": null
+          },
+          {
+            "id": "b",
+            "type": "e",
+            "topic": "other",
+            "payload": null
+          },
+          {
+            "id": "c",
+            "type": "e",
+            "topic": "orders",
+            "payload": null
+          }
+        ],
+        "subscriptions": [
+          {
+            "id": "s",
+            "patterns": [
+              "orders"
+            ]
+          }
+        ],
+        "replays": [
+          {
+            "id": "s",
+            "from_offset": 1
+          }
+        ]
+      }
+    }
+  ],
+  "FR-05": [
+    {
+      "name": "empty_replay_zero_and_repeated_last",
+      "input": {
+        "events": [],
+        "subscriptions": [
+          {
+            "id": "s",
+            "patterns": [
+              "**"
+            ]
+          }
+        ],
+        "replays": [
+          {
+            "id": "s",
+            "from_offset": 0
+          },
+          {
+            "id": "s",
+            "from_offset": 0
+          }
+        ]
+      }
+    },
+    {
+      "name": "replay_from_last_offset",
+      "input": {
+        "subscriptions": [
+          {
+            "id": "svc",
+            "patterns": [
+              "logs.*"
+            ],
+            "after_event": 3
+          }
+        ],
+        "events": [
+          {
+            "id": "e1",
+            "type": "t",
+            "topic": "logs.a",
+            "payload": {}
+          },
+          {
+            "id": "e2",
+            "type": "t",
+            "topic": "logs.b",
+            "payload": {}
+          },
+          {
+            "id": "e3",
+            "type": "t",
+            "topic": "logs.c",
+            "payload": {}
+          }
+        ],
+        "replays": [
+          {
+            "id": "svc",
+            "from_offset": 3
+          }
+        ],
+        "deduplicate": true
+      },
+      "note": "Check output order and the semantics of the returned fields."
+    }
+  ],
+  "FR-06": [
+    {
+      "name": "raw_duplicate_activation_omitted_start",
+      "input": {
+        "events": [
+          {
+            "id": "a",
+            "type": "e",
+            "topic": "orders",
+            "payload": null
+          },
+          {
+            "id": "a",
+            "type": "e",
+            "topic": "orders",
+            "payload": null
+          },
+          {
+            "id": "b",
+            "type": "e",
+            "topic": "orders",
+            "payload": null
+          },
+          {
+            "id": "c",
+            "type": "e",
+            "topic": "orders",
+            "payload": null
+          }
+        ],
+        "deduplicate": true,
+        "subscriptions": [
+          {
+            "id": "tail",
+            "patterns": [
+              "**"
+            ],
+            "after_event": 2
+          },
+          {
+            "id": "catchup",
+            "patterns": [
+              "**"
+            ],
+            "after_event": 2,
+            "from_offset": 0
+          }
+        ]
+      }
+    }
+  ],
+  "FR-07": [
+    {
+      "name": "matching_but_ineligible_not_undelivered",
+      "input": {
+        "events": [
+          {
+            "id": "a",
+            "type": "e",
+            "topic": "orders",
+            "payload": null
+          },
+          {
+            "id": "b",
+            "type": "e",
+            "topic": "other",
+            "payload": null
+          }
+        ],
+        "subscriptions": [
+          {
+            "id": "late",
+            "patterns": [
+              "orders"
+            ],
+            "after_event": 2
+          }
+        ]
+      }
+    }
+  ],
+  "FR-08": [
+    {
+      "name": "invalid_boundary_0",
+      "input": {
+        "events": [],
+        "subscriptions": [
+          {
+            "id": "s",
+            "patterns": [
+              "**"
+            ],
+            "from_offset": 2
+          }
+        ]
+      },
+      "expect_error": true
+    },
+    {
+      "name": "invalid_boundary_1",
+      "input": {
+        "events": [],
+        "subscriptions": [
+          {
+            "id": "s",
+            "patterns": [
+              "**"
+            ],
+            "after_event": true
+          }
+        ]
+      },
+      "expect_error": true
+    },
+    {
+      "name": "invalid_boundary_2",
+      "input": {
+        "events": [
+          {
+            "id": "a",
+            "type": "e",
+            "topic": "orders",
+            "payload": null
+          },
+          {
+            "id": "a",
+            "type": "e",
+            "topic": "orders",
+            "payload": null
+          }
+        ],
+        "deduplicate": true,
+        "subscriptions": [
+          {
+            "id": "s",
+            "patterns": [
+              "**"
+            ]
+          }
+        ],
+        "replays": [
+          {
+            "id": "s",
+            "from_offset": 2
+          }
+        ]
+      },
+      "expect_error": true
+    }
+  ],
+  "FR-09": [
+    {
+      "name": "global_pair_counts_and_subscription_order",
+      "input": {
+        "events": [
+          {
+            "id": "a",
+            "type": "e",
+            "topic": "z",
+            "payload": null
+          },
+          {
+            "id": "b",
+            "type": "e",
+            "topic": "a",
+            "payload": null
+          },
+          {
+            "id": "a",
+            "type": "e",
+            "topic": "z",
+            "payload": null
+          }
+        ],
+        "deduplicate": true,
+        "subscriptions": [
+          {
+            "id": "z",
+            "patterns": [
+              "**"
+            ]
+          },
+          {
+            "id": "a",
+            "patterns": [
+              "z"
+            ]
+          }
+        ],
+        "replays": [
+          {
+            "id": "z",
+            "from_offset": 0
+          }
+        ]
+      }
+    },
+    {
+      "name": "exact_positive_topic_count_key_domain",
+      "input": {
+        "events": [
+          {
+            "id": "e",
+            "type": "event",
+            "topic": "t",
+            "payload": null
+          },
+          {
+            "id": "u",
+            "type": "event",
+            "topic": "undelivered",
+            "payload": null
+          }
+        ],
+        "subscriptions": [
+          {
+            "id": "s1",
+            "patterns": [
+              "t"
+            ]
+          },
+          {
+            "id": "s2",
+            "patterns": [
+              "t"
+            ]
+          }
+        ],
+        "replays": [
+          {
+            "id": "s1",
+            "from_offset": 0
+          },
+          {
+            "id": "s1",
+            "from_offset": 0
+          },
+          {
+            "id": "s2",
+            "from_offset": 0
+          }
+        ]
+      }
+    },
+    {
+      "name": "empty_topic_count_key_domain",
+      "input": {
+        "events": [
+          {
+            "id": "e",
+            "type": "event",
+            "topic": "t",
+            "payload": null
+          }
+        ],
+        "subscriptions": []
+      }
+    }
+  ],
+  "FR-10": [
+    {
+      "name": "bad_pattern_a..b",
+      "input": {
+        "events": [],
+        "subscriptions": [
+          {
+            "id": "s",
+            "patterns": [
+              "a..b"
+            ]
+          }
+        ]
+      },
+      "expect_error": true
+    },
+    {
+      "name": "bad_pattern_a.*.b",
+      "input": {
+        "events": [],
+        "subscriptions": [
+          {
+            "id": "s",
+            "patterns": [
+              "a.*.b"
+            ]
+          }
+        ]
+      },
+      "expect_error": true
+    },
+    {
+      "name": "bad_pattern_ab*",
+      "input": {
+        "events": [],
+        "subscriptions": [
+          {
+            "id": "s",
+            "patterns": [
+              "ab*"
+            ]
+          }
+        ]
+      },
+      "expect_error": true
+    },
+    {
+      "name": "bad_pattern_a.?",
+      "input": {
+        "events": [],
+        "subscriptions": [
+          {
+            "id": "s",
+            "patterns": [
+              "a.?"
+            ]
+          }
+        ]
+      },
+      "expect_error": true
+    },
+    {
+      "name": "bad_pattern_a.[b]",
+      "input": {
+        "events": [],
+        "subscriptions": [
+          {
+            "id": "s",
+            "patterns": [
+              "a.[b]"
+            ]
+          }
+        ]
+      },
+      "expect_error": true
+    },
+    {
+      "name": "bad_pattern_a. b",
+      "input": {
+        "events": [],
+        "subscriptions": [
+          {
+            "id": "s",
+            "patterns": [
+              "a. b"
+            ]
+          }
+        ]
+      },
+      "expect_error": true
+    },
+    {
+      "name": "bad_pattern_a.",
+      "input": {
+        "events": [],
+        "subscriptions": [
+          {
+            "id": "s",
+            "patterns": [
+              "a."
+            ]
+          }
+        ]
+      },
+      "expect_error": true
+    }
+  ]
+}

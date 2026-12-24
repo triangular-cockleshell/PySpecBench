@@ -1,0 +1,2703 @@
+[
+  {
+    "name": "same_day_tie_by_snapshot_id",
+    "input": {
+      "now": "2026-08-15T00:00:00Z",
+      "snapshots": [
+        {
+          "snapshot_id": "s-b",
+          "timestamp": "2026-08-14T10:00:00Z",
+          "type": "full",
+          "size_bytes": 20,
+          "protected": false,
+          "depends_on": null
+        },
+        {
+          "snapshot_id": "s-a",
+          "timestamp": "2026-08-14T10:00:00Z",
+          "type": "full",
+          "size_bytes": 10,
+          "protected": false,
+          "depends_on": null
+        }
+      ],
+      "policies": [
+        {
+          "policy_id": "p1",
+          "rules": [
+            {
+              "type": "keep_one_per_day_for_days",
+              "days": 1,
+              "rule_id": "p1:0"
+            }
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "decisions": [
+        {
+          "snapshot_id": "s-b",
+          "action": "delete",
+          "reasons": [
+            "no_keep_rule"
+          ]
+        },
+        {
+          "snapshot_id": "s-a",
+          "action": "delete",
+          "reasons": [
+            "no_keep_rule"
+          ]
+        }
+      ],
+      "violations": [],
+      "stats": {
+        "total": 2,
+        "kept": 0,
+        "deleted": 2,
+        "protected_kept": 0,
+        "freed_bytes": 30,
+        "violations": 0
+      }
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ]
+  },
+  {
+    "name": "bucket_boundary_midnight",
+    "input": {
+      "now": "2026-08-15T00:00:00Z",
+      "snapshots": [
+        {
+          "snapshot_id": "midnight",
+          "timestamp": "2026-08-14T00:00:00Z",
+          "type": "full",
+          "size_bytes": 10,
+          "protected": false,
+          "depends_on": null
+        }
+      ],
+      "policies": [
+        {
+          "policy_id": "p1",
+          "rules": [
+            {
+              "type": "keep_one_per_day_for_days",
+              "days": 1,
+              "rule_id": "p1:0"
+            }
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "decisions": [
+        {
+          "snapshot_id": "midnight",
+          "action": "delete",
+          "reasons": [
+            "no_keep_rule"
+          ]
+        }
+      ],
+      "violations": [],
+      "stats": {
+        "total": 1,
+        "kept": 0,
+        "deleted": 1,
+        "protected_kept": 0,
+        "freed_bytes": 10,
+        "violations": 0
+      }
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ]
+  },
+  {
+    "name": "age_exactly_at_threshold_deleted",
+    "input": {
+      "now": "2026-08-15T00:00:00Z",
+      "snapshots": [
+        {
+          "snapshot_id": "exact",
+          "timestamp": "2026-08-08T00:00:00Z",
+          "type": "full",
+          "size_bytes": 10,
+          "protected": false,
+          "depends_on": null
+        }
+      ],
+      "policies": [
+        {
+          "policy_id": "p1",
+          "rules": [
+            {
+              "type": "keep_younger_than_days",
+              "days": 7,
+              "rule_id": "p1:0"
+            }
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "decisions": [
+        {
+          "snapshot_id": "exact",
+          "action": "delete",
+          "reasons": [
+            "no_keep_rule"
+          ]
+        }
+      ],
+      "violations": [],
+      "stats": {
+        "total": 1,
+        "kept": 0,
+        "deleted": 1,
+        "protected_kept": 0,
+        "freed_bytes": 10,
+        "violations": 0
+      }
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ]
+  },
+  {
+    "name": "keep_last_n_larger_than_count",
+    "input": {
+      "now": "2026-08-15T00:00:00Z",
+      "snapshots": [
+        {
+          "snapshot_id": "s1",
+          "timestamp": "2026-08-01T00:00:00Z",
+          "type": "full",
+          "size_bytes": 1,
+          "protected": false,
+          "depends_on": null
+        },
+        {
+          "snapshot_id": "s2",
+          "timestamp": "2026-08-02T00:00:00Z",
+          "type": "full",
+          "size_bytes": 2,
+          "protected": false,
+          "depends_on": null
+        },
+        {
+          "snapshot_id": "s3",
+          "timestamp": "2026-08-03T00:00:00Z",
+          "type": "full",
+          "size_bytes": 3,
+          "protected": false,
+          "depends_on": null
+        }
+      ],
+      "policies": [
+        {
+          "policy_id": "p1",
+          "rules": [
+            {
+              "type": "keep_last_n",
+              "n": 10,
+              "rule_id": "p1:0"
+            }
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "decisions": [
+        {
+          "snapshot_id": "s1",
+          "action": "keep",
+          "reasons": [
+            "p1:0"
+          ]
+        },
+        {
+          "snapshot_id": "s2",
+          "action": "keep",
+          "reasons": [
+            "p1:0"
+          ]
+        },
+        {
+          "snapshot_id": "s3",
+          "action": "keep",
+          "reasons": [
+            "p1:0"
+          ]
+        }
+      ],
+      "violations": [],
+      "stats": {
+        "total": 3,
+        "kept": 3,
+        "deleted": 0,
+        "protected_kept": 0,
+        "freed_bytes": 0,
+        "violations": 0
+      }
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ]
+  },
+  {
+    "name": "zero_rules_policy_keeps_nothing",
+    "input": {
+      "now": "2026-08-15T00:00:00Z",
+      "snapshots": [
+        {
+          "snapshot_id": "s1",
+          "timestamp": "2026-08-10T00:00:00Z",
+          "type": "full",
+          "size_bytes": 10,
+          "protected": false,
+          "depends_on": null
+        }
+      ],
+      "policies": [
+        {
+          "policy_id": "empty",
+          "rules": []
+        }
+      ]
+    },
+    "expected": {
+      "decisions": [
+        {
+          "snapshot_id": "s1",
+          "action": "delete",
+          "reasons": [
+            "no_keep_rule"
+          ]
+        }
+      ],
+      "violations": [],
+      "stats": {
+        "total": 1,
+        "kept": 0,
+        "deleted": 1,
+        "protected_kept": 0,
+        "freed_bytes": 10,
+        "violations": 0
+      }
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ]
+  },
+  {
+    "name": "future_dated_snapshot_kept",
+    "input": {
+      "now": "2026-08-15T00:00:00Z",
+      "snapshots": [
+        {
+          "snapshot_id": "fut",
+          "timestamp": "2026-08-20T00:00:00Z",
+          "type": "full",
+          "size_bytes": 10,
+          "protected": false,
+          "depends_on": null
+        }
+      ],
+      "policies": [
+        {
+          "policy_id": "p1",
+          "rules": [
+            {
+              "type": "keep_younger_than_days",
+              "days": 7,
+              "rule_id": "p1:0"
+            }
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "decisions": [
+        {
+          "snapshot_id": "fut",
+          "action": "keep",
+          "reasons": [
+            "p1:0"
+          ]
+        }
+      ],
+      "violations": [],
+      "stats": {
+        "total": 1,
+        "kept": 1,
+        "deleted": 0,
+        "protected_kept": 0,
+        "freed_bytes": 0,
+        "violations": 0
+      }
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ]
+  },
+  {
+    "name": "several_direct_incremental_children",
+    "input": {
+      "now": "2026-08-15T00:00:00Z",
+      "snapshots": [
+        {
+          "snapshot_id": "F",
+          "timestamp": "2026-08-01T00:00:00Z",
+          "type": "full",
+          "size_bytes": 100,
+          "protected": false,
+          "depends_on": null
+        },
+        {
+          "snapshot_id": "I1",
+          "timestamp": "2026-08-02T00:00:00Z",
+          "type": "incremental",
+          "size_bytes": 10,
+          "protected": false,
+          "depends_on": "F"
+        },
+        {
+          "snapshot_id": "I2",
+          "timestamp": "2026-08-03T00:00:00Z",
+          "type": "incremental",
+          "size_bytes": 10,
+          "protected": false,
+          "depends_on": "F"
+        }
+      ],
+      "policies": [
+        {
+          "policy_id": "p1",
+          "rules": [
+            {
+              "type": "keep_last_n",
+              "n": 2,
+              "rule_id": "p1:0"
+            }
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "decisions": [
+        {
+          "snapshot_id": "F",
+          "action": "keep",
+          "reasons": [
+            "dependency_safety"
+          ]
+        },
+        {
+          "snapshot_id": "I1",
+          "action": "keep",
+          "reasons": [
+            "p1:0"
+          ]
+        },
+        {
+          "snapshot_id": "I2",
+          "action": "keep",
+          "reasons": [
+            "p1:0"
+          ]
+        }
+      ],
+      "violations": [
+        {
+          "snapshot_id": "F",
+          "reason": "kept_incremental_requires_full",
+          "dependent_ids": [
+            "I1",
+            "I2"
+          ]
+        }
+      ],
+      "stats": {
+        "total": 3,
+        "kept": 3,
+        "deleted": 0,
+        "protected_kept": 0,
+        "freed_bytes": 0,
+        "violations": 1
+      }
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ]
+  },
+  {
+    "name": "age_zero_snapshot",
+    "input": {
+      "now": "2026-08-15T00:00:00Z",
+      "snapshots": [
+        {
+          "snapshot_id": "s0",
+          "timestamp": "2026-08-15T00:00:00Z",
+          "type": "full",
+          "size_bytes": 10,
+          "protected": false,
+          "depends_on": null
+        }
+      ],
+      "policies": [
+        {
+          "policy_id": "p1",
+          "rules": [
+            {
+              "type": "keep_younger_than_days",
+              "days": 1,
+              "rule_id": "p1:0"
+            }
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "decisions": [
+        {
+          "snapshot_id": "s0",
+          "action": "keep",
+          "reasons": [
+            "p1:0"
+          ]
+        }
+      ],
+      "violations": [],
+      "stats": {
+        "total": 1,
+        "kept": 1,
+        "deleted": 0,
+        "protected_kept": 0,
+        "freed_bytes": 0,
+        "violations": 0
+      }
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ]
+  },
+  {
+    "name": "empty_snapshot_list",
+    "input": {
+      "now": "2026-08-15T00:00:00Z",
+      "snapshots": [],
+      "policies": [
+        {
+          "policy_id": "p1",
+          "rules": [
+            {
+              "type": "keep_last_n",
+              "n": 2,
+              "rule_id": "p1:0"
+            }
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "decisions": [],
+      "violations": [],
+      "stats": {
+        "total": 0,
+        "kept": 0,
+        "deleted": 0,
+        "protected_kept": 0,
+        "freed_bytes": 0,
+        "violations": 0
+      }
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ]
+  },
+  {
+    "name": "weekly_bucket_rule",
+    "input": {
+      "now": "2026-08-04T00:00:00Z",
+      "snapshots": [
+        {
+          "snapshot_id": "w-mon",
+          "timestamp": "2026-07-27T00:00:00Z",
+          "type": "full",
+          "size_bytes": 10,
+          "protected": false,
+          "depends_on": null
+        },
+        {
+          "snapshot_id": "w-thu",
+          "timestamp": "2026-07-30T00:00:00Z",
+          "type": "full",
+          "size_bytes": 20,
+          "protected": false,
+          "depends_on": null
+        },
+        {
+          "snapshot_id": "w-next-mon",
+          "timestamp": "2026-08-03T00:00:00Z",
+          "type": "full",
+          "size_bytes": 30,
+          "protected": false,
+          "depends_on": null
+        }
+      ],
+      "policies": [
+        {
+          "policy_id": "p1",
+          "rules": [
+            {
+              "type": "keep_one_per_week_for_weeks",
+              "weeks": 2,
+              "rule_id": "p1:0"
+            }
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "decisions": [
+        {
+          "snapshot_id": "w-mon",
+          "action": "delete",
+          "reasons": [
+            "no_keep_rule"
+          ]
+        },
+        {
+          "snapshot_id": "w-thu",
+          "action": "keep",
+          "reasons": [
+            "p1:0"
+          ]
+        },
+        {
+          "snapshot_id": "w-next-mon",
+          "action": "keep",
+          "reasons": [
+            "p1:0"
+          ]
+        }
+      ],
+      "violations": [],
+      "stats": {
+        "total": 3,
+        "kept": 2,
+        "deleted": 1,
+        "protected_kept": 0,
+        "freed_bytes": 10,
+        "violations": 0
+      }
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ]
+  },
+  {
+    "name": "monthly_bucket_rule",
+    "input": {
+      "now": "2026-08-15T00:00:00Z",
+      "snapshots": [
+        {
+          "snapshot_id": "jul-early",
+          "timestamp": "2026-07-05T00:00:00Z",
+          "type": "full",
+          "size_bytes": 10,
+          "protected": false,
+          "depends_on": null
+        },
+        {
+          "snapshot_id": "jul-late",
+          "timestamp": "2026-07-25T00:00:00Z",
+          "type": "full",
+          "size_bytes": 20,
+          "protected": false,
+          "depends_on": null
+        },
+        {
+          "snapshot_id": "aug",
+          "timestamp": "2026-08-02T00:00:00Z",
+          "type": "full",
+          "size_bytes": 30,
+          "protected": false,
+          "depends_on": null
+        }
+      ],
+      "policies": [
+        {
+          "policy_id": "p1",
+          "rules": [
+            {
+              "type": "keep_one_per_month_for_months",
+              "months": 2,
+              "rule_id": "p1:0"
+            }
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "decisions": [
+        {
+          "snapshot_id": "jul-early",
+          "action": "delete",
+          "reasons": [
+            "no_keep_rule"
+          ]
+        },
+        {
+          "snapshot_id": "jul-late",
+          "action": "keep",
+          "reasons": [
+            "p1:0"
+          ]
+        },
+        {
+          "snapshot_id": "aug",
+          "action": "keep",
+          "reasons": [
+            "p1:0"
+          ]
+        }
+      ],
+      "violations": [],
+      "stats": {
+        "total": 3,
+        "kept": 2,
+        "deleted": 1,
+        "protected_kept": 0,
+        "freed_bytes": 10,
+        "violations": 0
+      }
+    },
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed.",
+    "checks": [
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ]
+  },
+  {
+    "name": "err_rule_parameter_zero",
+    "input": {
+      "now": "2026-08-15T00:00:00Z",
+      "snapshots": [],
+      "policies": [
+        {
+          "policy_id": "p1",
+          "rules": [
+            {
+              "type": "keep_last_n",
+              "n": 0,
+              "rule_id": "p1:0"
+            }
+          ]
+        }
+      ]
+    },
+    "expect_error": true,
+    "note": "Reject invalid input with ValueError.",
+    "requirements": [
+      "FR-02"
+    ]
+  },
+  {
+    "name": "err_depends_on_incremental",
+    "input": {
+      "now": "2026-08-15T00:00:00Z",
+      "snapshots": [
+        {
+          "snapshot_id": "F",
+          "timestamp": "2026-08-01T00:00:00Z",
+          "type": "full",
+          "size_bytes": 1
+        },
+        {
+          "snapshot_id": "I",
+          "timestamp": "2026-08-02T00:00:00Z",
+          "type": "incremental",
+          "size_bytes": 1,
+          "depends_on": "F"
+        },
+        {
+          "snapshot_id": "I2",
+          "timestamp": "2026-08-03T00:00:00Z",
+          "type": "incremental",
+          "size_bytes": 1,
+          "depends_on": "I"
+        }
+      ],
+      "policies": []
+    },
+    "expect_error": true,
+    "note": "Reject invalid input with ValueError.",
+    "requirements": [
+      "FR-01"
+    ]
+  },
+  {
+    "name": "err_depends_on_unknown_snapshot",
+    "input": {
+      "now": "2026-08-15T00:00:00Z",
+      "snapshots": [
+        {
+          "snapshot_id": "I",
+          "timestamp": "2026-08-01T00:00:00Z",
+          "type": "incremental",
+          "size_bytes": 10,
+          "protected": false,
+          "depends_on": "ghost"
+        }
+      ],
+      "policies": []
+    },
+    "expect_error": true,
+    "note": "Reject invalid input with ValueError.",
+    "requirements": [
+      "FR-01"
+    ]
+  },
+  {
+    "name": "err_duplicate_policy_id",
+    "input": {
+      "now": "2026-08-15T00:00:00Z",
+      "snapshots": [],
+      "policies": [
+        {
+          "policy_id": "p",
+          "rules": []
+        },
+        {
+          "policy_id": "p",
+          "rules": []
+        }
+      ]
+    },
+    "expect_error": true,
+    "note": "Reject invalid input with ValueError.",
+    "requirements": [
+      "FR-02"
+    ]
+  },
+  {
+    "name": "err_protected_not_bool",
+    "input": {
+      "now": "2026-08-15T00:00:00Z",
+      "snapshots": [
+        {
+          "snapshot_id": "s",
+          "timestamp": "2026-08-01T00:00:00Z",
+          "type": "full",
+          "size_bytes": 10,
+          "protected": "yes",
+          "depends_on": null
+        }
+      ],
+      "policies": []
+    },
+    "expect_error": true,
+    "note": "Reject invalid input with ValueError.",
+    "requirements": [
+      "FR-01"
+    ]
+  },
+  {
+    "name": "v2_current_bucket_excludes_future",
+    "input": {
+      "now": "2026-08-15T00:00:00Z",
+      "snapshots": [
+        {
+          "snapshot_id": "yesterday",
+          "timestamp": "2026-08-14T23:59:59Z",
+          "type": "full",
+          "size_bytes": 1
+        },
+        {
+          "snapshot_id": "today",
+          "timestamp": "2026-08-15T00:00:00Z",
+          "type": "full",
+          "size_bytes": 1
+        },
+        {
+          "snapshot_id": "future",
+          "timestamp": "2026-08-15T00:00:01Z",
+          "type": "full",
+          "size_bytes": 1
+        }
+      ],
+      "policies": [
+        {
+          "policy_id": "p",
+          "rules": [
+            {
+              "rule_id": "r0",
+              "type": "keep_one_per_day_for_days",
+              "days": 1
+            }
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "decisions": [
+        {
+          "snapshot_id": "yesterday",
+          "action": "delete",
+          "reasons": [
+            "no_keep_rule"
+          ]
+        },
+        {
+          "snapshot_id": "today",
+          "action": "keep",
+          "reasons": [
+            "r0"
+          ]
+        },
+        {
+          "snapshot_id": "future",
+          "action": "delete",
+          "reasons": [
+            "no_keep_rule"
+          ]
+        }
+      ],
+      "violations": [],
+      "stats": {
+        "total": 3,
+        "kept": 1,
+        "deleted": 2,
+        "protected_kept": 0,
+        "freed_bytes": 2,
+        "violations": 0
+      }
+    },
+    "checks": [
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_age_future_threshold_equality",
+    "input": {
+      "now": "2026-08-15T00:00:00Z",
+      "snapshots": [
+        {
+          "snapshot_id": "equal",
+          "timestamp": "2026-08-14T00:00:00Z",
+          "type": "full",
+          "size_bytes": 1
+        },
+        {
+          "snapshot_id": "future",
+          "timestamp": "2026-08-16T00:00:00Z",
+          "type": "full",
+          "size_bytes": 1
+        }
+      ],
+      "policies": [
+        {
+          "policy_id": "p",
+          "rules": [
+            {
+              "rule_id": "r0",
+              "type": "keep_younger_than_days",
+              "days": 1
+            }
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "decisions": [
+        {
+          "snapshot_id": "equal",
+          "action": "delete",
+          "reasons": [
+            "no_keep_rule"
+          ]
+        },
+        {
+          "snapshot_id": "future",
+          "action": "keep",
+          "reasons": [
+            "r0"
+          ]
+        }
+      ],
+      "violations": [],
+      "stats": {
+        "total": 2,
+        "kept": 1,
+        "deleted": 1,
+        "protected_kept": 0,
+        "freed_bytes": 1,
+        "violations": 0
+      }
+    },
+    "checks": [
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_dst_spring_buckets",
+    "input": {
+      "now": "2026-03-08T20:00:00-04:00",
+      "snapshots": [
+        {
+          "snapshot_id": "previous",
+          "timestamp": "2026-03-07T23:30:00-05:00",
+          "type": "full",
+          "size_bytes": 1
+        },
+        {
+          "snapshot_id": "early",
+          "timestamp": "2026-03-08T01:30:00-05:00",
+          "type": "full",
+          "size_bytes": 1
+        },
+        {
+          "snapshot_id": "late",
+          "timestamp": "2026-03-08T03:30:00-04:00",
+          "type": "full",
+          "size_bytes": 1
+        }
+      ],
+      "policies": [
+        {
+          "policy_id": "p",
+          "rules": [
+            {
+              "rule_id": "r0",
+              "type": "keep_one_per_day_for_days",
+              "days": 2
+            }
+          ]
+        }
+      ],
+      "bucket_timezone": "America/New_York"
+    },
+    "expected": {
+      "decisions": [
+        {
+          "snapshot_id": "previous",
+          "action": "keep",
+          "reasons": [
+            "r0"
+          ]
+        },
+        {
+          "snapshot_id": "early",
+          "action": "delete",
+          "reasons": [
+            "no_keep_rule"
+          ]
+        },
+        {
+          "snapshot_id": "late",
+          "action": "keep",
+          "reasons": [
+            "r0"
+          ]
+        }
+      ],
+      "violations": [],
+      "stats": {
+        "total": 3,
+        "kept": 2,
+        "deleted": 1,
+        "protected_kept": 0,
+        "freed_bytes": 1,
+        "violations": 0
+      }
+    },
+    "checks": [
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_iso_week_year_boundary",
+    "input": {
+      "now": "2026-01-01T00:00:00Z",
+      "snapshots": [
+        {
+          "snapshot_id": "old",
+          "timestamp": "2025-12-28T12:00:00Z",
+          "type": "full",
+          "size_bytes": 1
+        },
+        {
+          "snapshot_id": "current",
+          "timestamp": "2025-12-29T12:00:00Z",
+          "type": "full",
+          "size_bytes": 1
+        }
+      ],
+      "policies": [
+        {
+          "policy_id": "p",
+          "rules": [
+            {
+              "rule_id": "r0",
+              "type": "keep_one_per_week_for_weeks",
+              "weeks": 1
+            }
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "decisions": [
+        {
+          "snapshot_id": "old",
+          "action": "delete",
+          "reasons": [
+            "no_keep_rule"
+          ]
+        },
+        {
+          "snapshot_id": "current",
+          "action": "keep",
+          "reasons": [
+            "r0"
+          ]
+        }
+      ],
+      "violations": [],
+      "stats": {
+        "total": 2,
+        "kept": 1,
+        "deleted": 1,
+        "protected_kept": 0,
+        "freed_bytes": 1,
+        "violations": 0
+      }
+    },
+    "checks": [
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_protected_full_no_violation",
+    "input": {
+      "now": "2026-08-15T00:00:00Z",
+      "snapshots": [
+        {
+          "snapshot_id": "F",
+          "timestamp": "2026-08-01T00:00:00Z",
+          "type": "full",
+          "size_bytes": 1,
+          "protected": true
+        },
+        {
+          "snapshot_id": "I",
+          "timestamp": "2026-08-02T00:00:00Z",
+          "type": "incremental",
+          "size_bytes": 1,
+          "depends_on": "F",
+          "protected": true
+        }
+      ],
+      "policies": [
+        {
+          "policy_id": "p",
+          "rules": []
+        }
+      ]
+    },
+    "expected": {
+      "decisions": [
+        {
+          "snapshot_id": "F",
+          "action": "keep",
+          "reasons": [
+            "protected"
+          ]
+        },
+        {
+          "snapshot_id": "I",
+          "action": "keep",
+          "reasons": [
+            "protected"
+          ]
+        }
+      ],
+      "violations": [],
+      "stats": {
+        "total": 2,
+        "kept": 2,
+        "deleted": 0,
+        "protected_kept": 2,
+        "freed_bytes": 0,
+        "violations": 0
+      }
+    },
+    "checks": [
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-07]",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_equal_utc_offset_tie",
+    "input": {
+      "now": "2026-08-15T00:00:00Z",
+      "snapshots": [
+        {
+          "snapshot_id": "b",
+          "timestamp": "2026-08-14T12:00:00+02:00",
+          "type": "full",
+          "size_bytes": 1
+        },
+        {
+          "snapshot_id": "a",
+          "timestamp": "2026-08-14T10:00:00Z",
+          "type": "full",
+          "size_bytes": 1
+        }
+      ],
+      "policies": [
+        {
+          "policy_id": "p",
+          "rules": [
+            {
+              "rule_id": "r0",
+              "type": "keep_last_n",
+              "n": 1
+            }
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "decisions": [
+        {
+          "snapshot_id": "b",
+          "action": "delete",
+          "reasons": [
+            "no_keep_rule"
+          ]
+        },
+        {
+          "snapshot_id": "a",
+          "action": "keep",
+          "reasons": [
+            "r0"
+          ]
+        }
+      ],
+      "violations": [],
+      "stats": {
+        "total": 2,
+        "kept": 1,
+        "deleted": 1,
+        "protected_kept": 0,
+        "freed_bytes": 1,
+        "violations": 0
+      }
+    },
+    "checks": [
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-01]",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-02]",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "fr": "FR-02"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-06]",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "fr": "FR-06"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ],
+    "note": "v2 concrete values and scoped semantic checks; descriptive messages and explicitly implementation-defined bytes are not fixed."
+  },
+  {
+    "name": "v2_bool_count",
+    "input": {
+      "now": "2026-08-15T00:00:00Z",
+      "snapshots": [],
+      "policies": [
+        {
+          "policy_id": "p",
+          "rules": [
+            {
+              "rule_id": "r0",
+              "type": "keep_last_n",
+              "n": true
+            }
+          ]
+        }
+      ]
+    },
+    "expect_error": true,
+    "requirements": [
+      "FR-02",
+      "FR-03"
+    ],
+    "note": "Reject invalid input with ValueError."
+  },
+  {
+    "name": "v2_incompatible_parameter",
+    "input": {
+      "now": "2026-08-15T00:00:00Z",
+      "snapshots": [],
+      "policies": [
+        {
+          "policy_id": "p",
+          "rules": [
+            {
+              "rule_id": "r0",
+              "type": "keep_last_n",
+              "n": 1,
+              "days": 1
+            }
+          ]
+        }
+      ]
+    },
+    "expect_error": true,
+    "requirements": [
+      "FR-02"
+    ],
+    "note": "Reject invalid input with ValueError."
+  },
+  {
+    "name": "v3_exact_far_calendar_microsecond_order",
+    "input": {
+      "now": "9999-12-31T00:00:00Z",
+      "snapshots": [
+        {
+          "snapshot_id": "a",
+          "timestamp": "9999-01-01T00:00:00.000000Z",
+          "type": "full",
+          "size_bytes": 0
+        },
+        {
+          "snapshot_id": "b",
+          "timestamp": "9999-01-01T00:00:00.000001Z",
+          "type": "full",
+          "size_bytes": 0
+        }
+      ],
+      "policies": [
+        {
+          "policy_id": "p",
+          "rules": [
+            {
+              "rule_id": "r",
+              "type": "keep_last_n",
+              "n": 1
+            }
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "decisions": [
+        {
+          "snapshot_id": "a",
+          "action": "delete",
+          "reasons": [
+            "no_keep_rule"
+          ]
+        },
+        {
+          "snapshot_id": "b",
+          "action": "keep",
+          "reasons": [
+            "r"
+          ]
+        }
+      ],
+      "stats": {
+        "kept": 1,
+        "deleted": 1
+      }
+    },
+    "note": "One microsecond is a real UTC order difference, not an id tie.",
+    "checks": [
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-03]",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ]
+  },
+  {
+    "name": "v3_fixed_asuncion_2026_timezone_data",
+    "input": {
+      "now": "2026-07-01T03:30:00Z",
+      "bucket_timezone": "America/Asuncion",
+      "snapshots": [
+        {
+          "snapshot_id": "old",
+          "timestamp": "2026-06-30T16:00:00Z",
+          "type": "full",
+          "size_bytes": 1
+        },
+        {
+          "snapshot_id": "current",
+          "timestamp": "2026-07-01T03:15:00Z",
+          "type": "full",
+          "size_bytes": 2
+        }
+      ],
+      "policies": [
+        {
+          "policy_id": "p",
+          "rules": [
+            {
+              "rule_id": "r",
+              "type": "keep_one_per_day_for_days",
+              "days": 1
+            }
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "decisions": [
+        {
+          "snapshot_id": "old",
+          "action": "delete",
+          "reasons": [
+            "no_keep_rule"
+          ]
+        },
+        {
+          "snapshot_id": "current",
+          "action": "keep",
+          "reasons": [
+            "r"
+          ]
+        }
+      ],
+      "stats": {
+        "kept": 1,
+        "deleted": 1,
+        "freed_bytes": 1
+      }
+    },
+    "note": "Frozen tzdata2026.5 puts now/current on July 1 at -03; old dateutil2024a places them in June 30.",
+    "checks": [
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-05]",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-08]",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "fr": "FR-08"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-09]",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ]
+  },
+  {
+    "name": "v3_large_age_window_no_timedelta_overflow",
+    "input": {
+      "now": "2026-01-01T00:00:00Z",
+      "snapshots": [
+        {
+          "snapshot_id": "a",
+          "timestamp": "2025-01-01T00:00:00Z",
+          "type": "full",
+          "size_bytes": 0
+        }
+      ],
+      "policies": [
+        {
+          "policy_id": "p",
+          "rules": [
+            {
+              "rule_id": "r",
+              "type": "keep_younger_than_days",
+              "days": 1000000000000000000000000000000
+            }
+          ]
+        }
+      ]
+    },
+    "expected": {
+      "decisions": [
+        {
+          "snapshot_id": "a",
+          "action": "keep",
+          "reasons": [
+            "r"
+          ]
+        }
+      ],
+      "stats": {
+        "kept": 1
+      }
+    },
+    "note": "Rule counts are positive integers without a hidden timedelta upper bound.",
+    "checks": [
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-04]",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        }
+      },
+      {
+        "name": "check_retention",
+        "id": "check_retention[FR-10]",
+        "requirements": [
+          "FR-10"
+        ],
+        "args": {
+          "fr": "FR-10"
+        }
+      }
+    ]
+  }
+]

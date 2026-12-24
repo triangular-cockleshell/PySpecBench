@@ -1,0 +1,711 @@
+{
+  "FR-01": [
+    {
+      "name": "exhaust_outcomes_no_unused_attempt",
+      "input": {
+        "policy": {
+          "max_attempts": 4,
+          "backoff": "fixed",
+          "base_delay_seconds": 1,
+          "max_delay_seconds": 2,
+          "retryable_errors": [
+            "temp"
+          ]
+        },
+        "circuit": {
+          "failure_threshold": 10,
+          "cooldown_seconds": 5,
+          "half_open_max_probes": 1
+        },
+        "operations": [
+          {
+            "id": "a",
+            "circuit_key": "k",
+            "outcomes": [
+              {
+                "result": "error:temp"
+              }
+            ]
+          },
+          {
+            "id": "b",
+            "circuit_key": "k",
+            "outcomes": [
+              {
+                "result": "success"
+              },
+              {
+                "result": "error:temp"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "FR-02": [
+    {
+      "name": "jitter_draws_only_scheduled_retries",
+      "input": {
+        "policy": {
+          "max_attempts": 4,
+          "backoff": "exponential",
+          "base_delay_seconds": 2,
+          "max_delay_seconds": 3,
+          "retryable_errors": [
+            "temp"
+          ],
+          "jitter_seed": 7
+        },
+        "circuit": {
+          "failure_threshold": 10,
+          "cooldown_seconds": 5,
+          "half_open_max_probes": 1
+        },
+        "operations": [
+          {
+            "id": "none",
+            "circuit_key": "k",
+            "outcomes": [
+              {
+                "result": "error:temp"
+              }
+            ]
+          },
+          {
+            "id": "a",
+            "circuit_key": "k",
+            "outcomes": [
+              {
+                "result": "error:temp"
+              },
+              {
+                "result": "success"
+              }
+            ]
+          },
+          {
+            "id": "b",
+            "circuit_key": "k",
+            "outcomes": [
+              {
+                "result": "error:temp"
+              },
+              {
+                "result": "error:temp"
+              },
+              {
+                "result": "success"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "err_invalid_max_attempts",
+      "input": {
+        "policy": {
+          "max_attempts": 0,
+          "backoff": "fixed",
+          "base_delay_seconds": 1.0,
+          "max_delay_seconds": 10.0,
+          "retryable_errors": [
+            "timeout"
+          ]
+        },
+        "circuit": {
+          "failure_threshold": 3,
+          "cooldown_seconds": 60.0,
+          "half_open_max_probes": 1
+        },
+        "operations": []
+      },
+      "expect_error": true,
+      "note": "public_api.errors. Exact contract values and the named independent semantic checker determine acceptance."
+    }
+  ],
+  "FR-03": [
+    {
+      "name": "non_retryable_error_stops",
+      "input": {
+        "policy": {
+          "max_attempts": 5,
+          "backoff": "fixed",
+          "base_delay_seconds": 1.0,
+          "max_delay_seconds": 10.0,
+          "retryable_errors": [
+            "timeout",
+            "http_500"
+          ]
+        },
+        "circuit": {
+          "failure_threshold": 10,
+          "cooldown_seconds": 60.0,
+          "half_open_max_probes": 1
+        },
+        "operations": [
+          {
+            "id": "op1",
+            "circuit_key": "k",
+            "outcomes": [
+              {
+                "result": "error:http_403"
+              },
+              {
+                "result": "success"
+              }
+            ]
+          }
+        ]
+      },
+      "note": "FR-03. Exact contract values and the named independent semantic checker determine acceptance."
+    },
+    {
+      "name": "opening_precedes_nonretryable_failure",
+      "input": {
+        "policy": {
+          "max_attempts": 4,
+          "backoff": "fixed",
+          "base_delay_seconds": 1,
+          "max_delay_seconds": 2,
+          "retryable_errors": [
+            "temp"
+          ]
+        },
+        "circuit": {
+          "failure_threshold": 1,
+          "cooldown_seconds": 5,
+          "half_open_max_probes": 1
+        },
+        "operations": [
+          {
+            "id": "a",
+            "circuit_key": "k",
+            "outcomes": [
+              {
+                "result": "error:permanent"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "FR-04": [
+    {
+      "name": "hint_above_cap_no_post_success_delay",
+      "input": {
+        "policy": {
+          "max_attempts": 4,
+          "backoff": "fixed",
+          "base_delay_seconds": 1,
+          "max_delay_seconds": 2,
+          "retryable_errors": [
+            "temp"
+          ],
+          "jitter_seed": 5
+        },
+        "circuit": {
+          "failure_threshold": 10,
+          "cooldown_seconds": 5,
+          "half_open_max_probes": 1
+        },
+        "operations": [
+          {
+            "id": "a",
+            "circuit_key": "k",
+            "outcomes": [
+              {
+                "result": "error:temp",
+                "retry_after_seconds": 7
+              },
+              {
+                "result": "success",
+                "retry_after_seconds": 100
+              }
+            ]
+          },
+          {
+            "id": "b",
+            "circuit_key": "k",
+            "outcomes": [
+              {
+                "result": "success"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "FR-05": [
+    {
+      "name": "success_resets_failed_attempt_counter",
+      "input": {
+        "policy": {
+          "max_attempts": 4,
+          "backoff": "fixed",
+          "base_delay_seconds": 1,
+          "max_delay_seconds": 2,
+          "retryable_errors": [
+            "temp"
+          ]
+        },
+        "circuit": {
+          "failure_threshold": 2,
+          "cooldown_seconds": 5,
+          "half_open_max_probes": 1
+        },
+        "operations": [
+          {
+            "id": "a",
+            "circuit_key": "k",
+            "outcomes": [
+              {
+                "result": "error:temp"
+              },
+              {
+                "result": "success"
+              }
+            ]
+          },
+          {
+            "id": "b",
+            "circuit_key": "k",
+            "outcomes": [
+              {
+                "result": "error:temp"
+              }
+            ]
+          },
+          {
+            "id": "c",
+            "circuit_key": "k",
+            "outcomes": [
+              {
+                "result": "error:temp"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "keys_independent",
+      "input": {
+        "policy": {
+          "max_attempts": 4,
+          "backoff": "fixed",
+          "base_delay_seconds": 1,
+          "max_delay_seconds": 2,
+          "retryable_errors": [
+            "temp"
+          ]
+        },
+        "circuit": {
+          "failure_threshold": 1,
+          "cooldown_seconds": 5,
+          "half_open_max_probes": 1
+        },
+        "operations": [
+          {
+            "id": "a",
+            "circuit_key": "one",
+            "outcomes": [
+              {
+                "result": "error:temp"
+              }
+            ]
+          },
+          {
+            "id": "b",
+            "circuit_key": "two",
+            "outcomes": [
+              {
+                "result": "success"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "FR-06": [
+    {
+      "name": "threshold_mid_operation_stops_immediately",
+      "input": {
+        "policy": {
+          "max_attempts": 4,
+          "backoff": "fixed",
+          "base_delay_seconds": 1,
+          "max_delay_seconds": 2,
+          "retryable_errors": [
+            "temp"
+          ]
+        },
+        "circuit": {
+          "failure_threshold": 2,
+          "cooldown_seconds": 10,
+          "half_open_max_probes": 1
+        },
+        "operations": [
+          {
+            "id": "a",
+            "circuit_key": "k",
+            "outcomes": [
+              {
+                "result": "error:temp"
+              },
+              {
+                "result": "error:temp"
+              },
+              {
+                "result": "success"
+              }
+            ]
+          },
+          {
+            "id": "b",
+            "circuit_key": "k",
+            "outcomes": [
+              {
+                "result": "success"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "FR-07": [
+    {
+      "name": "cooldown_equality_probe_and_reopen",
+      "input": {
+        "policy": {
+          "max_attempts": 4,
+          "backoff": "fixed",
+          "base_delay_seconds": 1,
+          "max_delay_seconds": 2,
+          "retryable_errors": [
+            "temp"
+          ]
+        },
+        "circuit": {
+          "failure_threshold": 1,
+          "cooldown_seconds": 5,
+          "half_open_max_probes": 1
+        },
+        "operations": [
+          {
+            "id": "a",
+            "circuit_key": "k",
+            "outcomes": [
+              {
+                "result": "error:temp"
+              }
+            ]
+          },
+          {
+            "id": "b",
+            "circuit_key": "k",
+            "outcomes": [
+              {
+                "result": "error:temp"
+              }
+            ],
+            "not_before_seconds": 5
+          },
+          {
+            "id": "c",
+            "circuit_key": "k",
+            "outcomes": [
+              {
+                "result": "success"
+              }
+            ],
+            "not_before_seconds": 10
+          }
+        ]
+      }
+    },
+    {
+      "name": "zero_cooldown_next_operation_probes",
+      "input": {
+        "policy": {
+          "max_attempts": 4,
+          "backoff": "fixed",
+          "base_delay_seconds": 1,
+          "max_delay_seconds": 2,
+          "retryable_errors": [
+            "temp"
+          ]
+        },
+        "circuit": {
+          "failure_threshold": 1,
+          "cooldown_seconds": 0,
+          "half_open_max_probes": 2
+        },
+        "operations": [
+          {
+            "id": "a",
+            "circuit_key": "k",
+            "outcomes": [
+              {
+                "result": "error:temp"
+              }
+            ]
+          },
+          {
+            "id": "b",
+            "circuit_key": "k",
+            "outcomes": [
+              {
+                "result": "success"
+              }
+            ]
+          },
+          {
+            "id": "c",
+            "circuit_key": "k",
+            "outcomes": [
+              {
+                "result": "success"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "FR-08": [
+    {
+      "name": "shared_timeline_not_before_blocked_calls",
+      "input": {
+        "policy": {
+          "max_attempts": 4,
+          "backoff": "fixed",
+          "base_delay_seconds": 1,
+          "max_delay_seconds": 2,
+          "retryable_errors": [
+            "temp"
+          ]
+        },
+        "circuit": {
+          "failure_threshold": 2,
+          "cooldown_seconds": 5,
+          "half_open_max_probes": 1
+        },
+        "operations": [
+          {
+            "id": "a",
+            "circuit_key": "a",
+            "outcomes": [
+              {
+                "result": "error:temp"
+              },
+              {
+                "result": "success"
+              }
+            ]
+          },
+          {
+            "id": "b",
+            "circuit_key": "b",
+            "outcomes": [
+              {
+                "result": "error:temp"
+              }
+            ],
+            "not_before_seconds": 3
+          },
+          {
+            "id": "c",
+            "circuit_key": "b",
+            "outcomes": [
+              {
+                "result": "success"
+              }
+            ],
+            "not_before_seconds": 4
+          },
+          {
+            "id": "d",
+            "circuit_key": "a",
+            "outcomes": [
+              {
+                "result": "success"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "FR-09": [
+    {
+      "name": "empty_operations_list",
+      "input": {
+        "policy": {
+          "max_attempts": 3,
+          "backoff": "fixed",
+          "base_delay_seconds": 1.0,
+          "max_delay_seconds": 10.0,
+          "retryable_errors": [
+            "timeout"
+          ]
+        },
+        "circuit": {
+          "failure_threshold": 3,
+          "cooldown_seconds": 60.0,
+          "half_open_max_probes": 1
+        },
+        "operations": []
+      },
+      "note": "Boundary 'empty operations list'. Exact contract values and the named independent semantic checker determine acceptance."
+    },
+    {
+      "name": "success_exactly_on_last_attempt",
+      "input": {
+        "policy": {
+          "max_attempts": 3,
+          "backoff": "exponential",
+          "base_delay_seconds": 1.0,
+          "max_delay_seconds": 10.0,
+          "retryable_errors": [
+            "timeout"
+          ]
+        },
+        "circuit": {
+          "failure_threshold": 10,
+          "cooldown_seconds": 60.0,
+          "half_open_max_probes": 1
+        },
+        "operations": [
+          {
+            "id": "op1",
+            "circuit_key": "k",
+            "outcomes": [
+              {
+                "result": "error:timeout"
+              },
+              {
+                "result": "error:timeout"
+              },
+              {
+                "result": "success"
+              }
+            ]
+          }
+        ]
+      },
+      "note": "Boundary 'success exactly on the last allowed attempt'. Exact contract values and the named independent semantic checker determine acceptance."
+    }
+  ],
+  "FR-10": [
+    {
+      "name": "half_open_probe_success_closes",
+      "input": {
+        "policy": {
+          "max_attempts": 2,
+          "backoff": "fixed",
+          "base_delay_seconds": 1.0,
+          "max_delay_seconds": 10.0,
+          "retryable_errors": [
+            "timeout"
+          ]
+        },
+        "circuit": {
+          "failure_threshold": 2,
+          "cooldown_seconds": 0.0,
+          "half_open_max_probes": 1
+        },
+        "operations": [
+          {
+            "id": "op1",
+            "circuit_key": "cb",
+            "outcomes": [
+              {
+                "result": "error:timeout"
+              },
+              {
+                "result": "error:timeout"
+              }
+            ]
+          },
+          {
+            "id": "op2",
+            "circuit_key": "cb",
+            "outcomes": [
+              {
+                "result": "success"
+              }
+            ]
+          },
+          {
+            "id": "op3",
+            "circuit_key": "cb",
+            "outcomes": [
+              {
+                "result": "success"
+              }
+            ]
+          }
+        ]
+      },
+      "note": "FR-07 half-open probe success. Exact contract values and the named independent semantic checker determine acceptance."
+    },
+    {
+      "name": "half_open_probe_failure_reopens",
+      "input": {
+        "policy": {
+          "max_attempts": 2,
+          "backoff": "fixed",
+          "base_delay_seconds": 1.0,
+          "max_delay_seconds": 10.0,
+          "retryable_errors": [
+            "timeout"
+          ]
+        },
+        "circuit": {
+          "failure_threshold": 2,
+          "cooldown_seconds": 0.0,
+          "half_open_max_probes": 1
+        },
+        "operations": [
+          {
+            "id": "op1",
+            "circuit_key": "cb",
+            "outcomes": [
+              {
+                "result": "error:timeout"
+              },
+              {
+                "result": "error:timeout"
+              }
+            ]
+          },
+          {
+            "id": "op2",
+            "circuit_key": "cb",
+            "outcomes": [
+              {
+                "result": "error:timeout"
+              }
+            ]
+          },
+          {
+            "id": "op3",
+            "circuit_key": "cb",
+            "outcomes": [
+              {
+                "result": "success"
+              }
+            ]
+          }
+        ]
+      },
+      "note": "FR-07 hidden target 'half-open probe failure and reopen'. Exact contract values and the named independent semantic checker determine acceptance."
+    }
+  ]
+}

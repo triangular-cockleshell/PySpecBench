@@ -1,0 +1,371 @@
+[
+  {
+    "name": "whitespace_byte_exact",
+    "input": {
+      "template": "line1\n  indent {{ v }}\n\ttab{{ v }}\n",
+      "data": {
+        "v": "x"
+      },
+      "options": {
+        "undefined": "strict",
+        "placeholder": ""
+      }
+    },
+    "expected": {
+      "rendered": "line1\n  indent x\n\ttabx\n",
+      "errors": []
+    },
+    "note": "FR-09 hidden target 'byte-exact whitespace preservation'. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "rendering",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "rendered": "line1\n  indent x\n\ttabx\n",
+          "fr": "FR-09"
+        },
+        "id": "rendering[FR-09]"
+      }
+    ]
+  },
+  {
+    "name": "comments_removed_multiline",
+    "input": {
+      "template": "a{# inline #}b\n{# multi\nline #}c",
+      "data": {},
+      "options": {
+        "undefined": "strict",
+        "placeholder": ""
+      }
+    },
+    "expected": {
+      "rendered": "ab\nc",
+      "errors": []
+    },
+    "note": "FR-06 comments. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "rendering",
+        "requirements": [
+          "FR-06"
+        ],
+        "args": {
+          "rendered": "ab\nc",
+          "fr": "FR-06"
+        },
+        "id": "rendering[FR-06]"
+      }
+    ]
+  },
+  {
+    "name": "nested_loops_shadowing",
+    "input": {
+      "template": "{% for x in xs %}[{% for y in ys %}{{ x }}{{ y }}{% endfor %}]{% endfor %}",
+      "data": {
+        "xs": [
+          "a",
+          "b"
+        ],
+        "ys": [
+          "1",
+          "2"
+        ]
+      },
+      "options": {
+        "undefined": "strict",
+        "placeholder": ""
+      }
+    },
+    "expected": {
+      "rendered": "[a1a2][b1b2]",
+      "errors": []
+    },
+    "note": "Hidden target 'nested and shadowed loops'. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "rendering",
+        "requirements": [],
+        "args": {
+          "rendered": "[a1a2][b1b2]"
+        }
+      }
+    ]
+  },
+  {
+    "name": "loop_over_empty_list",
+    "input": {
+      "template": "{% for i in items %}{{ i }}{% endfor %}END",
+      "data": {
+        "items": []
+      },
+      "options": {
+        "undefined": "strict",
+        "placeholder": ""
+      }
+    },
+    "expected": {
+      "rendered": "END",
+      "errors": []
+    },
+    "note": "Edge case 'loop over an empty list'. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "rendering",
+        "requirements": [],
+        "args": {
+          "rendered": "END"
+        }
+      }
+    ]
+  },
+  {
+    "name": "lenient_undefined_placeholder",
+    "input": {
+      "template": "{{ a.b }}{{ a.c }}",
+      "data": {},
+      "options": {
+        "undefined": "lenient",
+        "placeholder": "?"
+      }
+    },
+    "expected": {
+      "rendered": "??",
+      "errors": []
+    },
+    "note": "FR-08 lenient mode. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "rendering",
+        "requirements": [
+          "FR-08"
+        ],
+        "args": {
+          "rendered": "??",
+          "fr": "FR-08"
+        },
+        "id": "rendering[FR-08]"
+      }
+    ]
+  },
+  {
+    "name": "bracket_access_literal_dot_key",
+    "input": {
+      "template": "{{ data['a.b'] }}",
+      "data": {
+        "a.b": "dot"
+      },
+      "options": {
+        "undefined": "strict",
+        "placeholder": ""
+      }
+    },
+    "expected": {
+      "rendered": "dot",
+      "errors": []
+    },
+    "note": "FR-02 edge case 'key with a literal dot in the data'. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "rendering",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "rendered": "dot",
+          "fr": "FR-02"
+        },
+        "id": "rendering[FR-02]"
+      }
+    ]
+  },
+  {
+    "name": "dotted_list_index_access",
+    "input": {
+      "template": "{{ items.0.name }}",
+      "data": {
+        "items": [
+          {
+            "name": "first"
+          },
+          {
+            "name": "second"
+          }
+        ]
+      },
+      "options": {
+        "undefined": "strict",
+        "placeholder": ""
+      }
+    },
+    "expected": {
+      "rendered": "first",
+      "errors": []
+    },
+    "note": "FR-02. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "rendering",
+        "requirements": [
+          "FR-02"
+        ],
+        "args": {
+          "rendered": "first",
+          "fr": "FR-02"
+        },
+        "id": "rendering[FR-02]"
+      }
+    ]
+  },
+  {
+    "name": "custom_delimiters",
+    "input": {
+      "template": "[[ name ]][% if ok %]YES[% endif %][# gone #]",
+      "data": {
+        "name": "N",
+        "ok": true
+      },
+      "options": {
+        "undefined": "strict",
+        "placeholder": "",
+        "delimiters": {
+          "variable": [
+            "[[",
+            "]]"
+          ],
+          "block": [
+            "[%",
+            "%]"
+          ],
+          "comment": [
+            "[#",
+            "#]"
+          ]
+        }
+      }
+    },
+    "expected": {
+      "rendered": "NYES",
+      "errors": []
+    },
+    "note": "FR-07 custom delimiters. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "rendering",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "rendered": "NYES",
+          "fr": "FR-07"
+        },
+        "id": "rendering[FR-07]"
+      }
+    ]
+  },
+  {
+    "name": "unicode_and_emoji",
+    "input": {
+      "template": "{{ emoji }} {{ text }}",
+      "data": {
+        "emoji": "🚀",
+        "text": "héllo"
+      },
+      "options": {
+        "undefined": "strict",
+        "placeholder": ""
+      }
+    },
+    "expected": {
+      "rendered": "🚀 héllo",
+      "errors": []
+    },
+    "note": "Edge case 'unicode content and emoji'. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "rendering",
+        "requirements": [],
+        "args": {
+          "rendered": "🚀 héllo"
+        }
+      }
+    ]
+  },
+  {
+    "name": "deeply_nested_conditionals_in_loop",
+    "input": {
+      "template": "{% for n in nums %}{% if n == 1 %}one{% elif n == 2 %}two{% else %}many{% endif %}{% if n > 1 %} big{% endif %};{% endfor %}",
+      "data": {
+        "nums": [
+          1,
+          2,
+          3
+        ]
+      },
+      "options": {
+        "undefined": "strict",
+        "placeholder": ""
+      }
+    },
+    "expected": {
+      "rendered": "one;two big;many big;",
+      "errors": []
+    },
+    "note": "Hidden target 'deeply nested conditionals and loops'. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "rendering",
+        "requirements": [],
+        "args": {
+          "rendered": "one;two big;many big;"
+        }
+      }
+    ]
+  },
+  {
+    "name": "err_stray_endif",
+    "input": {
+      "template": "text{% endif %}",
+      "data": {},
+      "options": {
+        "undefined": "strict",
+        "placeholder": ""
+      }
+    },
+    "expect_error": true,
+    "note": "FR-10. Exact contract values and the named independent semantic checker determine acceptance."
+  },
+  {
+    "name": "err_mismatched_if_endfor",
+    "input": {
+      "template": "{% for x in xs %}{% if x %}a{% endfor %}",
+      "data": {
+        "xs": [
+          1
+        ]
+      },
+      "options": {
+        "undefined": "strict",
+        "placeholder": ""
+      }
+    },
+    "expect_error": true,
+    "note": "public_api.errors. Exact contract values and the named independent semantic checker determine acceptance."
+  },
+  {
+    "name": "err_undefined_nested_path_strict",
+    "input": {
+      "template": "{{ a.b.c }}",
+      "data": {
+        "a": {}
+      },
+      "options": {
+        "undefined": "strict",
+        "placeholder": ""
+      }
+    },
+    "expect_error": true,
+    "note": "Edge case 'dotted path into missing intermediate keys'. Exact contract values and the named independent semantic checker determine acceptance."
+  }
+]

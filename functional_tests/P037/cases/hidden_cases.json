@@ -1,0 +1,641 @@
+[
+  {
+    "name": "purge_and_stats",
+    "input": {
+      "default_ttl_seconds": 3600,
+      "timestamp_format": "iso",
+      "state": {
+        "keys": {}
+      },
+      "operations": [
+        {
+          "op": "start",
+          "key": "k1",
+          "request_hash": "h",
+          "timestamp": "2026-08-01T10:00:00Z",
+          "ttl_seconds": 60,
+          "outcome": null
+        },
+        {
+          "op": "start",
+          "key": "k2",
+          "request_hash": "h2",
+          "timestamp": "2026-08-01T10:00:00Z",
+          "ttl_seconds": 1000,
+          "outcome": null
+        },
+        {
+          "op": "complete",
+          "key": "k2",
+          "request_hash": "h2",
+          "timestamp": "2026-08-01T10:00:05Z",
+          "ttl_seconds": null,
+          "outcome": {
+            "status": "ok",
+            "response": null
+          }
+        },
+        {
+          "op": "stats",
+          "timestamp": "2026-08-01T10:10:00Z"
+        },
+        {
+          "op": "purge_expired",
+          "as_of": "2026-08-01T10:10:00Z"
+        },
+        {
+          "op": "stats",
+          "timestamp": "2026-08-01T10:10:01Z"
+        }
+      ]
+    },
+    "expected": {
+      "results": [
+        {
+          "op": "start",
+          "key": "k1",
+          "found": false,
+          "status": "in_progress",
+          "outcome": null
+        },
+        {
+          "op": "start",
+          "key": "k2",
+          "found": false,
+          "status": "in_progress",
+          "outcome": null
+        },
+        {
+          "op": "complete",
+          "key": "k2",
+          "found": true,
+          "status": "completed",
+          "outcome": {
+            "status": "ok",
+            "response": null
+          }
+        },
+        {
+          "op": "stats",
+          "stats": {
+            "in_progress": 0,
+            "completed": 1,
+            "expired": 1,
+            "total": 2
+          }
+        },
+        {
+          "op": "purge_expired",
+          "removed": 1
+        },
+        {
+          "op": "stats",
+          "stats": {
+            "in_progress": 0,
+            "completed": 1,
+            "expired": 0,
+            "total": 1
+          }
+        }
+      ],
+      "state": {
+        "keys": {
+          "k2": {
+            "request_hash": "h2",
+            "status": "completed",
+            "started_at": "2026-08-01T10:00:00Z",
+            "ttl_seconds": 1000,
+            "outcome": {
+              "status": "ok",
+              "response": null
+            }
+          }
+        }
+      }
+    },
+    "note": "FR-08/FR-09: at 10:10 k1 (ttl 60) is expired and k2 (ttl 1000) is completed; stats counts the expired-but-not-purged key; purge removes exactly k1 and the following stats reflect it.",
+    "checks": [
+      {
+        "name": "final_stats",
+        "requirements": [
+          "FR-09"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "expiry_boundary_exact_not_expired",
+    "input": {
+      "default_ttl_seconds": 3600,
+      "timestamp_format": "iso",
+      "state": {
+        "keys": {}
+      },
+      "operations": [
+        {
+          "op": "start",
+          "key": "k",
+          "request_hash": "h",
+          "timestamp": "2026-08-01T10:00:00Z",
+          "ttl_seconds": 60,
+          "outcome": null
+        },
+        {
+          "op": "get",
+          "key": "k",
+          "request_hash": "h",
+          "timestamp": "2026-08-01T10:01:00Z",
+          "ttl_seconds": null,
+          "outcome": null
+        }
+      ]
+    },
+    "expected": {
+      "results": [
+        {
+          "op": "start",
+          "key": "k",
+          "found": false,
+          "status": "in_progress",
+          "outcome": null
+        },
+        {
+          "op": "get",
+          "key": "k",
+          "found": true,
+          "status": "in_progress",
+          "outcome": null
+        }
+      ],
+      "state": {
+        "keys": {
+          "k": {
+            "request_hash": "h",
+            "status": "in_progress",
+            "started_at": "2026-08-01T10:00:00Z",
+            "ttl_seconds": 60,
+            "outcome": null
+          }
+        }
+      }
+    },
+    "note": "Hidden target 'expiry boundary exactly at the cutoff': a key expires only when start + ttl is strictly before the operation timestamp, so at exactly 60 seconds the key is still valid (found true).",
+    "checks": []
+  },
+  {
+    "name": "mixed_timestamp_formats",
+    "input": {
+      "default_ttl_seconds": 3600,
+      "timestamp_format": "iso",
+      "state": {
+        "keys": {
+          "k": {
+            "request_hash": "h",
+            "status": "in_progress",
+            "started_at": 1780358400,
+            "ttl_seconds": 3600,
+            "outcome": null
+          }
+        }
+      },
+      "operations": [
+        {
+          "op": "get",
+          "key": "k",
+          "request_hash": "h",
+          "timestamp": 1780358401,
+          "ttl_seconds": null,
+          "outcome": null
+        }
+      ]
+    },
+    "expected": {
+      "results": [
+        {
+          "op": "get",
+          "key": "k",
+          "found": true,
+          "status": "in_progress",
+          "outcome": null
+        }
+      ],
+      "state": {
+        "keys": {
+          "k": {
+            "request_hash": "h",
+            "status": "in_progress",
+            "started_at": "2026-06-02T00:00:00Z",
+            "ttl_seconds": 3600,
+            "outcome": null
+          }
+        }
+      }
+    },
+    "note": "Hidden target 'mixed timestamp formats in one call': the state stores an epoch-seconds timestamp and the operation supplies an epoch timestamp; both are normalized to a common timeline, so the get succeeds.",
+    "checks": []
+  },
+  {
+    "name": "default_ttl_applied",
+    "input": {
+      "default_ttl_seconds": 100,
+      "timestamp_format": "iso",
+      "state": {
+        "keys": {}
+      },
+      "operations": [
+        {
+          "op": "start",
+          "key": "k",
+          "request_hash": "h",
+          "timestamp": "2026-08-01T10:00:00Z",
+          "ttl_seconds": null,
+          "outcome": null
+        }
+      ]
+    },
+    "expected": {
+      "results": [
+        {
+          "op": "start",
+          "key": "k",
+          "found": false,
+          "status": "in_progress",
+          "outcome": null
+        }
+      ],
+      "state": {
+        "keys": {
+          "k": {
+            "request_hash": "h",
+            "status": "in_progress",
+            "started_at": "2026-08-01T10:00:00Z",
+            "ttl_seconds": 100,
+            "outcome": null
+          }
+        }
+      }
+    },
+    "note": "FR-06: when a start omits ttl_seconds the default (100) is applied to the stored record.",
+    "checks": []
+  },
+  {
+    "name": "delete_missing_noop",
+    "input": {
+      "default_ttl_seconds": 3600,
+      "timestamp_format": "iso",
+      "state": {
+        "keys": {}
+      },
+      "operations": [
+        {
+          "op": "delete",
+          "key": "ghost",
+          "request_hash": null,
+          "timestamp": "2026-08-01T10:00:00Z",
+          "ttl_seconds": null,
+          "outcome": null
+        }
+      ]
+    },
+    "expected": {
+      "results": [
+        {
+          "op": "delete",
+          "key": "ghost",
+          "removed": 0
+        }
+      ],
+      "state": {
+        "keys": {}
+      }
+    },
+    "note": "FR-07 documented delete semantics: deleting a missing key is a no-op reporting found false and status absent.",
+    "checks": []
+  },
+  {
+    "name": "purge_then_restart",
+    "input": {
+      "default_ttl_seconds": 3600,
+      "timestamp_format": "iso",
+      "state": {
+        "keys": {}
+      },
+      "operations": [
+        {
+          "op": "start",
+          "key": "k",
+          "request_hash": "h",
+          "timestamp": "2026-08-01T10:00:00Z",
+          "ttl_seconds": 60,
+          "outcome": null
+        },
+        {
+          "op": "purge_expired",
+          "as_of": "2026-08-01T10:10:00Z"
+        },
+        {
+          "op": "start",
+          "key": "k",
+          "request_hash": "h",
+          "timestamp": "2026-08-01T10:11:00Z",
+          "ttl_seconds": 60,
+          "outcome": null
+        }
+      ]
+    },
+    "expected": {
+      "results": [
+        {
+          "op": "start",
+          "key": "k",
+          "found": false,
+          "status": "in_progress",
+          "outcome": null
+        },
+        {
+          "op": "purge_expired",
+          "removed": 1
+        },
+        {
+          "op": "start",
+          "key": "k",
+          "found": false,
+          "status": "in_progress",
+          "outcome": null
+        }
+      ],
+      "state": {
+        "keys": {
+          "k": {
+            "request_hash": "h",
+            "status": "in_progress",
+            "started_at": "2026-08-01T10:11:00Z",
+            "ttl_seconds": 60,
+            "outcome": null
+          }
+        }
+      }
+    },
+    "note": "Edge case 'purge_expired followed by start of the same key': after purge the key is gone, so the same key and hash may start fresh.",
+    "checks": []
+  },
+  {
+    "name": "case_sensitive_keys",
+    "input": {
+      "default_ttl_seconds": 3600,
+      "timestamp_format": "iso",
+      "state": {
+        "keys": {}
+      },
+      "operations": [
+        {
+          "op": "start",
+          "key": "Key",
+          "request_hash": "h",
+          "timestamp": "2026-08-01T10:00:00Z",
+          "ttl_seconds": null,
+          "outcome": null
+        },
+        {
+          "op": "start",
+          "key": "key",
+          "request_hash": "h",
+          "timestamp": "2026-08-01T10:00:01Z",
+          "ttl_seconds": null,
+          "outcome": null
+        }
+      ]
+    },
+    "expected": {
+      "results": [
+        {
+          "op": "start",
+          "key": "Key",
+          "found": false,
+          "status": "in_progress",
+          "outcome": null
+        },
+        {
+          "op": "start",
+          "key": "key",
+          "found": false,
+          "status": "in_progress",
+          "outcome": null
+        }
+      ],
+      "state": {
+        "keys": {
+          "Key": {
+            "request_hash": "h",
+            "status": "in_progress",
+            "started_at": "2026-08-01T10:00:00Z",
+            "ttl_seconds": 3600,
+            "outcome": null
+          },
+          "key": {
+            "request_hash": "h",
+            "status": "in_progress",
+            "started_at": "2026-08-01T10:00:01Z",
+            "ttl_seconds": 3600,
+            "outcome": null
+          }
+        }
+      }
+    },
+    "note": "Edge case 'keys differing only by case': key identity is case-sensitive, so Key and key are two distinct keys.",
+    "checks": []
+  },
+  {
+    "name": "null_outcome_roundtrip",
+    "input": {
+      "default_ttl_seconds": 3600,
+      "timestamp_format": "iso",
+      "state": {
+        "keys": {}
+      },
+      "operations": [
+        {
+          "op": "start",
+          "key": "k",
+          "request_hash": "h",
+          "timestamp": "2026-08-01T10:00:00Z",
+          "ttl_seconds": null,
+          "outcome": null
+        },
+        {
+          "op": "complete",
+          "key": "k",
+          "request_hash": "h",
+          "timestamp": "2026-08-01T10:00:01Z",
+          "ttl_seconds": null,
+          "outcome": {
+            "status": "created",
+            "response": null
+          }
+        },
+        {
+          "op": "get",
+          "key": "k",
+          "request_hash": "h",
+          "timestamp": "2026-08-01T10:00:02Z",
+          "ttl_seconds": null,
+          "outcome": null
+        }
+      ]
+    },
+    "expected": {
+      "results": [
+        {
+          "op": "start",
+          "key": "k",
+          "found": false,
+          "status": "in_progress",
+          "outcome": null
+        },
+        {
+          "op": "complete",
+          "key": "k",
+          "found": true,
+          "status": "completed",
+          "outcome": {
+            "status": "created",
+            "response": null
+          }
+        },
+        {
+          "op": "get",
+          "key": "k",
+          "found": true,
+          "status": "completed",
+          "outcome": {
+            "status": "created",
+            "response": null
+          }
+        }
+      ],
+      "state": {
+        "keys": {
+          "k": {
+            "request_hash": "h",
+            "status": "completed",
+            "started_at": "2026-08-01T10:00:00Z",
+            "ttl_seconds": 3600,
+            "outcome": {
+              "status": "created",
+              "response": null
+            }
+          }
+        }
+      }
+    },
+    "note": "Edge case 'an outcome response that is null': a null response round-trips exactly.",
+    "checks": []
+  },
+  {
+    "name": "stats_on_empty_state",
+    "input": {
+      "default_ttl_seconds": 3600,
+      "timestamp_format": "iso",
+      "state": {
+        "keys": {}
+      },
+      "operations": [
+        {
+          "op": "stats",
+          "timestamp": "2026-08-01T10:00:00Z"
+        }
+      ]
+    },
+    "expected": {
+      "results": [
+        {
+          "op": "stats",
+          "stats": {
+            "in_progress": 0,
+            "completed": 0,
+            "expired": 0,
+            "total": 0
+          }
+        }
+      ],
+      "state": {
+        "keys": {}
+      }
+    },
+    "note": "Boundary: stats on an empty state returns zeroed counts.",
+    "checks": [
+      {
+        "name": "final_stats",
+        "requirements": [
+          "FR-09"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "err_whitespace_key",
+    "input": {
+      "default_ttl_seconds": 3600,
+      "timestamp_format": "iso",
+      "state": {
+        "keys": {}
+      },
+      "operations": [
+        {
+          "op": "start",
+          "key": "   ",
+          "request_hash": "h",
+          "timestamp": "2026-08-01T10:00:00Z",
+          "ttl_seconds": null,
+          "outcome": null
+        }
+      ]
+    },
+    "expect_error": true,
+    "note": "Error handling 'empty and whitespace keys': whitespace-only keys raise ValueError."
+  },
+  {
+    "name": "err_ttl_not_positive",
+    "input": {
+      "default_ttl_seconds": 3600,
+      "timestamp_format": "iso",
+      "state": {
+        "keys": {}
+      },
+      "operations": [
+        {
+          "op": "start",
+          "key": "k",
+          "request_hash": "h",
+          "timestamp": "2026-08-01T10:00:00Z",
+          "ttl_seconds": 0,
+          "outcome": null
+        }
+      ]
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'ttl_seconds must be a positive integer' - zero is not positive."
+  },
+  {
+    "name": "err_malformed_timestamp_variant",
+    "input": {
+      "default_ttl_seconds": 3600,
+      "timestamp_format": "iso",
+      "state": {
+        "keys": {}
+      },
+      "operations": [
+        {
+          "op": "start",
+          "key": "k",
+          "request_hash": "h",
+          "timestamp": "2026-08-01T10:00:00",
+          "ttl_seconds": null,
+          "outcome": null
+        }
+      ]
+    },
+    "expect_error": true,
+    "note": "Error handling invalid timestamp: an ISO timestamp without a timezone marker raises ValueError under the documented fixed format."
+  }
+]

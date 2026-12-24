@@ -1,0 +1,472 @@
+# Software Engineering Task
+
+## 1. Task
+
+**Project:** Cache coherence protocol simulator
+
+**Task ID:** P035  
+**Specification version:** 2.3
+
+Implement this project from scratch as a complete, executable Python project, following all requirements below.
+
+---
+
+## 2. Scenario
+
+A hardware-simulation team wants a deterministic, software-only simulator of a multi-processor cache coherence protocol to validate protocol traces and teach the protocol to new engineers. Traces are recorded as ordered events: each core issues reads, writes, and evictions on cache lines. The simulator must track per-line state in every cache, emit the bus/directory messages caused by each event, compute statistics, and detect protocol violations such as two caches holding an exclusive or modified copy of the same line at the same time.
+
+---
+
+## 3. Objective
+
+Build a package that simulates a documented write-invalidate cache coherence protocol (MESI-style states: modified, exclusive, shared, invalid) over a fixed number of caches and a shared memory, driven by an ordered list of events. For each event the solver returns the state transition, any bus message, and accumulated statistics; it also reports violations when the protocol's invariants are broken by the event stream.
+
+---
+
+## 4. Functional Requirements
+
+1. Initialize num_caches caches with states invalid, shared, exclusive and modified; every line starts invalid. The fixed observable state and bus behavior is specified in contract_details, while the implementation remains unconstrained.
+2. Process read events using the fixed contract: a locally valid copy is a hit with no bus message; an invalid requesting copy is a miss with bus_message='read' and the specified peer/requester transitions.
+3. Process write events using the fixed write-invalidate contract: the requester becomes modified and valid peer copies become invalid. Count actual peer invalidations in stats; each event's bus_message is only 'read', 'write', or null under the declared transition rules, with no separate invalidation-message literal.
+4. Process evict events: a cache may drop a line, triggering a write-back bus message if the line was modified.
+5. Emit a per-event trace entry with old state, new state, bus message (or null), and event metadata; timestamps must be non-decreasing as given.
+6. Each read/write contributes exactly one hit if its requesting cache held the line in any non-invalid state immediately before the event, otherwise one miss. Shared-to-modified upgrades count as hits even when they issue a bus message. Evictions contribute neither hit nor miss.
+7. Track bus message counts, total invalidations, and write-backs in stats.
+8. Detect and report protocol violations: for example two caches simultaneously holding a writable copy of the same line, or an operation on a line in a state that forbids it; violations must be listed with event index and description.
+9. Return final states per line per cache after all events.
+10. Validate the event stream: unknown cache index, unknown operation, missing address, or non-monotonic timestamps must raise ValueError. The independent check_invariants interface also rejects malformed state maps, cache-index/state values and event indices as specified in contract_details.
+
+---
+
+## 5. Non-Functional Requirements
+
+1. Fully deterministic: identical traces always produce identical traces, stats, and violations.
+2. The protocol's transition rules must be documented in the README so behavior is testable without inspecting the implementation.
+3. No randomness, no wall-clock dependence.
+4. Pure in-memory computation; no I/O beyond the JSON interface.
+
+---
+
+## 6. Constraints
+
+The following constraints are mandatory:
+
+- The protocol is a single write-invalidate protocol with a fixed set of states; multi-protocol selection is out of scope.
+- Event timestamps are given as non-negative integers and must be processed in the order supplied (stable input order, even for equal timestamps).
+- Addresses are arbitrary strings; no address arithmetic is required.
+- Violations must not stop the simulation; all events are processed and all violations are collected.
+- The line size and memory model are out of scope; only line-level coherence is modeled.
+
+---
+
+## 7. Python Version and Dependencies
+
+### Python Version
+
+>=3.11
+
+### Allowed Libraries
+
+Standard library:
+
+- json
+- dataclasses
+- collections
+
+Third-party libraries:
+
+None.
+
+### Forbidden Libraries
+
+- pandas
+- numpy
+- simpy
+- networkx
+- any external simulation frameworks
+
+Use only the explicitly permitted implementation dependencies; test tooling is not an implementation dependency.
+
+---
+
+## 8. Public API Contract
+
+### Public API
+
+Package name: `coherence_sim`  
+Entry point: `coherence_sim.solve`
+
+The package exposes `solve(input_data: dict) -> dict`.
+
+The entry point accepts and returns JSON-compatible values. It must not read stdin, require a CLI, call sys.exit, or use an external service.
+
+### Input Contract
+
+The following is a contract illustration. Type markers describe fields; it is not an executable example unless explicitly labelled as one.
+
+```json
+{
+  "events": [
+    {
+      "address": "string",
+      "cache": "int (0-based cache index)",
+      "op": "'read' | 'write' | 'evict'",
+      "t": "int (non-negative, non-decreasing)"
+    }
+  ],
+  "num_caches": "int >= 1"
+}
+```
+
+### Output Contract
+
+The following describes the result structure. Only the explicitly labelled examples below are paired input/output examples.
+
+```json
+{
+  "final_states": {
+    "address": {
+      "cache_index": "state string"
+    }
+  },
+  "stats": {
+    "bus_messages": "int",
+    "hits": "int",
+    "invalidations": "int",
+    "misses": "int",
+    "writebacks": "int"
+  },
+  "trace": [
+    {
+      "address": "string",
+      "bus_message": "string|null",
+      "cache": "int",
+      "new_state": "string",
+      "old_state": "string",
+      "op": "string",
+      "t": "int"
+    }
+  ],
+  "violations": [
+    {
+      "description": "string",
+      "event_index": "int"
+    }
+  ]
+}
+```
+
+### Contract Details
+
+1. State strings are exactly invalid, shared, exclusive and modified. All initial states are invalid; missing line/cache entries mean invalid. An empty events list raises ValueError as documented.
+2. A read hit leaves states unchanged with no bus message. A read miss uses bus_message=read: with no valid peer the requester becomes exclusive; otherwise requester and every valid peer become shared. Peer downgrade on a read does not count as an eviction/writeback in this line-level model.
+3. A write makes the requester modified and all valid peers invalid. Starting invalid or shared issues bus_message=write; starting exclusive or modified needs no bus message. invalidations is the number of peer copies actually changed from a non-invalid state to invalid.
+4. Eviction makes the requester invalid. Only a modified eviction issues bus_message=write and increments writebacks. Other evictions have bus_message=null. bus_messages equals the number of non-null trace bus messages, one or zero per event.
+5. final_states includes each referenced address and every cache index as a decimal-string key, with the exact state strings; addresses and cache-index entries have deterministic order. Event indices are zero-based.
+6. Expose coherence_sim.check_invariants(input_data: dict) -> dict as an independent JSON interface: input has states={address:{cache-index-string:state}} and event_index (non-negative integer excluding bool); output has violations=[{address,event_index,description}]. Addresses are arbitrary strings, including empty strings; cache indices use canonical non-negative decimal strings (0, 1, 2, ...; no sign or leading zero). State values are exactly invalid, shared, exclusive or modified. Missing cache entries mean invalid. Report exactly one violation for each address with more than one writable holder or with a writable holder coexisting with another valid holder, sorted lexicographically by address; every violation repeats that address and the supplied event_index. Description is a non-whitespace descriptive string whose wording may depend on the complete call context. Malformed checker input raises ValueError. The address field is required only for this independent checker, while solve violations retain their event_index/description contract.
+
+### Additional API Definitions
+
+```json
+{
+  "auxiliary_apis": {
+    "check_invariants": {
+      "entry_point": "coherence_sim.check_invariants",
+      "errors": [
+        "ValueError: input must be an object with states (object) and event_index (non-negative integer excluding bool)",
+        "ValueError: each address maps to an object of canonical non-negative decimal cache-index strings and documented state strings"
+      ],
+      "input_schema": {
+        "event_index": "non-negative integer excluding bool",
+        "states": {
+          "address": "object mapping canonical non-negative decimal cache-index strings to invalid|shared|exclusive|modified; missing caches mean invalid"
+        }
+      },
+      "output_schema": {
+        "violations": [
+          {
+            "address": "input address string; unique and sorted lexicographically",
+            "description": "non-whitespace string; descriptive wording is implementation-defined and may use the full call context",
+            "event_index": "the supplied event_index"
+          }
+        ]
+      },
+      "signature": "check_invariants(input_data: dict) -> dict"
+    }
+  },
+  "common_rules": [
+    "JSON-compatible values are null, booleans, finite numbers, strings, arrays, and objects with string keys. Runtime callables and non-finite numbers are not JSON values. Task-specific typed fields impose the additional restrictions described in this contract.",
+    "The contract illustrations use textual type markers. They are field descriptions, not paired runnable examples. Explicit examples and contract details define defaults, branches, and boundaries; implementation-specific choices are accepted only where this specification explicitly permits them.",
+    "Determinism compares ordered arrays and JSON values for equivalent task inputs and equivalent initial external state. If byte equality is required, compare UTF-8 JSON with sorted object keys, compact separators, unescaped Unicode, and finite numbers. Task-specific exceptions for secure random ciphertext and bundles remain in force.",
+    "Report objects require all documented fields. Additional report fields are allowed unless this task explicitly restricts an object to a fixed set of keys. This permission does not extend to objects or arrays required to retain, reconstruct, or return user data: those complete JSON values must match after only the transformations explicitly specified by the task, with array order preserved and booleans distinct from numbers. Keys of a semantic map are data governed by that map's task-specific definition, not optional report-wrapper fields."
+  ]
+}
+```
+
+### Error Behavior
+
+Malformed call-level input raises ValueError as listed below. Domain or item-level failures use the task-specific result/error policy; an edge case may be correctly handled by a specified rejection.
+
+- ValueError: malformed input (num_caches missing or not a positive int)
+- ValueError: unknown cache index in event
+- ValueError: unknown op (must be read, write, or evict)
+- ValueError: event missing address or t
+- ValueError: timestamps must be non-decreasing
+- ValueError: events must be a non-empty list
+- ValueError: malformed independent check_invariants input (states/map/cache-index/state or event_index)
+
+### Paired Examples
+
+Each entry below supplies a complete input and its expected result, or the expected exception type.
+
+```json
+[
+  {
+    "input": {
+      "events": [
+        {
+          "address": "line",
+          "cache": 0,
+          "op": "read",
+          "t": 0
+        }
+      ],
+      "num_caches": 1
+    },
+    "name": "single_read_miss",
+    "output": {
+      "final_states": {
+        "line": {
+          "0": "exclusive"
+        }
+      },
+      "stats": {
+        "bus_messages": 1,
+        "hits": 0,
+        "invalidations": 0,
+        "misses": 1,
+        "writebacks": 0
+      },
+      "trace": [
+        {
+          "address": "line",
+          "bus_message": "read",
+          "cache": 0,
+          "new_state": "exclusive",
+          "old_state": "invalid",
+          "op": "read",
+          "t": 0
+        }
+      ],
+      "violations": []
+    }
+  }
+]
+```
+
+---
+
+## 9. Edge Cases
+
+Correctly handle each case according to its specified success, result-error, or exception policy:
+
+- Single cache, single line, single event
+- Empty events list
+- Two caches reading the same line (shared state)
+- Write to a line currently read by other caches (invalidation storm)
+- Evict of an unmodified line vs evict of a modified line
+- Repeated reads with no intervening writes
+- Same address accessed by all caches interleaved
+- Equal timestamps between consecutive events
+- Event referencing a cache that only appears once
+- Write followed immediately by evict on the same line
+- Independent invariant-checker fixture with two caches holding a writable copy; legal solve traces start all-invalid and do not inject invalid states
+- Address strings that look like numbers or are empty
+- A single event with t=0
+- Thousands of events on one line alternating readers
+
+---
+
+## 10. Performance Requirements
+
+- Process 100,000 events across 8 caches in a few seconds.
+- Per-event work must not require scanning the entire event history.
+- Auxiliary simulation state, excluding the provided event list and required returned trace JSON, scales with distinct addresses times caches. Total materialized input/output additionally scales with event count.
+- Violation detection must not change the asymptotic complexity of the simulation.
+
+### Measurement Protocol
+
+1. Reference environment: Intel Core Ultra 9 185H, 32 GB RAM as reported, Python 3.13.6. Run one benchmark process at a time; record power mode, OS, dependency versions, and background CPU load. Numeric timing limits apply to this environment, not an unspecified faster or slower machine.
+2. For an explicitly defined workload, prepare identical fresh inputs and filesystem fixtures outside timing, perform one warm-up and five measured runs, and compare the median wall-clock time of the specified operation with its limit. Module import, dependency installation, fixture generation, and JSON serialization outside solve are excluded from solve timing; processing and construction of the returned value are included. A separately stated serialization or other operation target measures that named operation instead. Mutating workloads use fresh equivalent fixtures for every run.
+3. A quantitative pass/fail workload must fix record sizes, candidate counts, graph shape, seeds, and queried operations in addition to the headline count. If these are not specified, the headline is a scale target and complexity check, not a quantitative rejection criterion. Do not substitute an undisclosed adversarial workload for a stated benign workload.
+4. Where the text says 'few seconds' without a number, the scale target is 5 seconds under this protocol. Phrases such as 'reasonable memory', 'few minutes', or an unspecified 'documented budget' are qualitative targets until a concrete workload and numeric limit are specified; they cannot alone cause a quantitative pass/fail decision.
+5. Auxiliary working memory excludes the caller's already-materialized input and final result-only storage, but includes indexes, deduplication/aggregation state, caches, and temporary buffers created by the implementation. Working state remains counted even if later returned in a checkpoint or result. Report total process peak separately. A chunk limit bounds transient record buffers; required persistent indexes and group/dedup state must be accounted for separately. An explicitly scoped task-specific numeric limit applies to its stated component.
+6. Timing variation does not affect functional correctness. A cold/warm speed comparison uses equivalent fixtures and medians under this protocol, not a demand that every individual repeated call be faster. Performance targets in this revision are specification targets and do not assert that this revision has empirically calibrated an implementation.
+
+---
+
+## 11. Architecture Requirements
+
+- Separate the protocol transition rules from the event driver so the rules are testable in isolation.
+- Separate violation detection from statistics accumulation.
+- State storage must be independent of the output formatting layer.
+
+---
+
+## 12. Repository Structure
+
+```text
+project/
+├── pyproject.toml
+├── README.md
+├── src/
+│   └── coherence_sim/
+│       └── __init__.py
+└── tests/
+```
+
+Mandatory files:
+
+- pyproject.toml
+- README.md
+- src/coherence_sim/__init__.py
+- src/coherence_sim/solve.py
+- src/coherence_sim/protocol.py
+- src/coherence_sim/engine.py
+- src/coherence_sim/stats.py
+- src/coherence_sim/violations.py
+- tests/test_protocol.py
+- tests/test_engine.py
+- tests/test_stats.py
+- tests/test_violations.py
+- tests/test_errors.py
+
+Mandatory directories:
+
+- src/coherence_sim
+- tests
+
+---
+
+## 13. Acceptance Criteria
+
+1. AC-01: solve returns trace, final_states, stats, and violations.
+2. AC-02: Trace entries appear in input order.
+3. AC-03: Every read/write event contributes exactly one hit or miss to stats.
+4. AC-04: Invalidation counts equal peer copies that change from a non-invalid state to invalid during writes; the bus vocabulary remains read/write.
+5. AC-05: Write-backs occur exactly on modified-line evicts.
+6. AC-06: Violations are collected without aborting the run.
+7. AC-07: Timestamps are validated for monotonicity.
+8. AC-08: All documented protocol states appear only when reachable per the README rules.
+9. AC-09: Identical traces produce identical outputs.
+10. AC-10: 100k events process in a few seconds.
+11. AC-11: The README documents every allowed transition.
+12. AC-12: No violations reported for a hand-verified valid trace.
+
+---
+
+## 14. Testing Requirements
+
+### Functional
+
+- First read of a line is a miss and transitions the requesting cache to a documented state
+- Concurrent readers reach a shared state without invalidation
+- A write invalidates other copies and the stats count the invalidations
+- Evicting a modified line produces a write-back message and changes stats
+- Bus message counts equal the number of trace entries with a non-null message
+- Hits and misses sum to the number of read/write events
+- Violations are reported with the correct event index
+- Fixed MESI-style transition behavior, shared-write hit accounting and direct invariant-checker invalid-state fixtures.
+- Independent invariant reports identify the exact conflicting addresses once each in lexicographic order; contextual descriptions need not match singleton-call descriptions.
+
+### Boundary
+
+- num_caches = 1
+- A single event
+- All events on a single line
+- All events on distinct lines
+- Maximum cache index in every event
+
+### Error Handling
+
+- Unknown cache index raises ValueError
+- Unknown op string raises ValueError
+- Missing address raises ValueError
+- Decreasing timestamps raise ValueError
+- num_caches = 0 raises ValueError
+- Independent checker rejects invalid states shape, state values, non-canonical cache-index strings and negative/bool/non-integer event_index.
+
+### Properties and Invariants
+
+- Determinism: same trace yields byte-identical output
+- A legal trace from the all-invalid initial state preserves coherence invariants; invalid internal state fixtures are assessed by the independent invariant checker
+- Invariant: after any event, at most one cache holds a writable copy of a line (unless violations are reported)
+
+### Public Test Targets
+
+- First read is a miss
+- Concurrent readers share without invalidation
+- Write invalidates other copies
+- Evict behavior and write-backs
+- Stats arithmetic: hits + misses equals read/write events, excluding evictions
+- Error cases for unknown caches and ops
+- Fixed MESI-style transition behavior, shared-write hit accounting and direct invariant-checker invalid-state fixtures.
+- Direct check_invariants calls include address identifiers and allow descriptive wording to depend on the full input context.
+
+---
+
+## 15. Implementation Notes
+
+- The implementation strategy is intentionally left unspecified.
+- The evaluator should test observable behavior rather than internal implementation.
+- No solution, algorithm, or design is prescribed.
+- The README must specify the exact state set and transition rules so that hidden tests can assert documented behavior only.
+
+---
+
+## Implementation Instructions
+
+Implement the complete project from scratch.
+
+Do not provide a partial implementation.
+
+Do not leave TODOs, placeholders, stubs, or unimplemented functions.
+
+Follow the specified public API exactly.
+
+Follow all functional requirements.
+
+Follow all constraints.
+
+Use only the explicitly permitted dependencies.
+
+Handle the specified edge cases.
+
+Respect the specified performance requirements.
+
+Respect the specified architectural requirements.
+
+Create the required repository structure.
+
+The implementation must be executable in the target Python environment.
+
+Before considering the task complete:
+
+1. Inspect the repository structure.
+2. Implement all required components.
+3. Verify that the required public API can be imported.
+4. Verify that the implementation follows the specified input/output contract.
+5. Check important edge cases.
+6. Run appropriate local validation or tests if available.
+7. Fix any discovered implementation problems.
+8. Ensure that no required functionality remains incomplete.
+
+Do not modify the public API unless the task specification explicitly requires such a change.
+
+Do not introduce dependencies outside the allowed dependency list.
+
+Do not hard-code outputs for particular examples.
+
+Do not implement only the easiest subset of the requirements.
+
+The final implementation should be a complete, maintainable, and executable solution to the task described above.

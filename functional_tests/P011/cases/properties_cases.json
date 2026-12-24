@@ -1,0 +1,511 @@
+{
+  "FR-01": [
+    {
+      "name": "cell_bounds_[[True]]",
+      "input": {
+        "grid": [
+          [
+            true
+          ]
+        ],
+        "start": [
+          0,
+          0
+        ],
+        "goal": [
+          0,
+          0
+        ]
+      },
+      "expect_error": true
+    },
+    {
+      "name": "cell_bounds_[[1001]]",
+      "input": {
+        "grid": [
+          [
+            1001
+          ]
+        ],
+        "start": [
+          0,
+          0
+        ],
+        "goal": [
+          0,
+          0
+        ]
+      },
+      "expect_error": true
+    },
+    {
+      "name": "cell_bounds_[[0.5]]",
+      "input": {
+        "grid": [
+          [
+            0.5
+          ]
+        ],
+        "start": [
+          0,
+          0
+        ],
+        "goal": [
+          0,
+          0
+        ]
+      },
+      "expect_error": true
+    }
+  ],
+  "FR-02": [
+    {
+      "name": "diagonal_corner_cutting_allowed",
+      "input": {
+        "grid": [
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            1
+          ]
+        ],
+        "start": [
+          0,
+          0
+        ],
+        "goal": [
+          1,
+          1
+        ],
+        "options": {
+          "diagonal_moves": true,
+          "diagonal_cost": 1.3
+        }
+      }
+    }
+  ],
+  "FR-03": [
+    {
+      "name": "exclude_start_cost_weighted_path",
+      "input": {
+        "grid": [
+          [
+            1000,
+            2,
+            3
+          ],
+          [
+            1,
+            1,
+            1
+          ]
+        ],
+        "start": [
+          0,
+          0
+        ],
+        "goal": [
+          0,
+          2
+        ]
+      }
+    },
+    {
+      "name": "diagonal_multiplier_detour",
+      "input": {
+        "grid": [
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            9
+          ]
+        ],
+        "start": [
+          0,
+          0
+        ],
+        "goal": [
+          1,
+          1
+        ],
+        "options": {
+          "diagonal_moves": true,
+          "diagonal_cost": 2.0
+        }
+      },
+      "note": "Check the expected output and the case-specific semantics."
+    },
+    {
+      "name": "arbitrary_precision_integral_diagonal_cost",
+      "input": {
+        "grid": [
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            1000
+          ]
+        ],
+        "start": [
+          0,
+          0
+        ],
+        "goal": [
+          1,
+          1
+        ],
+        "options": {
+          "diagonal_moves": true,
+          "diagonal_cost": 10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+        }
+      },
+      "note": "Arbitrary finite integer multiplier and exactly representable integral reporting cost; no float conversion."
+    }
+  ],
+  "FR-04": [
+    {
+      "name": "blocked_equal_endpoint_precedence",
+      "input": {
+        "grid": [
+          [
+            0
+          ]
+        ],
+        "start": [
+          0,
+          0
+        ],
+        "goal": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "name": "walled_off_goal_no_path",
+      "input": {
+        "grid": [
+          [
+            1,
+            1,
+            0
+          ],
+          [
+            1,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            1
+          ]
+        ],
+        "start": [
+          0,
+          0
+        ],
+        "goal": [
+          2,
+          2
+        ],
+        "options": {
+          "diagonal_moves": false,
+          "diagonal_cost": 1.0
+        }
+      },
+      "note": "Both endpoints are traversable. The search must exhaust the reachable cells because the goal is isolated."
+    }
+  ],
+  "FR-05": [
+    {
+      "name": "start_equals_goal_single_cell",
+      "input": {
+        "grid": [
+          [
+            5
+          ]
+        ],
+        "start": [
+          0,
+          0
+        ],
+        "goal": [
+          0,
+          0
+        ],
+        "options": {
+          "diagonal_moves": false,
+          "diagonal_cost": 1.0
+        }
+      },
+      "note": "Check the expected output and the case-specific semantics."
+    }
+  ],
+  "FR-06": [
+    {
+      "name": "lex_full_sequence_uniform_3x3",
+      "input": {
+        "grid": [
+          [
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1
+          ]
+        ],
+        "start": [
+          2,
+          2
+        ],
+        "goal": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "name": "near_costs_not_epsilon_ties",
+      "input": {
+        "grid": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ],
+        "start": [
+          1,
+          1
+        ],
+        "goal": [
+          0,
+          0
+        ],
+        "options": {
+          "diagonal_moves": true,
+          "diagonal_cost": 2.0000000000000004
+        }
+      }
+    }
+  ],
+  "FR-07": [
+    {
+      "name": "err_ragged_grid",
+      "input": {
+        "grid": [
+          [
+            1,
+            1
+          ],
+          [
+            1
+          ]
+        ],
+        "start": [
+          0,
+          0
+        ],
+        "goal": [
+          1,
+          1
+        ],
+        "options": {
+          "diagonal_moves": false,
+          "diagonal_cost": 1.0
+        }
+      },
+      "expect_error": true,
+      "note": "Check the expected output and the case-specific semantics."
+    },
+    {
+      "name": "err_non_list_grid",
+      "input": {
+        "grid": "not-a-grid",
+        "start": [
+          0,
+          0
+        ],
+        "goal": [
+          1,
+          1
+        ],
+        "options": {
+          "diagonal_moves": false,
+          "diagonal_cost": 1.0
+        }
+      },
+      "expect_error": true,
+      "note": "Check the expected output and the case-specific semantics."
+    },
+    {
+      "name": "validate_before_shortcut_0",
+      "input": {
+        "grid": [
+          [
+            1,
+            true
+          ]
+        ],
+        "start": [
+          0,
+          0
+        ],
+        "goal": [
+          0,
+          0
+        ]
+      },
+      "expect_error": true,
+      "note": "FR-07. Validate grid cells before applying any endpoint shortcut."
+    }
+  ],
+  "FR-08": [
+    {
+      "name": "validate_before_shortcut_1",
+      "input": {
+        "grid": [
+          [
+            1
+          ]
+        ],
+        "start": [
+          0,
+          0
+        ],
+        "goal": [
+          0,
+          0
+        ],
+        "options": {
+          "diagonal_cost": false
+        }
+      },
+      "expect_error": true
+    },
+    {
+      "name": "validate_before_shortcut_2",
+      "input": {
+        "grid": [
+          [
+            1
+          ]
+        ],
+        "start": [
+          true,
+          0
+        ],
+        "goal": [
+          0,
+          0
+        ]
+      },
+      "expect_error": true
+    }
+  ],
+  "FR-09": [
+    {
+      "name": "uniform_grid_deterministic",
+      "input": {
+        "grid": [
+          [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        ],
+        "start": [
+          0,
+          0
+        ],
+        "goal": [
+          4,
+          4
+        ],
+        "options": {
+          "diagonal_moves": false,
+          "diagonal_cost": 1.0
+        }
+      },
+      "note": "Check the expected output and the case-specific semantics."
+    },
+    {
+      "name": "blocked_goal_no_path",
+      "input": {
+        "grid": [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "start": [
+          0,
+          0
+        ],
+        "goal": [
+          1,
+          1
+        ],
+        "options": {
+          "diagonal_moves": false,
+          "diagonal_cost": 1.0
+        }
+      },
+      "note": "Check the expected output and the case-specific semantics."
+    }
+  ]
+}

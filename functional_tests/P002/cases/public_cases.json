@@ -1,0 +1,428 @@
+[
+  {
+    "name": "basic_coercion_required",
+    "input": {
+      "csv": "id,name,amount,joined\n1,Alice,10.5,2024-01-01\n2,Bob,0.0,2024-02-01\n3,, -1.5 ,2024-03-01\n",
+      "schema": [
+        {
+          "name": "id",
+          "type": "int",
+          "required": true,
+          "min": 1
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": true,
+          "max_length": 50
+        },
+        {
+          "name": "amount",
+          "type": "float",
+          "min": 0.0
+        },
+        {
+          "name": "joined",
+          "type": "date",
+          "format": "%Y-%m-%d"
+        }
+      ],
+      "transforms": [],
+      "allow_extra_columns": false
+    },
+    "expected": {
+      "columns": [
+        "id",
+        "name",
+        "amount",
+        "joined"
+      ],
+      "rows": [
+        {
+          "id": 1,
+          "name": "Alice",
+          "amount": 10.5,
+          "joined": "2024-01-01"
+        },
+        {
+          "id": 2,
+          "name": "Bob",
+          "amount": 0.0,
+          "joined": "2024-02-01"
+        }
+      ],
+      "errors": [
+        {
+          "row": 3,
+          "column": 2,
+          "name": "name",
+          "code": "required"
+        },
+        {
+          "row": 3,
+          "column": 3,
+          "name": "amount",
+          "code": "min"
+        }
+      ]
+    },
+    "note": "FR-03 basic coercion. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "csv_rows",
+        "requirements": [
+          "FR-03"
+        ],
+        "args": {
+          "fr": "FR-03"
+        },
+        "id": "csv_rows[FR-03]"
+      },
+      {
+        "name": "csv_rows",
+        "requirements": [
+          "FR-04"
+        ],
+        "args": {
+          "fr": "FR-04"
+        },
+        "id": "csv_rows[FR-04]"
+      }
+    ]
+  },
+  {
+    "name": "rename_default_transforms",
+    "input": {
+      "csv": "id,name,amount,joined\n1,Alice,10.5,2024-01-01\n2,Bob,,2024-02-01\n",
+      "schema": [
+        {
+          "name": "id",
+          "type": "int",
+          "required": true,
+          "min": 1
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": true,
+          "max_length": 50
+        },
+        {
+          "name": "amount",
+          "type": "float",
+          "min": 0.0
+        },
+        {
+          "name": "joined",
+          "type": "date",
+          "format": "%Y-%m-%d"
+        }
+      ],
+      "transforms": [
+        {
+          "type": "rename",
+          "column": "name",
+          "to": "full_name"
+        },
+        {
+          "type": "default",
+          "column": "amount",
+          "value": 0.0
+        }
+      ],
+      "allow_extra_columns": false
+    },
+    "expected": {
+      "columns": [
+        "id",
+        "full_name",
+        "amount",
+        "joined"
+      ],
+      "rows": [
+        {
+          "id": 1,
+          "full_name": "Alice",
+          "amount": 10.5,
+          "joined": "2024-01-01"
+        },
+        {
+          "id": 2,
+          "full_name": "Bob",
+          "amount": 0.0,
+          "joined": "2024-02-01"
+        }
+      ],
+      "errors": []
+    },
+    "note": "FR-05. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "csv_rows",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        },
+        "id": "csv_rows[FR-05]"
+      }
+    ]
+  },
+  {
+    "name": "error_report_cast_failures",
+    "input": {
+      "csv": "id,amount\n1,xx\n2,\n3,10.5\n",
+      "schema": [
+        {
+          "name": "id",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "amount",
+          "type": "float"
+        }
+      ],
+      "transforms": [
+        {
+          "type": "rename",
+          "column": "amount",
+          "to": "total"
+        },
+        {
+          "type": "default",
+          "column": "total",
+          "value": 0.0
+        }
+      ],
+      "allow_extra_columns": false
+    },
+    "expected": {
+      "columns": [
+        "id",
+        "total"
+      ],
+      "rows": [
+        {
+          "id": 2,
+          "total": 0.0
+        },
+        {
+          "id": 3,
+          "total": 10.5
+        }
+      ],
+      "errors": [
+        {
+          "row": 1,
+          "column": 2,
+          "name": "amount",
+          "code": "cast_failed"
+        }
+      ]
+    },
+    "note": "FR-07 + output_schema example. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "csv_rows",
+        "requirements": [
+          "FR-05"
+        ],
+        "args": {
+          "fr": "FR-05"
+        },
+        "id": "csv_rows[FR-05]"
+      },
+      {
+        "name": "csv_rows",
+        "requirements": [
+          "FR-07"
+        ],
+        "args": {
+          "fr": "FR-07"
+        },
+        "id": "csv_rows[FR-07]"
+      }
+    ]
+  },
+  {
+    "name": "quoted_field_parsing",
+    "input": {
+      "csv": "id,name,note\n1,\"Smith, John\",\"said \"\"hi\"\"\nthen left\"\n",
+      "schema": [
+        {
+          "name": "id",
+          "type": "int",
+          "required": true
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": true,
+          "max_length": 50
+        },
+        {
+          "name": "note",
+          "type": "string",
+          "max_length": 100
+        }
+      ],
+      "transforms": [],
+      "allow_extra_columns": false
+    },
+    "expected": {
+      "columns": [
+        "id",
+        "name",
+        "note"
+      ],
+      "rows": [
+        {
+          "id": 1,
+          "name": "Smith, John",
+          "note": "said \"hi\"\nthen left"
+        }
+      ],
+      "errors": []
+    },
+    "note": "FR-01. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "csv_rows",
+        "requirements": [
+          "FR-01"
+        ],
+        "args": {
+          "fr": "FR-01"
+        },
+        "id": "csv_rows[FR-01]"
+      }
+    ]
+  },
+  {
+    "name": "header_only_file",
+    "input": {
+      "csv": "id,name,amount,joined\n",
+      "schema": [
+        {
+          "name": "id",
+          "type": "int",
+          "required": true,
+          "min": 1
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": true,
+          "max_length": 50
+        },
+        {
+          "name": "amount",
+          "type": "float",
+          "min": 0.0
+        },
+        {
+          "name": "joined",
+          "type": "date",
+          "format": "%Y-%m-%d"
+        }
+      ],
+      "transforms": [
+        {
+          "type": "rename",
+          "column": "name",
+          "to": "full_name"
+        }
+      ],
+      "allow_extra_columns": false
+    },
+    "expected": {
+      "columns": [
+        "id",
+        "full_name",
+        "amount",
+        "joined"
+      ],
+      "rows": [],
+      "errors": []
+    },
+    "note": "FR-09. Exact contract values and the named independent semantic checker determine acceptance.",
+    "checks": [
+      {
+        "name": "csv_rows",
+        "requirements": [
+          "FR-09"
+        ],
+        "args": {
+          "fr": "FR-09"
+        },
+        "id": "csv_rows[FR-09]"
+      }
+    ]
+  },
+  {
+    "name": "err_csv_not_string",
+    "input": {
+      "csv": 123,
+      "schema": [
+        {
+          "name": "id",
+          "type": "int"
+        }
+      ],
+      "transforms": [],
+      "allow_extra_columns": false
+    },
+    "expect_error": true,
+    "note": "public_api.errors. Exact contract values and the named independent semantic checker determine acceptance."
+  },
+  {
+    "name": "err_empty_schema",
+    "input": {
+      "csv": "id\n1\n",
+      "schema": [],
+      "transforms": [],
+      "allow_extra_columns": false
+    },
+    "expect_error": true,
+    "note": "public_api.errors. Exact contract values and the named independent semantic checker determine acceptance."
+  },
+  {
+    "name": "err_unknown_column_type",
+    "input": {
+      "csv": "id,name\n1,Alice\n",
+      "schema": [
+        {
+          "name": "id",
+          "type": "int"
+        },
+        {
+          "name": "name",
+          "type": "money"
+        }
+      ],
+      "transforms": [],
+      "allow_extra_columns": false
+    },
+    "expect_error": true,
+    "note": "public_api.errors. Exact contract values and the named independent semantic checker determine acceptance."
+  },
+  {
+    "name": "err_duplicate_header",
+    "input": {
+      "csv": "name,name\nAlice,Bob\n",
+      "schema": [
+        {
+          "name": "name",
+          "type": "string",
+          "required": true
+        }
+      ],
+      "transforms": [],
+      "allow_extra_columns": false
+    },
+    "expect_error": true,
+    "note": "public_api.errors. Exact contract values and the named independent semantic checker determine acceptance."
+  }
+]

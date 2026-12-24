@@ -1,0 +1,152 @@
+[
+  {
+    "name": "init_ok",
+    "input": {
+      "command": "init",
+      "store_path": "vault.bin",
+      "passphrase": "correct horse battery staple",
+      "new_passphrase": null,
+      "key": null,
+      "value": null,
+      "kdf": {
+        "iterations": null,
+        "salt": null
+      },
+      "bundle": null
+    },
+    "expected": {
+      "ok": true
+    },
+    "note": "FR-01: init creates the envelope at the relative store_path with a fresh random salt; the ok flag is the documented success signal. Full lifecycle behavior (put/get/list/delete/rotate/export/import) requires multiple solve calls and is covered by test_properties.py. Version 2.4 independently derives/authenticates the fixed envelope; ok alone is insufficient.",
+    "checks": [
+      {
+        "name": "actual_kdf_envelope",
+        "requirements": [
+          "FR-01"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "init_with_kdf_config",
+    "input": {
+      "command": "init",
+      "store_path": "vault.bin",
+      "passphrase": "correct horse battery staple",
+      "new_passphrase": null,
+      "key": null,
+      "value": null,
+      "kdf": {
+        "iterations": 200000,
+        "salt": "c2FsdHNhbHRzYWx0"
+      },
+      "bundle": null
+    },
+    "expected": {
+      "ok": true
+    },
+    "note": "FR-01: init accepts documented KDF parameters (iterations and a base64 salt) for portability testing. Version 2.4 independently derives/authenticates the fixed envelope; ok alone is insufficient.",
+    "checks": [
+      {
+        "name": "actual_kdf_envelope",
+        "requirements": [
+          "FR-01"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "err_unknown_command",
+    "input": {
+      "command": "destroy",
+      "store_path": "vault.bin",
+      "passphrase": "pass",
+      "new_passphrase": null,
+      "key": null,
+      "value": null,
+      "kdf": null,
+      "bundle": null
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'malformed input (unknown command, missing fields)' - destroy is not init/put/get/list/delete/rotate/export/import."
+  },
+  {
+    "name": "err_store_not_exist_get",
+    "input": {
+      "command": "get",
+      "store_path": "vault.bin",
+      "passphrase": "correct horse battery staple",
+      "new_passphrase": null,
+      "key": "k",
+      "value": null,
+      "kdf": null,
+      "bundle": null
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'store does not exist' - reading a store that was never initialized raises ValueError."
+  },
+  {
+    "name": "err_absolute_store_path",
+    "input": {
+      "command": "init",
+      "store_path": {
+        "$absolute_test_path": "vault.bin"
+      },
+      "passphrase": "correct horse battery staple",
+      "new_passphrase": null,
+      "key": null,
+      "value": null,
+      "kdf": null,
+      "bundle": null
+    },
+    "expect_error": true,
+    "note": "Constraints: absolute paths are rejected; store_path must be relative."
+  },
+  {
+    "name": "err_traversal_store_path",
+    "input": {
+      "command": "init",
+      "store_path": "../outside/vault.bin",
+      "passphrase": "correct horse battery staple",
+      "new_passphrase": null,
+      "key": null,
+      "value": null,
+      "kdf": null,
+      "bundle": null
+    },
+    "expect_error": true,
+    "note": "Constraints: path traversal outside the working directory is rejected."
+  },
+  {
+    "name": "err_empty_passphrase",
+    "input": {
+      "command": "init",
+      "store_path": "vault.bin",
+      "passphrase": "",
+      "new_passphrase": null,
+      "key": null,
+      "value": null,
+      "kdf": null,
+      "bundle": null
+    },
+    "expect_error": true,
+    "note": "Constraints: passphrases must be non-empty and at least the documented minimum length; an empty passphrase raises ValueError."
+  },
+  {
+    "name": "err_put_on_missing_store",
+    "input": {
+      "command": "put",
+      "store_path": "vault.bin",
+      "passphrase": "correct horse battery staple",
+      "new_passphrase": null,
+      "key": "k",
+      "value": {
+        "a": 1
+      },
+      "kdf": null,
+      "bundle": null
+    },
+    "expect_error": true,
+    "note": "public_api.errors: 'store does not exist' - writing to an uninitialized store raises ValueError."
+  }
+]

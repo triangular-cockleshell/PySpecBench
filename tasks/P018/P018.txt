@@ -1,0 +1,403 @@
+# Software Engineering Task
+
+## 1. Task
+
+**Project:** Table-driven test case generator
+
+**Task ID:** P018  
+**Specification version:** 2.3
+
+Implement this project from scratch as a complete, executable Python project, following all requirements below.
+
+---
+
+## 2. Scenario
+
+A QA team writes table-driven tests: rows of inputs plus an expected outcome. They want to derive such tables from a declarative description of each input field (type, ranges, enums, nullability, optionality) and the rules to violate. The generator must produce valid rows, boundary rows, and invalid rows (missing required fields, out-of-range values, wrong types, invalid enum members), dedupe them, order them deterministically, and report coverage of the declared rules.
+
+---
+
+## 3. Objective
+
+Build a table-driven test case generator that takes a field specification, generates deterministic valid/boundary/invalid rows with deduplication and stable ordering, validates the generated rows against the spec, and reports per-category counts and rule coverage.
+
+---
+
+## 4. Functional Requirements
+
+1. Accept int, number, string, boolean and string-enum fields with optional required/nullable flags and applicable inclusive numeric bounds or string length bounds. Reject malformed field definitions before generating output; string constraints in this task are min_length/max_length, not arbitrary regex patterns.
+2. Generate schema-valid baseline and per-field samples with other fields at defaults. Numeric valid sample sets contain the default, each declared min/max, min+step and max-step when those bounds exist and the candidate is within all bounds; step is 1 for int and 0.5 for number. String samples use 'x' at each declared length endpoint (including default min_length=0). Include every enum member, both booleans, nullable null and optional absence; deduplicate each field sample set.
+3. Generate invalid candidates for every applicable field violation: a present non-null wrong type, each declared numeric lower/upper bound, each feasible string lower/upper length bound, required-field absence, enum nonmember, and forbidden null. Each invalid candidate changes exactly one field from the declared valid baseline, and all unrelated fields remain at their defaults. Optional absence and nullable null are valid samples. Retain at least one candidate for every applicable violation when the mandatory valid-candidate bound plus the number of applicable field/violation pairs fits max_rows; otherwise the global cap has priority.
+4. Combination mode uses the product of valid sample sets. If its distinct rows fit max_rows, retain the full product before using leftover capacity for additional candidates. Otherwise use the supplied seed to choose a deterministic distinct subset. Include single-field/invalid candidates subject to the same global cap. When a valid subset can cover all field sample values within the cap, it must do so; the cap takes priority when coverage is impossible.
+5. Deduplicate by the canonical JSON value of values alone, irrespective of category. The category is determined from values and the declared validity/boundary rules, so equal values cannot retain competing labels.
+6. Return rows in category order valid, boundary, invalid, then ascending deterministic hash of canonical JSON values; document the hash function. Resolve hash collisions by ascending canonical JSON UTF-8 bytes. Hash choice is intentionally implementation-defined rather than a byte-for-byte cross-implementation oracle; same input and seed must preserve exact row values/order within an implementation.
+7. Compute coverage over retained rows only, with rule ids '<field_name>.<rule_kind>' in field input order and rule-kind order type,range,enum,length,nullability,optionality. Include only applicable rules; coverage.exercised counts rows meeting the exercise definition in contract_details, and covered means exercised > 0.
+8. A row is invalid exactly when its values fail the derived schema; a schema-valid row is boundary if at least one present value is a declared numeric endpoint, string-length endpoint, enum member, boolean, or allowed null; all other schema-valid rows are valid. Validation must confirm these category rules, not require invalid rows to pass the schema.
+9. Seeded sampling: the seed parameter makes the sampled subset deterministic; different seeds may produce different but equally valid subsets.
+10. max_rows is a positive integer defaulting to 10000 and caps the complete returned rows list. Reject unknown types/field keys, incompatible constraints, contradictory bounds, negative string lengths, empty/duplicate enum members and duplicate names; booleans never satisfy integer/numeric structural types.
+
+---
+
+## 5. Non-Functional Requirements
+
+1. Fully deterministic output for a given input and seed
+2. No network, no external services
+3. Type-hinted public API; no global mutable state
+4. Generation must never crash on adversarial but valid specs
+
+---
+
+## 6. Constraints
+
+The following constraints are mandatory:
+
+- Field names are non-empty unique strings; enum members are distinct strings and enum lists are non-empty.
+- Numeric bounds are inclusive; int bounds are integers and number bounds are finite numbers. Omitted bounds mean unbounded on that side.
+- String min_length defaults to 0; max_length may be omitted. Lengths count Unicode code points and all declared lengths are non-negative integers with min_length <= max_length.
+- required defaults to true and nullable to false. Numeric JSON values are finite; booleans are not numeric values.
+- number neighbor samples use step 0.5; int neighbor samples use step 1. Out-of-range candidates are never labeled valid/boundary.
+- max_rows caps all categories together. Full-product retention takes precedence when that product fits; otherwise combination sample coverage has priority when feasible. Remaining capacity is filled in category/hash order, and the returned list always uses category/hash order.
+
+---
+
+## 7. Python Version and Dependencies
+
+### Python Version
+
+>=3.11
+
+### Allowed Libraries
+
+Standard library:
+
+- json
+- typing
+- itertools
+- math
+- random
+
+Third-party libraries:
+
+- jsonschema
+
+### Forbidden Libraries
+
+- hypothesis
+- faker
+- pandas
+- numpy
+- any test data generation library
+- any external service
+
+Use only the explicitly permitted implementation dependencies; test tooling is not an implementation dependency.
+
+---
+
+## 8. Public API Contract
+
+### Public API
+
+Package name: `testcase_gen`  
+Entry point: `testcase_gen.solve`
+
+The package exposes `solve(input_data: dict) -> dict`.
+
+The entry point accepts and returns JSON-compatible values. It must not read stdin, require a CLI, call sys.exit, or use an external service.
+
+### Input Contract
+
+The following is a contract illustration. Type markers describe fields; it is not an executable example unless explicitly labelled as one.
+
+```json
+{
+  "fields": [
+    {
+      "enum": [
+        "string"
+      ],
+      "max": "int for int fields, finite number for number fields (optional)",
+      "max_length": "non-negative int (string only; optional)",
+      "min": "int for int fields, finite number for number fields (optional)",
+      "min_length": "non-negative int (string only; default 0)",
+      "name": "string",
+      "nullable": "bool (default false)",
+      "required": "bool (default true)",
+      "type": "int|number|string|boolean|enum"
+    }
+  ],
+  "options": {
+    "combination_mode": "bool (optional, default false)",
+    "max_rows": "int (optional, default 10000)",
+    "seed": "int (optional, default 0)"
+  }
+}
+```
+
+### Output Contract
+
+The following describes the result structure. Only the explicitly labelled examples below are paired input/output examples.
+
+```json
+{
+  "coverage": [
+    {
+      "covered": "bool",
+      "exercised": "int",
+      "rule": "string"
+    }
+  ],
+  "rows": [
+    {
+      "category": "valid|boundary|invalid",
+      "values": {
+        "field": "any JSON value"
+      }
+    }
+  ],
+  "summary": {
+    "boundary": "int",
+    "invalid": "int",
+    "rules_covered": "int",
+    "rules_total": "int",
+    "total_rows": "int",
+    "unique_rows": "int",
+    "valid": "int"
+  }
+}
+```
+
+### Contract Details
+
+1. The default value is numeric 0 clamped to declared bounds, 'x' repeated min_length times for string, false for boolean, and the first enum member for enum. Defaults are present even for optional fields.
+2. Optional-field omission and nullable null are valid samples. An empty fields list produces one valid row with values={}, no coverage and zero declared rules.
+3. Type is exercised by a present non-null value; range by a numeric endpoint/out-of-range value; enum by a present string member/nonmember; length by a permitted length endpoint/out-of-range string; nullability by explicit null; optionality by field absence. These counts include applicable invalid rows.
+4. Both string length bounds count as one length rule, both numeric bounds as one range rule; nullability and optionality are always declared after applying their defaults. summary.rules_total/covered equal the coverage totals.
+5. summary.total_rows and unique_rows both equal len(rows), and valid+boundary+invalid equals that length. Coverage can be incomplete because of the global cap and must not be fabricated.
+6. The evaluator checks candidate validity, required coverage when feasible, cap, deduplication, category semantics and repeatability; it must not require a particular undocumented invalid value, hash or seeded sampling implementation.
+7. Canonical row JSON recursively sorts object keys, has compact separators, unescaped non-ASCII and finite standard JSON numbers, and preserves array order. Built-in process-randomized hash is not deterministic. Hash output order must be documented and stable; exact hash values need not be returned.
+8. options defaults are combination_mode=false,max_rows=10000,seed=0. combination_mode must be bool; seed must be an integer (bool rejected). The cap is global even when combination_mode=false.
+9. For mandatory invalid coverage, a wrong-type candidate is present and non-null; null and absence exercise their own violation kinds. A string lower-length violation is applicable only when min_length>0; min_length=0 has no shorter-string candidate. Each numeric endpoint contributes its own below-min or above-max violation. In non-combination mode the mandatory valid-candidate bound is 1+sum(sample_count(field)-1); in combination mode it is the product of valid sample counts. When this bound plus the count of applicable field/violation pairs is <= max_rows, every pair must occur in retained invalid rows. Invalid literal values and extra invalid candidates remain implementation-defined; report coverage only over retained rows.
+
+### Additional API Definitions
+
+```json
+{
+  "common_rules": [
+    "JSON-compatible values are null, booleans, finite numbers, strings, arrays, and objects with string keys. Runtime callables and non-finite numbers are not JSON values. Task-specific typed fields impose the additional restrictions described in this contract.",
+    "The contract illustrations use textual type markers. They are field descriptions, not paired runnable examples. Explicit examples and contract details define defaults, branches, and boundaries; implementation-specific choices are accepted only where this specification explicitly permits them.",
+    "Determinism compares ordered arrays and JSON values for equivalent task inputs and equivalent initial external state. If byte equality is required, compare UTF-8 JSON with sorted object keys, compact separators, unescaped Unicode, and finite numbers. Task-specific exceptions for secure random ciphertext and bundles remain in force.",
+    "Report objects require all documented fields. Additional report fields are allowed unless this task explicitly restricts an object to a fixed set of keys. This permission does not extend to objects or arrays required to retain, reconstruct, or return user data: those complete JSON values must match after only the transformations explicitly specified by the task, with array order preserved and booleans distinct from numbers. Keys of a semantic map are data governed by that map's task-specific definition, not optional report-wrapper fields."
+  ]
+}
+```
+
+### Error Behavior
+
+Malformed call-level input raises ValueError as listed below. Domain or item-level failures use the task-specific result/error policy; an edge case may be correctly handled by a specified rejection.
+
+- ValueError: malformed input/options or field definition
+- ValueError: unknown type or incompatible field constraint
+- ValueError: contradictory bounds, invalid lengths or invalid enum
+- ValueError: duplicate field name
+- ValueError: max_rows must be a positive integer
+
+### Paired Examples
+
+Each entry below supplies a complete input and its expected result, or the expected exception type.
+
+```json
+[
+  {
+    "input": {
+      "fields": []
+    },
+    "name": "empty_field_set",
+    "output": {
+      "coverage": [],
+      "rows": [
+        {
+          "category": "valid",
+          "values": {}
+        }
+      ],
+      "summary": {
+        "boundary": 0,
+        "invalid": 0,
+        "rules_covered": 0,
+        "rules_total": 0,
+        "total_rows": 1,
+        "unique_rows": 1,
+        "valid": 1
+      }
+    }
+  }
+]
+```
+
+---
+
+## 9. Edge Cases
+
+Correctly handle each case according to its specified success, result-error, or exception policy:
+
+- Empty fields list
+- Single field
+- Field with min == max
+- Field with negative range bounds
+- Boolean field
+- Enum field with unicode members
+- Optional (not required) field with no nullable flag
+- Nullable required field
+- Number field boundaries (min + 0.5 steps)
+- String field with min_length == max_length
+- max_rows smaller than the full cross product
+- Seed 0 and large seeds
+- Enum with a single member
+- Required field that is also nullable
+- Int field with max == min + 1
+
+---
+
+## 10. Performance Requirements
+
+- Generate 10,000 rows across 20 fields in under 5 seconds.
+- The 100,000-row full-product scale uses max_rows >= 100000 and a workload whose distinct valid product has exactly 100000 rows; its declared 10-second target is subject to the common benchmark protocol.
+- Deduplication of 100,000 rows completes in under 5 seconds.
+- Generation scales linearly with output row count.
+
+### Measurement Protocol
+
+1. Reference environment: Intel Core Ultra 9 185H, 32 GB RAM as reported, Python 3.13.6. Run one benchmark process at a time; record power mode, OS, dependency versions, and background CPU load. Numeric timing limits apply to this environment, not an unspecified faster or slower machine.
+2. For an explicitly defined workload, prepare identical fresh inputs and filesystem fixtures outside timing, perform one warm-up and five measured runs, and compare the median wall-clock time of the specified operation with its limit. Module import, dependency installation, fixture generation, and JSON serialization outside solve are excluded from solve timing; processing and construction of the returned value are included. A separately stated serialization or other operation target measures that named operation instead. Mutating workloads use fresh equivalent fixtures for every run.
+3. A quantitative pass/fail workload must fix record sizes, candidate counts, graph shape, seeds, and queried operations in addition to the headline count. If these are not specified, the headline is a scale target and complexity check, not a quantitative rejection criterion. Do not substitute an undisclosed adversarial workload for a stated benign workload.
+4. Where the text says 'few seconds' without a number, the scale target is 5 seconds under this protocol. Phrases such as 'reasonable memory', 'few minutes', or an unspecified 'documented budget' are qualitative targets until a concrete workload and numeric limit are specified; they cannot alone cause a quantitative pass/fail decision.
+5. Auxiliary working memory excludes the caller's already-materialized input and final result-only storage, but includes indexes, deduplication/aggregation state, caches, and temporary buffers created by the implementation. Working state remains counted even if later returned in a checkpoint or result. Report total process peak separately. A chunk limit bounds transient record buffers; required persistent indexes and group/dedup state must be accounted for separately. An explicitly scoped task-specific numeric limit applies to its stated component.
+6. Timing variation does not affect functional correctness. A cold/warm speed comparison uses equivalent fixtures and medians under this protocol, not a demand that every individual repeated call be faster. Performance targets in this revision are specification targets and do not assert that this revision has empirically calibrated an implementation.
+
+---
+
+## 11. Architecture Requirements
+
+- Spec validation must be separated from the generation engine.
+- Row labeling (valid/boundary/invalid) must be independent of row sampling.
+
+---
+
+## 12. Repository Structure
+
+```text
+project/
+├── pyproject.toml
+├── README.md
+├── src/
+│   └── testcase_gen/
+│       └── __init__.py
+└── tests/
+```
+
+Mandatory files:
+
+- pyproject.toml
+- README.md
+- src/testcase_gen/__init__.py
+- tests/test_solve.py
+
+Mandatory directories:
+
+- src/testcase_gen
+- tests
+
+---
+
+## 13. Acceptance Criteria
+
+1. All applicable field types and constraints generate semantically correct candidates.
+2. Valid/boundary rows pass the schema; invalid rows fail it and categories follow the declared classification.
+3. Canonical row values are unique and category/order are deterministic for repeated calls.
+4. Coverage counts retained rows and accurately exposes any uncovered rule.
+5. The global cap takes precedence over candidate completeness.
+6. Invalid specs raise ValueError before generation; output remains JSON-compatible.
+7. The declared performance scales are measured under the common benchmark protocol.
+
+---
+
+## 14. Testing Requirements
+
+### Functional
+
+- Schema-valid samples, applicable invalid violations, combinations and retained-row coverage.
+
+### Boundary
+
+- Collapsed ranges, short ranges, positive/equal string lengths, empty fields and max_rows=1.
+- Optional omission, nullable null and feasible/infeasible sample coverage.
+
+### Error Handling
+
+- Contradictory bounds, malformed flags, invalid enums/options and duplicate fields.
+
+### Properties and Invariants
+
+- Correct category membership, exact-value deduplication, global cap and deterministic seed behavior.
+- No golden oracle for internal hash/sampling choices.
+
+### Public Test Targets
+
+- Schema-valid samples, applicable invalid violations, combinations and retained-row coverage.
+
+---
+
+## 15. Implementation Notes
+
+- Generation, deduplication and sampling implementation is not prescribed.
+- The contract fixes observable categories and invariants, not a reference algorithm or a private hash.
+- Coverage and summaries describe the actual retained output.
+
+---
+
+## Implementation Instructions
+
+Implement the complete project from scratch.
+
+Do not provide a partial implementation.
+
+Do not leave TODOs, placeholders, stubs, or unimplemented functions.
+
+Follow the specified public API exactly.
+
+Follow all functional requirements.
+
+Follow all constraints.
+
+Use only the explicitly permitted dependencies.
+
+Handle the specified edge cases.
+
+Respect the specified performance requirements.
+
+Respect the specified architectural requirements.
+
+Create the required repository structure.
+
+The implementation must be executable in the target Python environment.
+
+Before considering the task complete:
+
+1. Inspect the repository structure.
+2. Implement all required components.
+3. Verify that the required public API can be imported.
+4. Verify that the implementation follows the specified input/output contract.
+5. Check important edge cases.
+6. Run appropriate local validation or tests if available.
+7. Fix any discovered implementation problems.
+8. Ensure that no required functionality remains incomplete.
+
+Do not modify the public API unless the task specification explicitly requires such a change.
+
+Do not introduce dependencies outside the allowed dependency list.
+
+Do not hard-code outputs for particular examples.
+
+Do not implement only the easiest subset of the requirements.
+
+The final implementation should be a complete, maintainable, and executable solution to the task described above.
